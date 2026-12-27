@@ -26,7 +26,7 @@ namespace RenoDXCommander.Services;
 /// remove files a new release dropped; uninstall removes the whole dlssg_sm86\ folder (the mod's
 /// own logs live there too) plus the ini, and restores the proxy slot via the sentinel pattern.
 /// </summary>
-public class Dlssg20_30Service
+public partial class Dlssg20_30Service
 {
     // ── Constants ─────────────────────────────────────────────────────────────
 
@@ -68,19 +68,26 @@ public class Dlssg20_30Service
     private string?                  _latestAssetUrl;
 
     public Dlssg20_30Service(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
+        : this(http, crashReporter, releases, RhiPaths.Combine("dlssg2030")) { }
+
+    internal Dlssg20_30Service(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases, string stagingDir)
     {
         _http          = http;
         _releases     = releases;
         _crashReporter = crashReporter;
-        _stagingDir    = RhiPaths.Combine("dlssg2030");
+        _stagingDir    = stagingDir;
         _pkgDir        = Path.Combine(_stagingDir, "pkg");
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
     }
 
-    public bool IsStagingReady =>
-        File.Exists(Path.Combine(_pkgDir, "version.dll")) &&
-        File.Exists(Path.Combine(_pkgDir, IniFileName)) &&
-        RequiredModFiles.All(f => File.Exists(Path.Combine(_pkgDir, ModFolderName, f)));
+    private static bool PackageReady(string root)
+    {
+        static bool Present(string file) => new FileInfo(file) is { Exists: true, Length: > 0 };
+        return Present(Path.Combine(root, "version.dll")) && Present(Path.Combine(root, IniFileName))
+            && RequiredModFiles.All(f => Present(Path.Combine(root, ModFolderName, f)));
+    }
+
+    public bool IsStagingReady => PackageReady(_pkgDir);
 
     /// <summary>Release tag of the staged package (e.g. "0.4.1"), or null if not staged.</summary>
     public string? StagedVersion => IsStagingReady && File.Exists(_versionFile)
@@ -93,7 +100,8 @@ public class Dlssg20_30Service
 
     public bool IsInstalledIn(string installPath, string? installedAs)
         => !string.IsNullOrEmpty(installPath) && !string.IsNullOrEmpty(installedAs)
-        && File.Exists(Path.Combine(installPath, installedAs));
+        && SlotPath(installPath, installedAs) is { } slot
+        && (File.Exists(slot) || File.Exists(slot + ".original"));
 
     /// <summary>A proxy name, or its &lt;name&gt;Hooked.dll form (loaded by ASI Loader installed as that name).</summary>
     public static bool IsSupportedProxyName(string? name)
@@ -114,6 +122,13 @@ public class Dlssg20_30Service
     }
 
     public async Task EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null)
+    {
+        await _stageLock.WaitAsync().ConfigureAwait(false);
+        try { await StageCoreAsync(progress).ConfigureAwait(false); }
+        finally { _stageLock.Release(); }
+    }
+
+    private async Task StageCoreAsync(IProgress<(string message, double percent)>? progress)
     {
         if (IsStagingReady && !HasUpdate)
         {
@@ -175,9 +190,7 @@ public class Dlssg20_30Service
             }
 
             // Validate before swapping in, so a bad download never replaces a working package
-            bool valid = File.Exists(Path.Combine(newPkg, "version.dll"))
-                && File.Exists(Path.Combine(newPkg, IniFileName))
-                && RequiredModFiles.All(f => File.Exists(Path.Combine(newPkg, ModFolderName, f)));
+            bool valid = PackageReady(newPkg);
             if (!valid)
             {
                 _crashReporter.Log($"[Dlssg20_30Service.EnsureStaging] Package {tag} is missing required files — keeping the current one");
@@ -185,12 +198,15 @@ public class Dlssg20_30Service
                 return;
             }
 
-            if (Directory.Exists(_pkgDir)) Directory.Delete(_pkgDir, recursive: true);
-            Directory.Move(newPkg, _pkgDir);
-            File.WriteAllText(_versionFile, tag);
-            CleanupLegacyStaging();
-            LatestVersion = tag;
-            HasUpdate = false;
+            lock (_deployLock)
+            {
+                if (Directory.Exists(_pkgDir)) Directory.Delete(_pkgDir, recursive: true);
+                Directory.Move(newPkg, _pkgDir);
+                File.WriteAllText(_versionFile, tag);
+                // Keep pre-0.4 loose version.dll as evidence for older installations.
+                LatestVersion = tag;
+                HasUpdate = false;
+            }
             _crashReporter.Log($"[Dlssg20_30Service.EnsureStaging] Staged {tag} ({extracted} files)");
             progress?.Report((L("20/30 FG Unlock ready"), 100));
 
@@ -238,17 +254,6 @@ public class Dlssg20_30Service
         return false;
     }
 
-    /// <summary>Removes the pre-0.4.0 staging layout (loose version.dll + ini in the staging root).</summary>
-    private void CleanupLegacyStaging()
-    {
-        foreach (var name in new[] { "version.dll", IniFileName })
-        {
-            var p = Path.Combine(_stagingDir, name);
-            try { if (File.Exists(p)) File.Delete(p); }
-            catch (IOException ex) { _crashReporter.Log($"[Dlssg20_30Service.CleanupLegacyStaging] {name} — {ex.Message}"); }
-        }
-    }
-
     private string? StagedProxyPath(string dllName) => StagedProxyRelPath(dllName) is { } rel ? Path.Combine(_pkgDir, rel) : null;
 
     /// <summary>Package-relative build for a proxy name. A hooked name uses its base name's build (versionHooked.dll → version.dll).</summary>
@@ -264,98 +269,6 @@ public class Dlssg20_30Service
     // ── Install / Update ──────────────────────────────────────────────────────
 
     /// <summary>
-    /// Deploys the proxy for <paramref name="dllName"/>, the ini and the dlssg_sm86\ folder.
-    /// An existing dlssg_sm86.ini keeps the settings RHI manages (see <see cref="ManagedKeys"/>).
-    /// <paramref name="replacesOwnCopy"/>: the file there is RHI's earlier copy of the proxy (reinstall under the
-    /// same name), never saved as the game's original.
-    /// </summary>
-    public bool Install(string installPath, string dllName, bool replacesOwnCopy = false)
-    {
-        if (string.IsNullOrEmpty(installPath) || !IsStagingReady) return false;
-        if (!IsSupportedProxyName(dllName))
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.Install] '{dllName}' is not a supported proxy name");
-            return false;
-        }
-        try
-        {
-            var source = StagedProxyPath(dllName);
-            if (source == null || !File.Exists(source))
-            {
-                _crashReporter.Log($"[Dlssg20_30Service.Install] Staged proxy '{dllName}' not found");
-                return false;
-            }
-
-            var dllDest = Path.Combine(installPath, dllName);
-            // The proxies have no version info: RHI's copy is known from the caller, or by matching the staged build.
-            // Installs from before RHI wrote sentinels have none; the mod itself must not become the "original".
-            AuxInstallService.SentinelBackupReplacingOwn(dllDest, replacesOwnCopy || FilesIdentical(source, dllDest));
-            File.Copy(source, dllDest, overwrite: true);
-            WriteProxyHash(installPath, dllDest);
-
-            DeployIni(installPath);
-            DeployModFolder(installPath);
-
-            _crashReporter.Log($"[Dlssg20_30Service.Install] Deployed {StagedVersion} as '{dllName}' to '{installPath}'");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.Install] Failed — {ex.Message}");
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Brings an installed game up to the staged package. Returns the proxy name now in use
-    /// (it changes only when the old name is no longer supported, e.g. pre-0.4.0 "winhttp.dll"),
-    /// or null on failure.
-    /// </summary>
-    /// <param name="gameName">Names reserved in that game (<see cref="ReservedDllNames"/>) are never switched to.</param>
-    public string? Update(string installPath, string installedAs, string? gameName = null)
-    {
-        if (string.IsNullOrEmpty(installPath) || !IsStagingReady) return null;
-        try
-        {
-            var name = installedAs;
-            if (!IsSupportedProxyName(name))
-            {
-                // Old installs renamed version.dll to any name; that name has no matching build now.
-                // Switch to a proxy name no file uses: version.dll can be ReShade, ASI Loader, RTX Encore or another mod.
-                var free = PickFreeProxyName(installPath, gameName);
-                if (free == null)
-                {
-                    _crashReporter.Log($"[Dlssg20_30Service.Update] '{installedAs}' is no longer supported and {string.Join(", ", AutoProxyNames)} are all in use in '{installPath}' — left as it is");
-                    return null;
-                }
-                if (InstallFolderMover.IsLocked(Path.Combine(installPath, installedAs))) return null; // game running: next time
-                AuxInstallService.SentinelRestore(Path.Combine(installPath, installedAs));
-                name = free;
-                _crashReporter.Log($"[Dlssg20_30Service.Update] '{installedAs}' is no longer supported — switching to {name}");
-                return Install(installPath, name) ? name : null;
-            }
-
-            var dllDest = Path.Combine(installPath, name);
-            if (!IsOwnProxy(installPath, dllDest, StagedProxyPath(name)!))
-            {
-                _crashReporter.Log($"[Dlssg20_30Service.Update] '{name}' in '{installPath}' isn't the file RHI installed (replaced since) — left alone");
-                return null;
-            }
-            File.Copy(StagedProxyPath(name)!, dllDest, overwrite: true);
-            WriteProxyHash(installPath, dllDest);
-            DeployIni(installPath);
-            DeployModFolder(installPath);
-            _crashReporter.Log($"[Dlssg20_30Service.Update] Updated '{name}' in '{installPath}' to {StagedVersion}");
-            return name;
-        }
-        catch (Exception ex)
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.Update] Failed for '{installPath}' — {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
     /// True when the game's copy differs from the staged package: proxy, mod folder files or
     /// tracking list. Catches installs from before 0.4.0 (no dlssg_sm86\ folder) and games that
     /// missed an update (e.g. running at the time).
@@ -366,7 +279,8 @@ public class Dlssg20_30Service
         if (!IsSupportedProxyName(installedAs)) return true;
         try
         {
-            if (!SameFile(StagedProxyPath(installedAs)!, Path.Combine(installPath, installedAs))) return true;
+            if (SlotPath(installPath, installedAs) is not { } slot) return false;
+            if (!SameFile(StagedProxyPath(installedAs)!, slot)) return true;
             var stagedMod = Path.Combine(_pkgDir, ModFolderName);
             var gameMod   = Path.Combine(installPath, ModFolderName);
             foreach (var src in Directory.EnumerateFiles(stagedMod, "*", SearchOption.AllDirectories))
@@ -387,45 +301,12 @@ public class Dlssg20_30Service
     /// <summary>The first of <see cref="AutoProxyNames"/> with no file (or backup) in the folder, or null.</summary>
     internal static string? PickFreeProxyName(string installPath, string? gameName = null)
         => ReservedDllNames.Allowed(gameName, AutoProxyNames).FirstOrDefault(n =>
-            !File.Exists(Path.Combine(installPath, n)) && !File.Exists(Path.Combine(installPath, n + ".original")));
-
-    /// <summary>Byte-for-byte equal (both present).</summary>
-    private bool FilesIdentical(string a, string b)
-    {
-        try
-        {
-            return FileHelper.FilesAreEqual(a, b);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.FilesIdentical] Could not compare '{b}' — {ex.Message}");
-            return false;
-        }
-    }
+            !Path.Exists(Path.Combine(installPath, n)) && !Path.Exists(Path.Combine(installPath, n + ".original")));
 
     private static string HashOf(string path)
     {
         using var stream = File.OpenRead(path);
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
-    }
-
-    private static void WriteProxyHash(string installPath, string proxyPath)
-    {
-        var modDir = Path.Combine(installPath, ModFolderName);
-        Directory.CreateDirectory(modDir);
-        File.WriteAllText(Path.Combine(modDir, ProxyHashFile), HashOf(proxyPath));
-    }
-
-    /// <summary>
-    /// False when the file at the proxy's name is known to be something else: it matches neither the hash saved at the
-    /// last deploy nor the staged build. No file, or an install with no saved hash yet, counts as RHI's.
-    /// </summary>
-    internal static bool IsOwnProxy(string installPath, string proxyPath, string stagedProxy)
-    {
-        var hashFile = Path.Combine(installPath, ModFolderName, ProxyHashFile);
-        if (!File.Exists(proxyPath) || !File.Exists(hashFile)) return true;
-        return HashOf(proxyPath).Equals(File.ReadAllText(hashFile).Trim(), StringComparison.OrdinalIgnoreCase)
-            || FileHelper.FilesAreEqual(proxyPath, stagedProxy);
     }
 
     private static bool SameFile(string a, string b)
@@ -439,11 +320,10 @@ public class Dlssg20_30Service
     /// Copies dlssg_sm86\ into the game (only changed files), removes files an earlier RHI
     /// deploy placed that the new package no longer has, and rewrites the tracking list.
     /// </summary>
-    private void DeployModFolder(string installPath)
+    private void DeployModFolder(string installPath, InstallFileTransaction tx)
     {
         var stagedMod = Path.Combine(_pkgDir, ModFolderName);
         var gameMod   = Path.Combine(installPath, ModFolderName);
-        Directory.CreateDirectory(gameMod);
 
         var trackingPath = Path.Combine(gameMod, TrackingFile);
         var previous = File.Exists(trackingPath)
@@ -454,11 +334,12 @@ public class Dlssg20_30Service
         foreach (var src in Directory.EnumerateFiles(stagedMod, "*", SearchOption.AllDirectories))
         {
             var rel  = Path.GetRelativePath(stagedMod, src);
-            var dest = Path.Combine(gameMod, rel);
-            if (!SameFile(src, dest))
+            var dest = FileHelper.SafeCombine(gameMod, rel) ?? throw new IOException(rel);
+            if (dest.Equals(trackingPath, StringComparison.OrdinalIgnoreCase)
+                || rel.Equals(ProxyHashFile, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!SameFile(src, dest) || !FileHelper.FilesAreEqual(src, dest))
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                File.Copy(src, dest, overwrite: true);
+                tx.Copy(src, dest);
             }
             deployed.Add(rel);
         }
@@ -466,31 +347,24 @@ public class Dlssg20_30Service
         foreach (var rel in previous.Except(deployed, StringComparer.OrdinalIgnoreCase))
         {
             var stale = FileHelper.SafeCombine(gameMod, rel);
-            if (stale == null) continue;
-            try { if (File.Exists(stale)) File.Delete(stale); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { _crashReporter.Log($"[Dlssg20_30Service.DeployModFolder] Could not remove stale '{rel}' — {ex.Message}"); }
+            if (stale == null || stale.Equals(trackingPath, StringComparison.OrdinalIgnoreCase)
+                || stale.Equals(Path.Combine(gameMod, ProxyHashFile), StringComparison.OrdinalIgnoreCase)) continue;
+            tx.Remove(stale);
         }
 
-        File.WriteAllLines(trackingPath, deployed);
+        tx.Replace(trackingPath, tmp => File.WriteAllLines(tmp, deployed));
     }
 
-    /// <summary>
-    /// Copies the release's dlssg_sm86.ini, then writes back the user's values for the keys RHI
-    /// manages (only valid values), so updates pick up new defaults without losing choices.
-    /// </summary>
-    private void DeployIni(string installPath) =>
-        DeployIniFrom(Path.Combine(_pkgDir, IniFileName), Path.Combine(installPath, IniFileName));
-
     /// <summary>Copies <paramref name="packagedIni"/> over <paramref name="dest"/>, keeping dest's valid <see cref="ManagedKeys"/> values.</summary>
-    internal static void DeployIniFrom(string packagedIni, string dest)
+    internal static void DeployIniFrom(string packagedIni, string dest, string? existing = null)
     {
         var kept = new List<(string Section, string Key, string Value)>();
-        if (File.Exists(dest))
+        existing ??= dest;
+        if (File.Exists(existing))
         {
             foreach (var k in ManagedKeys)
             {
-                var v = ReadIniValue(dest, k.Section, k.Key);
+                var v = ReadIniValue(existing, k.Section, k.Key);
                 if (v != null && k.Allowed.Contains(v, StringComparer.OrdinalIgnoreCase))
                     kept.Add((k.Section, k.Key, v));
             }
@@ -498,43 +372,6 @@ public class Dlssg20_30Service
         File.Copy(packagedIni, dest, overwrite: true);
         foreach (var (section, key, value) in kept)
             WriteIniValue(dest, section, key, value);
-    }
-
-    // ── Uninstall ─────────────────────────────────────────────────────────────
-
-    /// <summary>Removes the mod. False when nothing was changed because its DLL is in use (the game is running).</summary>
-    public bool Uninstall(string installPath, string? installedAs)
-    {
-        if (string.IsNullOrEmpty(installPath)) return true;
-        if (!string.IsNullOrEmpty(installedAs) && InstallFolderMover.IsLocked(Path.Combine(installPath, installedAs)))
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.Uninstall] '{installedAs}' in '{installPath}' is in use — nothing changed");
-            return false;
-        }
-        try
-        {
-            if (!string.IsNullOrEmpty(installedAs))
-                AuxInstallService.SentinelRestore(Path.Combine(installPath, installedAs));
-
-            var iniPath = Path.Combine(installPath, IniFileName);
-            try { if (File.Exists(iniPath)) File.Delete(iniPath); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Failed to delete '{IniFileName}' — {ex.Message}"); }
-
-            // The whole folder belongs to the mod (its logs too), as the mod's README describes
-            var modDir = Path.Combine(installPath, ModFolderName);
-            try { if (Directory.Exists(modDir)) Directory.Delete(modDir, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Failed to delete '{ModFolderName}' — {ex.Message}"); }
-
-            _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Removed from '{installPath}'");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Failed — {ex.Message}");
-            return false;
-        }
     }
 
     // ── Settings (dlssg_sm86.ini) ─────────────────────────────────────────────

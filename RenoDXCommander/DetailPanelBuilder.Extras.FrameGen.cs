@@ -184,8 +184,9 @@ public partial class DetailPanelBuilder
 
         installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
-            await InstallDlssg2030CoreAsync(card, isInstalled, currentDllName, null, installBtn,
+            var error = await InstallDlssg2030CoreAsync(card, isInstalled, currentDllName, null, installBtn,
                 installBtn.XamlRoot ?? _window.Content.XamlRoot);
+            if (error != null && error != TuneCancelled) _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(10));
         });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
@@ -214,12 +215,12 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isInstalled,
         };
         ToolTipService.SetToolTip(removeBtn, L("Remove 20/30 FG Unlock from this game"));
-        removeBtn.Click += (s, e) =>
+        removeBtn.Click += (s, e) => UIFactory.Safe(async () =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
-            if (UninstallDlssg2030Core(card, currentDllName) is { } error)
+            if (await UninstallDlssg2030CoreAsync(card, currentDllName) is { } error)
                 _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(8));
-        };
+        });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
 
@@ -254,49 +255,28 @@ public partial class DetailPanelBuilder
             var chosen = fixedName ?? await ShowDlssg2030DllPickerAsync(card, currentDllName);
             if (chosen == null) return TuneCancelled;
 
-            // Moving to another name: with the game running the old DLL can't be removed and both would load
-            if (isInstalled && !string.IsNullOrEmpty(currentDllName)
-                && !currentDllName.Equals(chosen, StringComparison.OrdinalIgnoreCase)
-                && InstallFolderMover.IsLocked(Path.Combine(installPath, currentDllName)))
-            {
-                if (installBtn != null) _window.ShowStatusBarMessage(BfiGameRunningText, TimeSpan.FromSeconds(8));
-                return BfiGameRunningText;
-            }
-
             if (installBtn != null)
             {
                 installBtn.IsEnabled = false;
                 installBtn.Content   = L("Installing...");
             }
 
-            // Only one proxy may be in the folder: if reinstalling under a different name,
-            // put the old slot back first (the ini and dlssg_sm86\ folder are reused)
-            if (isInstalled && !string.IsNullOrEmpty(currentDllName)
-                && !currentDllName.Equals(chosen, StringComparison.OrdinalIgnoreCase))
-                AuxInstallService.SentinelRestore(Path.Combine(installPath, currentDllName));
-
-            var (staged, ok) = await Task.Run(async () =>
-            {
-                if (!svc.IsStagingReady || svc.HasUpdate)
-                    await svc.EnsureStagingAsync().ConfigureAwait(false);
-                if (!svc.IsStagingReady) return (false, false);
-                // Same name as the current install: the file there is RHI's own proxy
-                return (true, svc.Install(installPath, chosen,
-                    replacesOwnCopy: isInstalled && string.Equals(currentDllName, chosen, StringComparison.OrdinalIgnoreCase)));
-            });
-
-            if (ok)
+            var result = await Task.Run(() => svc.InstallSelectedAsync(installPath, chosen,
+                isInstalled ? currentDllName : null));
+            if (result == Dlssg20_30Service.ChangeResult.Done)
             {
                 _window.ViewModel.SetDlssg2030InstalledAs(gameName, chosen, store);
                 RequestExtrasRebuild(card);
                 return null;
             }
-            CrashReporter.Log($"[BuildDlssg2030Row] '{gameName}': {(staged ? "install" : "download")} failed");
+            bool staged = result != Dlssg20_30Service.ChangeResult.DownloadFailed;
+            CrashReporter.Log($"[BuildDlssg2030Row] '{gameName}': {result}");
             if (installBtn != null)
             {
                 installBtn.Content   = staged ? L("Install failed — see the log") : L("Download failed — try again");
                 installBtn.IsEnabled = true;
             }
+            if (ProxyChangeError(result) is { } error) return error;
             return staged ? L("20/30 FG Unlock couldn't be installed. See the log for details.")
                           : L("20/30 FG Unlock couldn't be downloaded. Try again.");
         }
@@ -313,14 +293,26 @@ public partial class DetailPanelBuilder
     }
 
     /// <summary>The 20/30 FG Unlock remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
-    private string? UninstallDlssg2030Core(GameCardViewModel card, string? currentDllName)
+    private async Task<string?> UninstallDlssg2030CoreAsync(GameCardViewModel card, string? currentDllName)
     {
         var svc = App.Services.GetRequiredService<Dlssg20_30Service>();
-        if (!svc.Uninstall(card.InstallPath ?? "", currentDllName)) return BfiGameRunningText;
+        var folder = card.InstallPath ?? "";
+        var result = await Task.Run(() => svc.Remove(folder, currentDllName));
+        if (result != Dlssg20_30Service.ChangeResult.Done)
+            return ProxyChangeError(result) ?? L("Couldn't remove 20/30 FG Unlock. Check the log and try again.");
         _window.ViewModel.SetDlssg2030InstalledAs(card.GameName, null, card.Source ?? "");
         RequestExtrasRebuild(card);
         return null;
     }
+
+    private string? ProxyChangeError(Dlssg20_30Service.ChangeResult result) => result switch
+    {
+        Dlssg20_30Service.ChangeResult.Busy => L("A 20/30 FG Unlock file is in use. Close the game and try again."),
+        Dlssg20_30Service.ChangeResult.Replaced => L("The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup untouched."),
+        Dlssg20_30Service.ChangeResult.Unverified => L("RHI couldn't verify the 20/30 FG Unlock DLL or its backup. Check for a replacement DLL."),
+        Dlssg20_30Service.ChangeResult.Occupied => L("A file or backup is already using this DLL name. Choose another name."),
+        _ => null,
+    };
 
     private async Task<string?> ShowDlssg2030DllPickerAsync(GameCardViewModel card, string? currentDllName)
     {
