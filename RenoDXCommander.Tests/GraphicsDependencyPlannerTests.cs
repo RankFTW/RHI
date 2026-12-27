@@ -30,7 +30,7 @@ public class GraphicsDependencyPlannerTests
     public async Task IndependentPluginActuallyDrivesTheSameDependencyExecutor()
     {
         var plugin = new GraphicsPluginCapability("fixture", new HashSet<API>(), new HashSet<API>{API.DirectX9},
-            new HashSet<int>{32}, new[]{"d3d8to9"});
+            new HashSet<int>{32}, new[]{"d3d8to9"}, new HashSet<int>());
         var plan = GraphicsDependencyPlanner.Plan(plugin, "fixture.exe", API.DirectX8, 32);
         Assert.Equal("fixture", plan.Plugin);
         Assert.Equal("d3d8to9", plan.Route);
@@ -38,6 +38,23 @@ public class GraphicsDependencyPlannerTests
         await GraphicsDependencyPlanner.ExecuteAsync(plan, route => { executed = route.Id; return Task.CompletedTask; });
         Assert.Equal("d3d8to9", executed);
         Assert.Throws<InvalidOperationException>(() => GraphicsDependencyPlanner.Plan(plugin, "fixture.exe", API.DirectX8, 64));
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(64)]
+    public async Task DirectPluginUsesItsOwnBitnessAfterConversion(int bits)
+    {
+        var plugin = new GraphicsPluginCapability("direct-fixture", new HashSet<API>{API.DirectX11},
+            new HashSet<API>(), new HashSet<int>(), new[]{"dgvoodoo-glide-dx11"}, new HashSet<int>{32,64});
+        var plan = GraphicsDependencyPlanner.Plan(plugin, "fixture.exe", API.Glide, bits);
+        Assert.False(plan.Bridge);
+        Assert.Equal(API.DirectX11, plan.Effective);
+        string? executed = null;
+        await GraphicsDependencyPlanner.ExecuteAsync(plan, route => { executed = route.Id; return Task.CompletedTask; });
+        Assert.Equal("dgvoodoo-glide-dx11", executed);
+        Assert.False(GraphicsDependencyPlanner.Plan(plugin, "fixture.exe", API.Glide, bits, plan.Converter).Bridge);
+        Assert.False(GraphicsDependencyPlanner.Plan(plugin, "fixture.exe", API.DirectX11, bits).Bridge);
     }
 
     [Fact]

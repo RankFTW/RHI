@@ -8,11 +8,13 @@ namespace RenoDXCommander.Services;
 internal sealed record GraphicsConverterCapability(string Id, LegacyGraphicsRoute? LegacyRoute, API Output,
     IReadOnlySet<API> SourceApis, IReadOnlySet<int> Bits);
 internal sealed record GraphicsPluginCapability(string Id, IReadOnlySet<API> DirectApis,
-    IReadOnlySet<API> BridgeApis, IReadOnlySet<int> BridgeBits, IReadOnlyList<string> ConverterIds)
+    IReadOnlySet<API> BridgeApis, IReadOnlySet<int> BridgeBits, IReadOnlyList<string> ConverterIds,
+    IReadOnlySet<int> DirectBits, bool BridgeConvertedApis = false)
 {
     internal bool Accepts(API api, int bits) =>
-        (bits == 64 && DirectApis.Contains(api)) || (BridgeBits.Contains(bits) && BridgeApis.Contains(api));
-    internal bool RequiresBridge(API api, int bits) => !(bits == 64 && DirectApis.Contains(api));
+        (DirectBits.Contains(bits) && DirectApis.Contains(api)) || (BridgeBits.Contains(bits) && BridgeApis.Contains(api));
+    internal bool RequiresBridge(API api, int bits, bool converted = false) =>
+        (converted && BridgeConvertedApis) || !(DirectBits.Contains(bits) && DirectApis.Contains(api));
 }
 internal enum GraphicsDependencyAction { Direct, Reuse, Install }
 internal sealed record GraphicsDependencyPlan(string Plugin, string Exe, API Original, API Effective, int Bits,
@@ -41,7 +43,7 @@ internal static class GraphicsDependencyPlanner
     internal static readonly GraphicsPluginCapability Nexus = new("NrNexus",
         Set(API.DirectX11, API.DirectX12, API.Vulkan),
         Set(API.DirectX9, API.DirectX10, API.DirectX11, API.DirectX12, API.Vulkan, API.OpenGL),
-        Set(32, 64), Routes.Select(r => r.Id).ToArray());
+        Set(32, 64), Routes.Select(r => r.Id).ToArray(), Set(64), BridgeConvertedApis: true);
 
     internal static GraphicsConverterCapability? FindLegacy(API api, LegacyGraphicsRoute route, int bits) =>
         Routes.FirstOrDefault(r => r.LegacyRoute == route && r.SourceApis.Contains(api) && r.Bits.Contains(bits));
@@ -61,7 +63,7 @@ internal static class GraphicsDependencyPlanner
             if (choice != null && !string.Equals(choice, existing?.Id, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Remove the existing graphics wrapper before changing routes.");
             return new(plugin.Id, exe, original, effective, bits, GraphicsDependencyAction.Reuse, existing,
-                plugin.RequiresBridge(effective, bits) || existing?.LegacyRoute != null || original == API.DirectX8, options);
+                plugin.RequiresBridge(effective, bits, converted: existing != null), options);
         }
         if (choice == null && plugin.Accepts(original, bits) || choice == "native" && plugin.Accepts(original, bits))
             return new(plugin.Id, exe, original, original, bits, GraphicsDependencyAction.Direct, null,
@@ -69,7 +71,7 @@ internal static class GraphicsDependencyPlanner
         var route = choice == null ? options.FirstOrDefault() :
             options.FirstOrDefault(r => r.Id.Equals(choice, StringComparison.OrdinalIgnoreCase));
         if (route == null) throw new InvalidOperationException("No supported graphics conversion for the selected game and plugin.");
-        return new(plugin.Id, exe, original, route.Output, bits, GraphicsDependencyAction.Install, route, true, options);
+        return new(plugin.Id, exe, original, route.Output, bits, GraphicsDependencyAction.Install, route, plugin.RequiresBridge(route.Output, bits, converted: true), options);
     }
 
     // Both production and independent test capability declarations use this same dispatch.
