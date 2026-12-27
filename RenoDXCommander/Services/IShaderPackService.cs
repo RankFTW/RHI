@@ -1,6 +1,39 @@
 namespace RenoDXCommander.Services;
 
 /// <summary>
+/// Outcome of a shader folder synchronisation pass.
+/// Reports the exact busy packs and shared header suppliers skipped during the pass so an
+/// awaited on-demand deployment can wait on those specific locks and retry without using
+/// <c>deferPruning</c> (which is also set by persistent metadata uncertainty).
+/// </summary>
+public sealed class ShaderSyncResult
+{
+    public IReadOnlyList<string> SkippedBusyPacks { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> SkippedBusyHeaderSuppliers { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> FailedCopies { get; init; } = Array.Empty<string>();
+    public int Attempts { get; init; } = 1;
+    public bool HasBusySkips => SkippedBusyPacks.Count > 0 || SkippedBusyHeaderSuppliers.Count > 0;
+    public bool HasCopyFailures => FailedCopies.Count > 0;
+    public bool Completed => !HasBusySkips && !HasCopyFailures;
+
+    public string FormatIncompleteReason()
+    {
+        var parts = new List<string>();
+        var busy = SkippedBusyPacks
+            .Concat(SkippedBusyHeaderSuppliers)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (busy.Count > 0)
+            parts.Add($"packs remained busy: {string.Join(", ", busy)}");
+        if (FailedCopies.Count > 0)
+            parts.Add($"failed to copy {FailedCopies.Count} file(s): {string.Join(", ", FailedCopies.Take(5))}");
+        return parts.Count == 0
+            ? "Shader sync did not complete."
+            : $"Shader sync incomplete — {string.Join("; ", parts)}";
+    }
+}
+
+/// <summary>
 /// Downloads, extracts, and deploys HDR ReShade shader packs.
 /// </summary>
 public interface IShaderPackService
@@ -67,6 +100,19 @@ public interface IShaderPackService
 
     void SyncGameFolder(string gameDir, IEnumerable<string>? selectedPackIds = null,
         Dictionary<string, HashSet<string>>? fileExclusions = null);
+
+    /// <summary>
+    /// Ensures the requested packs are staged (when <paramref name="ensurePacks"/> is true) and
+    /// synchronises <paramref name="gameDir"/>, waiting and retrying if a concurrent pack or
+    /// header-supplier lock is acquired between the wait and the sync.
+    /// </summary>
+    Task<ShaderSyncResult> SyncGameFolderAndAwaitAsync(
+        string gameDir,
+        IEnumerable<string>? selectedPackIds = null,
+        Dictionary<string, HashSet<string>>? fileExclusions = null,
+        bool ensurePacks = true,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default);
 
     // ── Per-file include dependency map ──────────────────────────────────────────
 

@@ -14,7 +14,7 @@ public partial class ShaderPackService
     // when EnsureLatestAsync is called from both the cache phase and background scan phase.
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _packLocks = new(StringComparer.OrdinalIgnoreCase);
 
-    private static SemaphoreSlim GetPackLock(string packId)
+    internal static SemaphoreSlim GetPackLock(string packId)
         => _packLocks.GetOrAdd(packId, _ => new SemaphoreSlim(1, 1));
 
     // Bound parallel pack checks so startup doesn't flood GitHub / disk all at once.
@@ -107,18 +107,21 @@ public partial class ShaderPackService
         IReadOnlyList<ShaderPack> packs,
         bool allowPersistedCooldown,
         IProgress<string>? progress,
-        string caller)
+        string caller,
+        bool waitIfBusy = false,
+        CancellationToken cancellationToken = default)
     {
         if (packs.Count == 0) return;
         using var sem = new SemaphoreSlim(MaxConcurrentPackChecks, MaxConcurrentPackChecks);
         var tasks = packs.Select(pack => Task.Run(async () =>
         {
-            await sem.WaitAsync().ConfigureAwait(false);
-            try { await EnsurePackAsync(pack, progress, allowPersistedCooldown).ConfigureAwait(false); }
+            await sem.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try { await EnsurePackAsync(pack, progress, allowPersistedCooldown, waitIfBusy, cancellationToken).ConfigureAwait(false); }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             { CrashReporter.Log($"[ShaderPackService.{caller}] Unexpected error for '{pack.Id}' — {ex.Message}"); }
             finally { sem.Release(); }
-        }));
+        }, cancellationToken));
         await Task.WhenAll(tasks).ConfigureAwait(false);
         FlushPersistedCheckedUtc();
     }
@@ -140,8 +143,16 @@ public partial class ShaderPackService
     /// Downloads and extracts only the specified packs and their transitive dependencies (on-demand).
     /// Packs that are already cached are skipped.
     /// </summary>
-    public async Task EnsurePacksAsync(IEnumerable<string> packIds, IProgress<string>? progress = null)
+    public Task EnsurePacksAsync(IEnumerable<string> packIds, IProgress<string>? progress = null)
+        => EnsurePacksAsync(packIds, progress, CancellationToken.None);
+
+    internal async Task EnsurePacksAsync(IEnumerable<string> packIds, IProgress<string>? progress, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        // Restore any missing root framework header (ReShade.fxh / ReShadeUI.fxh) from an already-staged
+        // pack subfolder before deciding whether a network fetch of CrosireMaster is needed.
+        EnsureRootFrameworkHeadersFromStaging();
+
         var expandedIds = new HashSet<string>(ExpandDependencies(packIds), StringComparer.OrdinalIgnoreCase);
         // Every pack's shaders include ReShade.fxh / ReShadeUI.fxh, and the shared copy at the staging root comes
         // from the Crosire pack. Someone who only ever used e.g. LumeniteFX (DLSS5 Feeder) never had it downloaded,
@@ -153,9 +164,16 @@ public partial class ShaderPackService
             expandedIds.Add(FrameworkHeaderPackId);
         }
         var needed = _packs.Where(p => expandedIds.Contains(p.Id)).ToList();
-        if (needed.Count == 0) return;
+        if (needed.Count > 0)
+            await RunPackChecksAsync(needed, allowPersistedCooldown: false, progress, nameof(EnsurePacksAsync), waitIfBusy: true, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        await RunPackChecksAsync(needed, allowPersistedCooldown: false, progress, nameof(EnsurePacksAsync)).ConfigureAwait(false);
+        // If an unrelated header-supplying pack (e.g. CrosireMaster during Refresh) is still mid-download/extract,
+        // wait for it to finish so the caller's first SyncGameFolder deploys complete headers immediately.
+        if (expandedIds.Count > 0)
+        {
+            await WaitForBusyHeaderSuppliersAsync(cancellationToken).ConfigureAwait(false);
+            EnsureRootFrameworkHeadersFromStaging();
+        }
     }
 
     /// <summary>
@@ -270,23 +288,10 @@ public partial class ShaderPackService
             {
                 if (settings.TryGetValue(FileListKey(pack.Id), out var filesJson) && !string.IsNullOrEmpty(filesJson))
                 {
-                    var currentTs = File.GetLastWriteTimeUtc(cachePath).Ticks.ToString();
-                    if (settings.TryGetValue(CacheTimestampKey(pack.Id), out var storedTs) && storedTs == currentTs)
-                    {
-                        cached = true;
-                    }
-                    else
-                    {
-                        try
-                        {
-                            var files = JsonSerializer.Deserialize<List<string>>(filesJson);
-                            cached = files is { Count: > 0 } && File.Exists(Path.Combine(ShadersDir, files[0]));
-                        }
-                        catch (Exception ex)
-                        {
-                            CrashReporter.Log($"[ShaderPackService.GetAllPackCacheStatesAsync] Parse files failed for '{pack.Id}' — {ex.Message}");
-                        }
-                    }
+                    // Always verify every recorded file against RsStagingDir (the root extraction records
+                    // paths relative to, e.g. "Shaders\Pack\Effect.fx" or "Textures\Pack\Tex.png") so the
+                    // picker and CLI agree and an incomplete extraction or missing later file is never treated as cached.
+                    cached = AreAllRecordedFilesPresent(filesJson);
                 }
             }
 
@@ -332,12 +337,18 @@ public partial class ShaderPackService
     private async Task EnsurePackAsync(
         ShaderPack pack,
         IProgress<string>? progress,
-        bool allowPersistedCooldown = false)
+        bool allowPersistedCooldown = false,
+        bool waitIfBusy = false,
+        CancellationToken cancellationToken = default)
     {
         var packLock = GetPackLock(pack.Id);
-        if (!await packLock.WaitAsync(0))
+        if (waitIfBusy)
         {
-            // Another call is already downloading this pack — skip
+            await packLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (!await packLock.WaitAsync(0))
+        {
+            // Another call is already downloading this pack — skip on background sweeps
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Skipped — already being downloaded by another task");
             return;
         }
@@ -347,6 +358,8 @@ public partial class ShaderPackService
             && DateTime.UtcNow - verifiedAt < PackRecheckCooldown
             && await IsPackCachedAsync(pack.Id).ConfigureAwait(false))
         {
+            if (IsHeaderSupplierPack(pack.Id))
+                EnsureRootFrameworkHeadersFromStaging(skipBusyCheck: true);
             return;
         }
         // 1-hour persisted cooldown applies ONLY to background startup sweeps (never on-demand/manual EnsurePacksAsync)
@@ -357,6 +370,8 @@ public partial class ShaderPackService
             && ShouldSkipForPersistedCooldown(persistedAt, DateTime.UtcNow, allowPersistedCooldown,
                 await IsPackCachedAsync(pack.Id).ConfigureAwait(false)))
         {
+            if (IsHeaderSupplierPack(pack.Id))
+                EnsureRootFrameworkHeadersFromStaging(skipBusyCheck: true);
             return;
         }
         // ── Note: GhRelease packs always call the API to check for newer versions ──
@@ -392,11 +407,31 @@ public partial class ShaderPackService
 
         if (versionMatch && cacheExists && hasExtracted)
         {
+            if (IsHeaderSupplierPack(pack.Id))
+                EnsureRootFrameworkHeadersFromStaging(skipBusyCheck: true);
             var now = DateTime.UtcNow;
             _lastVerifiedUtc[pack.Id] = now;
             SetPersistedCheckedUtc(pack.Id, now);
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Up to date ({versionToken})");
             return;
+        }
+        // Staging is incomplete but the matching cached archive is already on disk: repair locally without re-downloading.
+        if (versionMatch && cacheExists && !hasExtracted)
+        {
+            CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Staging incomplete for current version ({versionToken}) — repairing from cached archive");
+            var expectedFiles = ReadExpectedPackFiles(pack.Id);
+            bool unverifiedInventory = expectedFiles == null;
+            if (TryExtractCacheArchive(pack.Id, cachePath, out var repairedFiles, retireRemovedFiles: false, requiredFiles: expectedFiles))
+            {
+                await PersistLocalRepairMetadataAsync(pack.Id, repairedFiles, cachePath, versionToken, unverifiedInventory).ConfigureAwait(false);
+                var now = DateTime.UtcNow;
+                _lastVerifiedUtc[pack.Id] = now;
+                SetPersistedCheckedUtc(pack.Id, now);
+                ClearIncludeCache();
+                CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Repaired {repairedFiles.Count} staged file(s) from cache (unverifiedInventory={unverifiedInventory})");
+                return;
+            }
+            CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Local repair from '{cachePath}' failed — falling back to download");
         }
         // The author's latest release is older than the one RHI has (a pulled release): stay until the user picks Roll back
         if (pack.Kind == SourceKind.GhRelease && cacheExists && hasExtracted
@@ -451,120 +486,8 @@ public partial class ShaderPackService
 
         // ── Extract ───────────────────────────────────────────────────────────────
         progress?.Report(L("Extracting {0}...", pack.DisplayName));
-        var extractedRelPaths = new List<string>();
-        try
-        {
-            Directory.CreateDirectory(ShadersDir);
-            Directory.CreateDirectory(TexturesDir);
-
-            // Direct .fx/.fxh file — not an archive, just copy to Shaders folder
-            var cacheExt = Path.GetExtension(cachePath);
-            if (cacheExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || cacheExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
-            {
-                var destPath = Path.Combine(ShadersDir, pack.Id, Path.GetFileName(cachePath));
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                File.Copy(cachePath, destPath, overwrite: true);
-                RemoveFilesNoLongerInPack(pack.Id, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.GetFullPath(destPath) });
-                extractedRelPaths.Add(Path.Combine("Shaders", pack.Id, Path.GetFileName(cachePath)));
-                CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Copied direct shader file");
-            }
-            else
-            {
-            var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using (var archive = ArchiveFactory.Open(cachePath))
-            foreach (var entry in archive.Entries)
-            {
-                if (entry.IsDirectory) continue;
-
-                var key = entry.Key?.Replace('\\', '/') ?? "";
-
-                string? rootDir = null;
-                string? relInRoot = null;
-
-                foreach (var (token, dir) in new[]
-                {
-                    ("Shaders/",  ShadersDir),
-                    ("Textures/", TexturesDir),
-                })
-                {
-                    int idx = key.IndexOf("/" + token, StringComparison.OrdinalIgnoreCase);
-                    if (idx >= 0)
-                    {
-                        rootDir = dir;
-                        relInRoot = key.Substring(idx + 1 + token.Length);
-                        break;
-                    }
-                    if (key.StartsWith(token, StringComparison.OrdinalIgnoreCase))
-                    {
-                        rootDir = dir;
-                        relInRoot = key.Substring(token.Length);
-                        break;
-                    }
-                }
-
-                if (rootDir == null || string.IsNullOrEmpty(relInRoot))
-                {
-                    // Fallback: if the file is a shader (.fx/.fxh) at the repo root (no Shaders/ subdirectory),
-                    // treat it as a shader file. Common for single-file shader repos like LumaBoost.
-                    var keyExt = Path.GetExtension(key);
-                    if (keyExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || keyExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
-                    {
-                        rootDir = ShadersDir;
-                        // Strip the GitHub archive root folder (e.g. "LumaBoost-main/LumaBoost.fx" → "LumaBoost.fx")
-                        var slashIdx = key.IndexOf('/');
-                        relInRoot = slashIdx >= 0 ? key.Substring(slashIdx + 1) : key;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-
-                // Skip shaders that are known to fail compilation
-                var fileName = Path.GetFileName(relInRoot);
-                if (rootDir == ShadersDir && ExcludedShaderFiles.Contains(fileName)) continue;
-
-                // Place each pack's files into a subdirectory named after the pack ID
-                // Entries must stay inside this pack's own subfolder
-                var packRoot = FileHelper.SafeCombine(rootDir, pack.Id);
-                var destPath = packRoot == null ? null : FileHelper.SafeCombine(packRoot, relInRoot);
-                if (destPath == null)
-                {
-                    CrashReporter.Log($"[ShaderPackService.Download] Skipping archive entry outside the pack folder: '{key}' (pack {pack.Id})");
-                    continue;
-                }
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-
-                using var entryStream = entry.OpenEntryStream();
-                using var fileStream = File.Create(destPath);
-                await entryStream.CopyToAsync(fileStream);
-                written.Add(Path.GetFullPath(destPath));
-                var subDir = rootDir == ShadersDir ? "Shaders" : "Textures";
-                extractedRelPaths.Add(Path.Combine(subDir, pack.Id, relInRoot.Replace('/', Path.DirectorySeparatorChar)));
-            }
-
-            // The whole archive extracted: drop files an older version had that this one doesn't
-            // (renamed or removed shaders would otherwise linger in staging and the shader picker).
-            RemoveFilesNoLongerInPack(pack.Id, written);
-
-            // Copy ReShade framework headers to the staging root so all packs can find them
-            foreach (var header in ReShadeHeaders)
-            {
-                var packHeader = Path.Combine(ShadersDir, pack.Id, header);
-                var rootHeader = Path.Combine(ShadersDir, header);
-                if (File.Exists(packHeader))
-                    try { File.Copy(packHeader, rootHeader, overwrite: true); }
-                    catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] Failed to copy header '{header}' to root — {ex.Message}"); }
-            }
-
-            CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Extracted successfully");
-            } // end else (archive extraction)
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Extraction failed — {ex.Message}");
+        if (!TryExtractCacheArchive(pack.Id, cachePath, out var extractedRelPaths))
             return;
-        }
 
         // Persist both extracted file list and version token in a single settings.json fsync
         await SaveExtractedFilesAndVersionAsync(pack.Id, extractedRelPaths, versionToken);
@@ -599,11 +522,389 @@ public partial class ShaderPackService
     // existence check in PackHasExtractedFiles.
     private string CacheTimestampKey(string packId) => $"ShaderPack_{packId}_CacheTimestamp";
 
+    /// <summary>Returns true if another task currently holds the download/extract lock for <paramref name="packId"/>.</summary>
+    internal bool IsPackBusy(string packId) => GetPackLock(packId).CurrentCount == 0;
+
+    /// <summary>
+    /// Returns true if <paramref name="packId"/> is a known or recorded supplier of shared framework
+    /// headers (ReShade.fxh / ReShadeUI.fxh). Unrelated packs do not block root header reads.
+    /// </summary>
+    internal bool IsHeaderSupplierPack(string packId)
+    {
+        if (packId.Equals("CrosireMaster", StringComparison.OrdinalIgnoreCase)
+            || packId.Equals("CrosireLegacy", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        foreach (var header in ReShadeHeaders)
+        {
+            var packHeader = FileHelper.SafeCombine(ShadersDir, Path.Combine(packId, header));
+            if (packHeader != null && File.Exists(packHeader))
+                return true;
+        }
+
+        try
+        {
+            var d = ReadSettings();
+            if (d.TryGetValue(FileListKey(packId), out var json) && !string.IsNullOrEmpty(json))
+            {
+                foreach (var header in ReShadeHeaders)
+                    if (json.Contains(header, StringComparison.OrdinalIgnoreCase))
+                        return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[ShaderPackService.IsHeaderSupplierPack] Settings read failed for '{packId}' — {ex.Message}");
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns the IDs of all packs capable of writing shared framework headers (ReShade.fxh / ReShadeUI.fxh)
+    /// that currently hold their download/extract lock.
+    /// </summary>
+    internal List<string> GetBusyHeaderSuppliers()
+    {
+        var busy = new List<string>();
+        foreach (var kv in _packLocks)
+            if (kv.Value.CurrentCount == 0 && IsHeaderSupplierPack(kv.Key))
+                busy.Add(kv.Key);
+        return busy;
+    }
+
+    /// <summary>
+    /// Returns true if any pack capable of writing shared framework headers (ReShade.fxh / ReShadeUI.fxh)
+    /// currently holds its download/extract lock.
+    /// </summary>
+    internal bool IsAnyHeaderSupplierBusy() => GetBusyHeaderSuppliers().Count > 0;
+
+    private async Task WaitForBusyHeaderSuppliersAsync(CancellationToken cancellationToken = default)
+    {
+        var busyIds = GetBusyHeaderSuppliers();
+        await WaitForPackLocksAsync(busyIds, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task WaitForPackLocksAsync(IEnumerable<string> packIds, CancellationToken cancellationToken)
+    {
+        foreach (var id in packIds)
+        {
+            var sem = GetPackLock(id);
+            await sem.WaitAsync(cancellationToken).ConfigureAwait(false);
+            sem.Release();
+        }
+    }
+
+    /// <summary>
+    /// Restores any missing shared root framework header (<c>Shaders\ReShade.fxh</c> or <c>Shaders\ReShadeUI.fxh</c>)
+    /// from an already-staged pack subfolder (checking <c>CrosireMaster</c> first, then <c>CrosireLegacy</c>, then
+    /// any pack folder under <see cref="ShadersDir"/>) using an atomic temp-file swap.
+    /// </summary>
+    internal void EnsureRootFrameworkHeadersFromStaging(bool skipBusyCheck = false)
+    {
+        if (!skipBusyCheck && IsAnyHeaderSupplierBusy()) return;
+        if (!Directory.Exists(ShadersDir)) return;
+
+        foreach (var header in ReShadeHeaders)
+        {
+            var rootHeader = Path.Combine(ShadersDir, header);
+            if (File.Exists(rootHeader)) continue;
+
+            string? source = null;
+            foreach (var preferredPack in new[] { FrameworkHeaderPackId, "CrosireLegacy" })
+            {
+                var candidate = Path.Combine(ShadersDir, preferredPack, header);
+                if (File.Exists(candidate)) { source = candidate; break; }
+            }
+
+            if (source == null)
+            {
+                try
+                {
+                    foreach (var dir in Directory.EnumerateDirectories(ShadersDir))
+                    {
+                        var candidate = Path.Combine(dir, header);
+                        if (File.Exists(candidate)) { source = candidate; break; }
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashReporter.Log($"[ShaderPackService.EnsureRootFrameworkHeaders] Dir scan failed — {ex.Message}");
+                }
+            }
+
+            if (source == null) continue;
+            try
+            {
+                var tmpHeader = rootHeader + ".tmp." + Environment.CurrentManagedThreadId;
+                File.Copy(source, tmpHeader, overwrite: true);
+                File.Move(tmpHeader, rootHeader, overwrite: true);
+                CrashReporter.Log($"[ShaderPackService.EnsureRootFrameworkHeaders] Restored missing root header '{header}' from '{source}'");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[ShaderPackService.EnsureRootFrameworkHeaders] Failed to restore '{header}' — {ex.Message}");
+            }
+        }
+    }
+
+    private string UnverifiedRepairKey(string packId) => $"ShaderPack_{packId}_UnverifiedRepair";
+
+    private List<string>? ReadExpectedPackFiles(string packId)
+    {
+        try
+        {
+            var d = ReadSettings();
+            if (!d.TryGetValue(FileListKey(packId), out var json) || string.IsNullOrEmpty(json))
+                return null;
+            var list = JsonSerializer.Deserialize<List<string>>(json);
+            if (list is not { Count: > 0 }) return null;
+            return list
+                .Where(r => !string.IsNullOrWhiteSpace(r))
+                .Select(r => r.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar))
+                .ToList();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryMapArchiveEntry(string packId, string? entryKey,
+        out string subDir, out string destPath, out string relPath)
+    {
+        subDir = "";
+        destPath = "";
+        relPath = "";
+
+        var key = entryKey?.Replace('\\', '/') ?? "";
+        string? rootDir = null;
+        string? relInRoot = null;
+
+        foreach (var (token, dir) in new[]
+        {
+            ("Shaders/",  ShadersDir),
+            ("Textures/", TexturesDir),
+        })
+        {
+            int idx = key.IndexOf("/" + token, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                rootDir = dir;
+                relInRoot = key.Substring(idx + 1 + token.Length);
+                break;
+            }
+            if (key.StartsWith(token, StringComparison.OrdinalIgnoreCase))
+            {
+                rootDir = dir;
+                relInRoot = key.Substring(token.Length);
+                break;
+            }
+        }
+
+        if (rootDir == null || string.IsNullOrEmpty(relInRoot))
+        {
+            var keyExt = Path.GetExtension(key);
+            if (keyExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || keyExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
+            {
+                rootDir = ShadersDir;
+                var slashIdx = key.IndexOf('/');
+                relInRoot = slashIdx >= 0 ? key.Substring(slashIdx + 1) : key;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        var fileName = Path.GetFileName(relInRoot);
+        if (rootDir == ShadersDir && ExcludedShaderFiles.Contains(fileName)) return false;
+
+        var packRoot = FileHelper.SafeCombine(rootDir, packId);
+        var mappedDest = packRoot == null ? null : FileHelper.SafeCombine(packRoot, relInRoot);
+        if (mappedDest == null)
+        {
+            CrashReporter.Log($"[ShaderPackService.Download] Skipping archive entry outside the pack folder: '{key}' (pack {packId})");
+            return false;
+        }
+
+        subDir = rootDir == ShadersDir ? "Shaders" : "Textures";
+        destPath = mappedDest;
+        relPath = Path.Combine(subDir, packId, relInRoot.Replace('/', Path.DirectorySeparatorChar));
+        return true;
+    }
+
+    /// <summary>
+    /// Extracts a cached shader archive (or direct .fx/.fxh file) into staging and returns the
+    /// relative file paths (prefixed with "Shaders\" or "Textures\", relative to <see cref="AuxInstallService.RsStagingDir"/>).
+    /// When <paramref name="requiredFiles"/> is supplied (repair path), validates that the archive contains
+    /// every expected file before modifying staging or metadata.
+    /// </summary>
+    private bool TryExtractCacheArchive(string packId, string cachePath, out List<string> extractedRelPaths,
+        bool retireRemovedFiles = true, IReadOnlyCollection<string>? requiredFiles = null)
+    {
+        extractedRelPaths = new List<string>();
+        try
+        {
+            Directory.CreateDirectory(ShadersDir);
+            Directory.CreateDirectory(TexturesDir);
+
+            // Direct .fx/.fxh file — not an archive, just copy to Shaders folder
+            var cacheExt = Path.GetExtension(cachePath);
+            if (cacheExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || cacheExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
+            {
+                var relPath = Path.Combine("Shaders", packId, Path.GetFileName(cachePath));
+                if (requiredFiles is { Count: > 0 }
+                    && !requiredFiles.All(req => req.Equals(relPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] [{packId}] Direct cache '{cachePath}' missing expected file(s) — rejecting repair");
+                    return false;
+                }
+                var destPath = Path.Combine(ShadersDir, packId, Path.GetFileName(cachePath));
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                File.Copy(cachePath, destPath, overwrite: true);
+                if (retireRemovedFiles)
+                    RemoveFilesNoLongerInPack(packId, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.GetFullPath(destPath) });
+                extractedRelPaths.Add(relPath);
+                CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] [{packId}] Copied direct shader file");
+                return true;
+            }
+
+            // Validate repair archives against the previously recorded inventory before mutating staging.
+            if (requiredFiles is { Count: > 0 })
+            {
+                var archiveRelPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var previewArchive = ArchiveFactory.Open(cachePath))
+                {
+                    foreach (var entry in previewArchive.Entries)
+                    {
+                        if (entry.IsDirectory) continue;
+                        if (TryMapArchiveEntry(packId, entry.Key, out _, out _, out var relPath))
+                            archiveRelPaths.Add(relPath);
+                    }
+                }
+                foreach (var req in requiredFiles)
+                {
+                    if (!archiveRelPaths.Contains(req))
+                    {
+                        CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] [{packId}] Repair archive '{cachePath}' is missing expected file '{req}' — rejecting incomplete repair");
+                        return false;
+                    }
+                }
+            }
+
+            var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var archive = ArchiveFactory.Open(cachePath))
+            foreach (var entry in archive.Entries)
+            {
+                if (entry.IsDirectory) continue;
+                if (!TryMapArchiveEntry(packId, entry.Key, out _, out var destPath, out var relPath))
+                    continue;
+
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                using var entryStream = entry.OpenEntryStream();
+                using var fileStream = File.Create(destPath);
+                entryStream.CopyTo(fileStream);
+                written.Add(Path.GetFullPath(destPath));
+                extractedRelPaths.Add(relPath);
+            }
+
+            // Only a verified new release download may retire files removed from an older version.
+            if (retireRemovedFiles)
+                RemoveFilesNoLongerInPack(packId, written);
+
+            // Copy ReShade framework headers to the staging root atomically so concurrent readers never see partial writes
+            foreach (var header in ReShadeHeaders)
+            {
+                var packHeader = Path.Combine(ShadersDir, packId, header);
+                var rootHeader = Path.Combine(ShadersDir, header);
+                if (File.Exists(packHeader))
+                    try
+                    {
+                        var tmpHeader = rootHeader + ".tmp." + Environment.CurrentManagedThreadId;
+                        File.Copy(packHeader, tmpHeader, overwrite: true);
+                        File.Move(tmpHeader, rootHeader, overwrite: true);
+                    }
+                    catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] Failed to copy header '{header}' to root — {ex.Message}"); }
+            }
+
+            CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] [{packId}] Extracted {extractedRelPaths.Count} file(s) successfully");
+            return extractedRelPaths.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[ShaderPackService.TryExtractCacheArchive] [{packId}] Extraction failed — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Attempts to repair missing staged files or malformed metadata for <paramref name="packId"/>
+    /// from its existing cached archive on disk (without hitting the network).
+    /// Returns false if the pack is currently locked/busy, has no cached archive, the archive is missing
+    /// previously recorded files, or extraction fails.
+    /// </summary>
+    internal bool TryRepairPackFromCache(string packId)
+    {
+        var packLock = GetPackLock(packId);
+        if (!packLock.Wait(0))
+            return false;
+        try
+        {
+            if (!Directory.Exists(DownloadPaths.Shaders)) return false;
+            var cachePath = Directory.GetFiles(DownloadPaths.Shaders, $"shaders_{packId}.*")
+                .FirstOrDefault(f => !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
+            if (cachePath == null || !File.Exists(cachePath)) return false;
+
+            var expectedFiles = ReadExpectedPackFiles(packId);
+            bool unverifiedInventory = expectedFiles == null;
+            if (!TryExtractCacheArchive(packId, cachePath, out var extractedRelPaths, retireRemovedFiles: false, requiredFiles: expectedFiles))
+                return false;
+
+            PersistLocalRepairMetadataSync(packId, extractedRelPaths, cachePath, versionToken: null, unverifiedInventory);
+
+            ClearIncludeCache();
+            CrashReporter.Log($"[ShaderPackService.TryRepairPackFromCache] [{packId}] Repaired {extractedRelPaths.Count} file(s) from '{cachePath}'");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[ShaderPackService.TryRepairPackFromCache] [{packId}] Repair failed — {ex.Message}");
+            return false;
+        }
+        finally { packLock.Release(); }
+    }
+
+    /// <summary>
+    /// Verifies that <paramref name="filesJson"/> parses to a non-empty list of safe relative paths
+    /// and that every single recorded file physically exists under <see cref="AuxInstallService.RsStagingDir"/>.
+    /// Shared by the shader picker (<see cref="GetAllPackCacheStatesAsync"/>), CLI (<see cref="IsPackCached"/>),
+    /// and staging verification (<see cref="PackHasExtractedFilesAsync"/>).
+    /// </summary>
+    internal static bool AreAllRecordedFilesPresent(string? filesJson)
+    {
+        if (string.IsNullOrEmpty(filesJson)) return false;
+        try
+        {
+            var files = JsonSerializer.Deserialize<List<string>>(filesJson);
+            if (files is not { Count: > 0 }) return false;
+            foreach (var rel in files)
+            {
+                if (string.IsNullOrWhiteSpace(rel)) return false;
+                var full = FileHelper.SafeCombine(AuxInstallService.RsStagingDir, rel);
+                if (full == null || !File.Exists(full)) return false;
+            }
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Returns true when every file previously recorded for this pack still exists
-    /// on disk AND the cache zip itself exists. Either condition missing → re-extract.
-    /// Uses a timestamp-based fast path: if the cache zip's last-write-time matches
-    /// the stored timestamp, the per-file check is skipped entirely.
+    /// on disk AND the cache archive itself exists. Either condition missing → re-extract / repair.
     /// </summary>
     private bool PackHasExtractedFilesSync(string packId, string cachePath)
     {
@@ -614,10 +915,13 @@ public partial class ShaderPackService
             var d = ReadSettings();
             if (!d.TryGetValue(FileListKey(packId), out var json) || string.IsNullOrEmpty(json))
                 return false;
-            var files = JsonSerializer.Deserialize<List<string>>(json) ?? new();
-            return files.Count > 0 && files.All(rel => File.Exists(Path.Combine(AuxInstallService.RsStagingDir, rel)));
+            return AreAllRecordedFilesPresent(json);
         }
-        catch { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[ShaderPackService.PackHasExtractedFilesSync] Failed for '{packId}' — {ex.Message}");
+            return false;
+        }
         finally { _settingsLock.Release(); }
     }
 
@@ -631,21 +935,18 @@ public partial class ShaderPackService
             if (!d.TryGetValue(FileListKey(packId), out var json) || string.IsNullOrEmpty(json))
                 return false;
 
-            var currentTimestamp = File.GetLastWriteTimeUtc(cachePath).Ticks.ToString();
-            if (d.TryGetValue(CacheTimestampKey(packId), out var storedTimestamp)
-                && storedTimestamp == currentTimestamp)
-            {
-                return true;
-            }
-
-            var files = JsonSerializer.Deserialize<List<string>>(json) ?? new();
-            if (files.Count == 0) return false;
-            if (!files.All(rel => File.Exists(Path.Combine(AuxInstallService.RsStagingDir, rel))))
+            // Always verify every extracted file exists on disk so a missing staged file
+            // (with an intact archive + matching timestamp) is detected and repaired.
+            if (!AreAllRecordedFilesPresent(json))
                 return false;
 
-            // All files verified — write timestamp to cache
-            try { SettingsFile.Update(s => s[CacheTimestampKey(packId)] = currentTimestamp, "ShaderPackService.PackHasExtractedFiles"); }
-            catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.PackHasExtractedFiles] Failed to save cache timestamp for '{packId}' — {ex.Message}"); }
+            var currentTimestamp = File.GetLastWriteTimeUtc(cachePath).Ticks.ToString();
+            if (!d.TryGetValue(CacheTimestampKey(packId), out var storedTimestamp)
+                || storedTimestamp != currentTimestamp)
+            {
+                try { SettingsFile.Update(s => s[CacheTimestampKey(packId)] = currentTimestamp, "ShaderPackService.PackHasExtractedFiles"); }
+                catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.PackHasExtractedFiles] Failed to save cache timestamp for '{packId}' — {ex.Message}"); }
+            }
 
             return true;
         }
@@ -654,10 +955,49 @@ public partial class ShaderPackService
     }
 
     /// <summary>
+    /// Shared metadata persistence for both sync (<see cref="TryRepairPackFromCache"/>) and async
+    /// (<see cref="EnsurePackAsync"/>) local cache repairs. Sets <see cref="UnverifiedRepairKey"/> when
+    /// repairing without a prior valid inventory, and NEVER clears an existing unverified marker
+    /// (only a verified new download via <see cref="SaveExtractedFilesAndVersionAsync"/> clears it).
+    /// </summary>
+    private void PersistLocalRepairMetadataCore(string packId, List<string> extractedFiles, string cachePath,
+        string? versionToken, bool unverifiedInventory)
+    {
+        var serialized = JsonSerializer.Serialize(extractedFiles);
+        var ts = File.GetLastWriteTimeUtc(cachePath).Ticks.ToString();
+        SettingsFile.Update(d =>
+        {
+            d[FileListKey(packId)] = serialized;
+            d[CacheTimestampKey(packId)] = ts;
+            if (!string.IsNullOrEmpty(versionToken))
+                d[VersionKey(packId)] = versionToken;
+            if (unverifiedInventory)
+                d[UnverifiedRepairKey(packId)] = "1";
+        }, "ShaderPackService.PersistLocalRepairMetadata");
+    }
+
+    private void PersistLocalRepairMetadataSync(string packId, List<string> extractedFiles, string cachePath,
+        string? versionToken, bool unverifiedInventory)
+    {
+        _settingsLock.Wait();
+        try { PersistLocalRepairMetadataCore(packId, extractedFiles, cachePath, versionToken, unverifiedInventory); }
+        finally { _settingsLock.Release(); }
+    }
+
+    private async Task PersistLocalRepairMetadataAsync(string packId, List<string> extractedFiles, string cachePath,
+        string? versionToken, bool unverifiedInventory)
+    {
+        await _settingsLock.WaitAsync().ConfigureAwait(false);
+        try { PersistLocalRepairMetadataCore(packId, extractedFiles, cachePath, versionToken, unverifiedInventory); }
+        finally { _settingsLock.Release(); }
+    }
+
+    /// <summary>
     /// Persists both the extracted relative file list (collected during extraction without re-opening the archive)
     /// and the stored version token in a single settings.json atomic update.
+    /// Called only after a confirmed download, so it clears any prior unverified-repair marker.
     /// </summary>
-    private async Task SaveExtractedFilesAndVersionAsync(string packId, List<string> extractedFiles, string versionToken)
+    internal async Task SaveExtractedFilesAndVersionAsync(string packId, List<string> extractedFiles, string versionToken)
     {
         try
         {
@@ -669,6 +1009,7 @@ public partial class ShaderPackService
                 {
                     d[FileListKey(packId)] = serialized;
                     d[VersionKey(packId)] = versionToken;
+                    d.Remove(UnverifiedRepairKey(packId));
                 }, "ShaderPackService.SaveExtractedFilesAndVersion");
             }
             finally { _settingsLock.Release(); }
@@ -750,6 +1091,8 @@ public partial class ShaderPackService
     // Failed lookups ("unknown") are never remembered.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string token, DateTime atUtc)> _directVersionMemo
         = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void ClearDirectVersionMemo(string url) => _directVersionMemo.TryRemove(url, out _);
 
     private async Task<string> ResolveDirectUrlVersion(ShaderPack pack)
     {

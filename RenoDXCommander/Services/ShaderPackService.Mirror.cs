@@ -11,30 +11,53 @@ namespace RenoDXCommander.Services;
 
 public partial class ShaderPackService
 {
-    private static readonly ConcurrentDictionary<string, (string Json, List<string> Shaders, List<string> Textures)>
+    private static readonly ConcurrentDictionary<string, (string Json, List<string> Shaders, List<string> Textures, bool HasUnrecognised)>
         s_packFileListCache = new(StringComparer.OrdinalIgnoreCase);
 
-    private static (List<string> Shaders, List<string> Textures) GetParsedPackFiles(string packId, string json)
+    private static (List<string> Shaders, List<string> Textures, bool HasUnrecognised) GetParsedPackFiles(string packId, string json)
     {
         if (s_packFileListCache.TryGetValue(packId, out var cached)
             && string.Equals(cached.Json, json, StringComparison.Ordinal))
-            return (cached.Shaders, cached.Textures);
+            return (cached.Shaders, cached.Textures, cached.HasUnrecognised);
 
         var files = JsonSerializer.Deserialize<List<string>>(json) ?? new();
         var shaders = new List<string>();
         var textures = new List<string>();
+        bool hasUnrecognised = false;
         var shadersPrefix = "Shaders" + Path.DirectorySeparatorChar;
         var texturesPrefix = "Textures" + Path.DirectorySeparatorChar;
-        foreach (var rel in files)
+        foreach (var raw in files)
         {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                hasUnrecognised = true;
+                continue;
+            }
+            var rel = raw.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
             if (rel.StartsWith(shadersPrefix, StringComparison.OrdinalIgnoreCase))
-                shaders.Add(rel.Substring(shadersPrefix.Length));
+            {
+                var sub = rel.Substring(shadersPrefix.Length);
+                if (string.IsNullOrWhiteSpace(sub) || FileHelper.SafeCombine(ShadersDir, sub) == null)
+                    hasUnrecognised = true;
+                else
+                    shaders.Add(sub);
+            }
             else if (rel.StartsWith(texturesPrefix, StringComparison.OrdinalIgnoreCase))
-                textures.Add(rel.Substring(texturesPrefix.Length));
+            {
+                var sub = rel.Substring(texturesPrefix.Length);
+                if (string.IsNullOrWhiteSpace(sub) || FileHelper.SafeCombine(TexturesDir, sub) == null)
+                    hasUnrecognised = true;
+                else
+                    textures.Add(sub);
+            }
+            else
+            {
+                hasUnrecognised = true;
+            }
         }
 
-        s_packFileListCache[packId] = (json, shaders, textures);
-        return (shaders, textures);
+        s_packFileListCache[packId] = (json, shaders, textures, hasUnrecognised);
+        return (shaders, textures, hasUnrecognised);
     }
 
     /// <summary>
@@ -53,41 +76,203 @@ public partial class ShaderPackService
         }
     }
 
-    /// <summary>Same file set DeployPacksIfAbsent copies: recorded pack files minus exclusions, plus ReShade headers.</summary>
+    /// <summary>
+    /// Same file set DeployPacksIfAbsent copies: recorded pack files minus exclusions, plus ReShade headers.
+    /// If a selected pack is currently busy, has missing/malformed metadata, or has missing staged files:
+    /// attempts local repair from the cached archive, preserves any existing deployed game copy so working
+    /// shaders/textures/headers are never deleted, and sets <paramref name="deferPruning"/> when pack ownership
+    /// is ambiguous (missing/malformed metadata or busy pack).
+    /// </summary>
     private void AddPackFiles(ShaderFolderPlan plan, IEnumerable<string> packIds,
-        Dictionary<string, HashSet<string>>? fileExclusions)
+        Dictionary<string, HashSet<string>>? fileExclusions, string gameDir, out bool deferPruning,
+        HashSet<string> skippedBusyPacks, HashSet<string> skippedBusyHeaderSuppliers)
     {
-        var shaders = new List<string>();
-        var textures = new List<string>();
+        deferPruning = false;
         var d = ReadSettings();
+        var gameRsDir = Path.Combine(gameDir, GameReShadeShaders);
+        var repairedPacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var allShaders = new List<string>();
+        bool anyPlanned = false;
 
-        foreach (var pack in PacksForIds(ExpandDependencies(packIds)))
+        var expandedIds = ExpandDependencies(packIds).ToList();
+        var resolvedPacks = PacksForIds(expandedIds).ToList();
+        var resolvedIds = new HashSet<string>(resolvedPacks.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
+        foreach (var requestedId in expandedIds)
         {
-            try
+            if (!resolvedIds.Contains(requestedId))
             {
-                if (!d.TryGetValue(FileListKey(pack.Id), out var json) || string.IsNullOrEmpty(json)) continue;
-                var (packShaders, packTextures) = GetParsedPackFiles(pack.Id, json);
-                HashSet<string>? excluded = null;
-                fileExclusions?.TryGetValue(pack.Id, out excluded);
-                if (excluded != null && excluded.Count > 0)
-                {
-                    foreach (var relSub in packShaders)
-                        if (!excluded.Contains(Path.GetFileName(relSub)))
-                            shaders.Add(relSub);
-                }
-                else
-                {
-                    shaders.AddRange(packShaders);
-                }
-                textures.AddRange(packTextures);
+                deferPruning = true;
+                CrashReporter.Log($"[ShaderPackService.AddPackFiles] Selected pack or dependency '{requestedId}' is absent from the catalogue — deferring pruning for '{gameDir}'");
             }
-            catch (JsonException ex) { CrashReporter.Log($"[ShaderPackService.AddPackFiles] Bad file record for '{pack.Id}' — {ex.Message}"); }
         }
 
-        if (shaders.Count == 0 && textures.Count == 0) return;
-        EnsureReShadeHeaders(shaders);
-        foreach (var rel in shaders)  plan.Add("Shaders",  rel, Path.Combine(ShadersDir, rel));
-        foreach (var rel in textures) plan.Add("Textures", rel, Path.Combine(TexturesDir, rel));
+        foreach (var pack in resolvedPacks)
+        {
+            bool busy = IsPackBusy(pack.Id);
+            if (busy)
+            {
+                deferPruning = true;
+                skippedBusyPacks.Add(pack.Id);
+                CrashReporter.Log($"[ShaderPackService.AddPackFiles] Pack '{pack.Id}' is currently busy — deferring pruning and skipping staging reads for '{gameDir}'");
+            }
+
+            List<string> packShaders = new();
+            List<string> packTextures = new();
+            bool hasUnrecognised = false;
+            bool metadataOk = TryReadPackLists(d, pack.Id, out packShaders, out packTextures, out hasUnrecognised);
+
+            if ((!metadataOk || hasUnrecognised) && !busy && repairedPacks.Add(pack.Id) && TryRepairPackFromCache(pack.Id))
+            {
+                d = ReadSettings();
+                metadataOk = TryReadPackLists(d, pack.Id, out packShaders, out packTextures, out hasUnrecognised);
+            }
+
+            if (hasUnrecognised)
+            {
+                deferPruning = true;
+                CrashReporter.Log($"[ShaderPackService.AddPackFiles] Pack '{pack.Id}' has unrecognised file record entries — deferring pruning for '{gameDir}'");
+            }
+
+            if (d.TryGetValue(UnverifiedRepairKey(pack.Id), out var unverifiedFlag) && unverifiedFlag == "1")
+            {
+                deferPruning = true;
+                CrashReporter.Log($"[ShaderPackService.AddPackFiles] Pack '{pack.Id}' was repaired without a prior inventory — deferring pruning for '{gameDir}' until verified download");
+            }
+
+            if (!metadataOk)
+            {
+                deferPruning = true;
+                CrashReporter.Log($"[ShaderPackService.AddPackFiles] Pack '{pack.Id}' has missing or malformed metadata — deferring pruning for '{gameDir}'");
+                continue;
+            }
+
+            HashSet<string>? excluded = null;
+            fileExclusions?.TryGetValue(pack.Id, out excluded);
+
+            foreach (var relSub in packShaders)
+            {
+                if (excluded != null && excluded.Count > 0 && excluded.Contains(Path.GetFileName(relSub)))
+                    continue;
+                allShaders.Add(relSub);
+                if (AddStagedOrPreserveExisting(plan, pack.Id, "Shaders", relSub, ShadersDir, gameRsDir, busy, repairedPacks))
+                    anyPlanned = true;
+            }
+
+            foreach (var relSub in packTextures)
+            {
+                if (AddStagedOrPreserveExisting(plan, pack.Id, "Textures", relSub, TexturesDir, gameRsDir, busy, repairedPacks))
+                    anyPlanned = true;
+            }
+        }
+
+        if (!anyPlanned && allShaders.Count == 0) return;
+
+        var headersToEnsure = new List<string>(allShaders);
+        EnsureReShadeHeaders(headersToEnsure);
+        AddFrameworkHeadersSafe(plan, gameRsDir, skippedBusyHeaderSuppliers);
+    }
+
+    /// <summary>
+    /// Adds shared ReShade framework headers (ReShade.fxh / ReShadeUI.fxh) to <paramref name="plan"/>.
+    /// While a header-supplying pack holds an extraction lock, avoids reading the shared root headers,
+    /// preserves the game's existing copies, and records the busy header suppliers in
+    /// <paramref name="skippedBusyHeaderSuppliers"/> so awaited on-demand callers can wait and retry.
+    /// Unrelated pack locks do not block fresh or existing deployments from receiving complete staged headers.
+    /// </summary>
+    private void AddFrameworkHeadersSafe(ShaderFolderPlan plan, string gameRsDir, HashSet<string> skippedBusyHeaderSuppliers)
+    {
+        var busySuppliers = GetBusyHeaderSuppliers();
+        bool headersBusy = busySuppliers.Count > 0;
+        if (!headersBusy)
+            EnsureRootFrameworkHeadersFromStaging();
+        bool skippedAnyHeader = false;
+        foreach (var header in ReShadeHeaders)
+        {
+            if (plan.ContainsKey(Path.Combine("Shaders", header))) continue;
+            var existingHeader = FileHelper.SafeCombine(gameRsDir, Path.Combine("Shaders", header));
+            if (headersBusy)
+            {
+                skippedAnyHeader = true;
+                if (existingHeader != null && File.Exists(existingHeader))
+                    plan.Add("Shaders", header, existingHeader);
+                continue;
+            }
+            var stagedHeader = Path.Combine(ShadersDir, header);
+            if (File.Exists(stagedHeader))
+                plan.Add("Shaders", header, stagedHeader);
+            else if (existingHeader != null && File.Exists(existingHeader))
+                plan.Add("Shaders", header, existingHeader);
+        }
+        if (skippedAnyHeader)
+        {
+            foreach (var supplierId in busySuppliers)
+                skippedBusyHeaderSuppliers.Add(supplierId);
+        }
+    }
+
+    private bool TryReadPackLists(IReadOnlyDictionary<string, string> settings, string packId,
+        out List<string> shaders, out List<string> textures, out bool hasUnrecognised)
+    {
+        shaders = new List<string>();
+        textures = new List<string>();
+        hasUnrecognised = false;
+        try
+        {
+            if (!settings.TryGetValue(FileListKey(packId), out var json) || string.IsNullOrEmpty(json))
+                return false;
+            var (s, t, unrec) = GetParsedPackFiles(packId, json);
+            hasUnrecognised = unrec;
+            if (s.Count == 0 && t.Count == 0) return false;
+            shaders = s;
+            textures = t;
+            return true;
+        }
+        catch (JsonException ex)
+        {
+            CrashReporter.Log($"[ShaderPackService.AddPackFiles] Bad file record for '{packId}' — {ex.Message}");
+            return false;
+        }
+    }
+
+    private bool AddStagedOrPreserveExisting(ShaderFolderPlan plan, string packId, string subFolder, string relSub,
+        string stagedRootDir, string gameRsDir, bool busy, HashSet<string> repairedPacks)
+    {
+        var existingDest = FileHelper.SafeCombine(gameRsDir, Path.Combine(subFolder, relSub));
+
+        // Never read or copy from staging while another task holds the pack lock (mid-download/extraction):
+        // preserve the game's existing working copy untouched until the next complete sync.
+        if (busy)
+        {
+            if (existingDest != null && File.Exists(existingDest))
+            {
+                plan.Add(subFolder, relSub, existingDest);
+                return true;
+            }
+            return false;
+        }
+
+        var stagedPath = FileHelper.SafeCombine(stagedRootDir, relSub);
+        if (stagedPath == null) return false;
+
+        if (!File.Exists(stagedPath) && repairedPacks.Add(packId))
+            TryRepairPackFromCache(packId);
+
+        if (File.Exists(stagedPath))
+        {
+            plan.Add(subFolder, relSub, stagedPath);
+            return true;
+        }
+
+        // Staged source is still missing (failed download, rejected incomplete archive, or missing archive):
+        // preserve the game's already-deployed copy so the mirror does not delete working files.
+        if (existingDest != null && File.Exists(existingDest))
+        {
+            plan.Add(subFolder, relSub, existingDest);
+            CrashReporter.Log($"[ShaderPackService.AddPackFiles] Preserving existing game copy of '{subFolder}\\{relSub}' (staged source missing for pack '{packId}')");
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Files from the user's Custom\Shaders and Custom\Textures folders, minus excluded leaf names.</summary>
@@ -123,10 +308,11 @@ public partial class ShaderPackService
     /// deletes anything else (the folder is RHI-managed, so everything in it is ours), keeps the marker.
     /// Uses a single WIN32_FIND_DATA enumeration pass — no per-file File.Exists / FileInfo stats when unchanged.
     /// </summary>
-    private void MirrorManagedFolder(string gameDir, ShaderFolderPlan plan)
+    private List<string> MirrorManagedFolder(string gameDir, ShaderFolderPlan plan, bool deferPruning = false)
     {
         var root = Path.Combine(gameDir, GameReShadeShaders);
         int copied = 0, removed = 0, failed = 0;
+        var failedCopies = new List<string>();
 
         var existingFiles = new Dictionary<string, (string FullPath, long Length, DateTime WriteUtc)>(StringComparer.OrdinalIgnoreCase);
         var existingDirs = new List<string>();
@@ -160,35 +346,54 @@ public partial class ShaderPackService
         {
             var dest = FileHelper.SafeCombine(root, rel);
             if (dest == null) { CrashReporter.Log($"[ShaderPackService.Mirror] Skipping unsafe path '{rel}'"); continue; }
+            string? tmpDest = null;
             try
             {
                 if (existingFiles.TryGetValue(rel, out var ex)
-                    && !IsFileStaleWithMetadata(src.Source, src.Length, src.WriteUtc, dest, ex.Length, ex.WriteUtc))
+                    && !IsFileStaleWithMetadata(src.Source, src.Length, src.WriteUtc, dest, ex.Length, ex.WriteUtc, throwOnIoError: true))
                     continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                File.Copy(src.Source, dest, overwrite: true);
+                // Stage via a sibling temp file so a failed read/write never truncates an existing destination file.
+                tmpDest = dest + ".rhi_tmp." + Environment.CurrentManagedThreadId;
+                File.Copy(src.Source, tmpDest, overwrite: true);
+                File.Move(tmpDest, dest, overwrite: true);
+                tmpDest = null;
                 copied++;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                if (tmpDest != null && File.Exists(tmpDest))
+                {
+                    try { File.Delete(tmpDest); }
+                    catch (Exception cleanupEx) when (cleanupEx is IOException or UnauthorizedAccessException)
+                    { CrashReporter.Log($"[ShaderPackService.Mirror] Temp file cleanup failed for '{tmpDest}' — {cleanupEx.Message}"); }
+                }
                 failed++;
+                failedCopies.Add(rel);
                 CrashReporter.Log($"[ShaderPackService.Mirror] Copy '{rel}' to '{gameDir}' failed — {ex.Message}");
             }
         }
 
-        foreach (var (rel, ex) in existingFiles)
+        if (!deferPruning)
         {
-            if (plan.ContainsKey(rel)) continue;
-            try { File.Delete(ex.FullPath); removed++; }
-            catch (Exception err) when (err is IOException or UnauthorizedAccessException)
+            foreach (var (rel, ex) in existingFiles)
             {
-                failed++;
-                CrashReporter.Log($"[ShaderPackService.Mirror] Remove '{rel}' from '{gameDir}' failed — {err.Message}");
+                if (plan.ContainsKey(rel)) continue;
+                try { File.Delete(ex.FullPath); removed++; }
+                catch (Exception err) when (err is IOException or UnauthorizedAccessException)
+                {
+                    failed++;
+                    CrashReporter.Log($"[ShaderPackService.Mirror] Remove '{rel}' from '{gameDir}' failed — {err.Message}");
+                }
             }
-        }
 
-        if (existingDirs.Count > 0)
-            RemoveEmptySubfolders(root, existingDirs);
+            if (existingDirs.Count > 0)
+                RemoveEmptySubfolders(root, existingDirs);
+        }
+        else
+        {
+            CrashReporter.Log($"[ShaderPackService.Mirror] '{gameDir}': deferred pruning due to incomplete/busy staging ({plan.Count} files planned)");
+        }
 
         if (!hasShadersDir) Directory.CreateDirectory(Path.Combine(root, "Shaders"));
         if (!hasTexturesDir) Directory.CreateDirectory(Path.Combine(root, "Textures"));
@@ -196,6 +401,8 @@ public partial class ShaderPackService
 
         if (copied > 0 || removed > 0 || failed > 0)
             CrashReporter.Log($"[ShaderPackService.Mirror] '{gameDir}': {copied} copied, {removed} removed, {failed} failed ({plan.Count} files wanted)");
+
+        return failedCopies;
     }
 
     // Bottom-up; keeps Shaders and Textures themselves.
