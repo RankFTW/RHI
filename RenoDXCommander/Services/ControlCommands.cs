@@ -253,7 +253,7 @@ public static partial class ControlCommands
     /// <param name="SlidersInstalled">Whether the Neural Sliders add-on is in the game.</param>
     /// <param name="SlidersBlocked">Why Neural Sliders can't be installed there, or null.</param>
     public record NrState(string? Installed, string? Version, string? NrDllVersion, string Selected, string Auto,
-                          IReadOnlyList<NrMethodState> Methods, bool SlidersInstalled = false, string? SlidersBlocked = null);
+                          IReadOnlyList<NrMethodState> Methods, bool SlidersInstalled = false, string? SlidersBlocked = null, JsonObject? GraphicsDependency = null);
 
     /// <summary>Why the Neural Sliders add-on can't go into a game: it's 64-bit only and needs a Neural Rendering method.</summary>
     public static string? SlidersBlocked(bool is32Bit, bool methodInstalled)
@@ -302,6 +302,7 @@ public static partial class ControlCommands
             ["blocked"] = m.Blocked,
         }).ToArray());
         result["sliders"] = SlidersResult(nr);
+        if (nr.GraphicsDependency != null) result["graphicsDependency"] = nr.GraphicsDependency;
         return result;
     }
 

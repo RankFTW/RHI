@@ -2,6 +2,8 @@
 // Neural Rendering method (williamstosh/DLSS5-NR-Nexus; NrNexusService does the file work).
 
 using Microsoft.UI.Xaml.Controls;
+using RenoDXCommander.Models;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
@@ -66,7 +68,7 @@ public partial class DetailPanelBuilder
             progress.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, dlssSvc).ConfigureAwait(false);
-            await DeployNexusAsync(nrNexusSvc, installPath, target, nrSrc, sourceDir, pinned, srSrc, progress).ConfigureAwait(false);
+            await ExecuteNexusInstallAsync(card, nrNexusSvc, target, nrSrc, sourceDir, pinned, srSrc, progress).ConfigureAwait(false);
             _window.ViewModel.SyncNrNexusPeakNits(card);
             _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
         }

@@ -82,7 +82,7 @@ RHI.Cli list                                 # every game and what's installed
 RHI.Cli status "<game>"                      # one game: folder, API, engine, components, extras, neural rendering
 RHI.Cli install <component> "<game>"         # install or update a component / extra
 RHI.Cli uninstall <component> "<game>"       # remove a component / extra
-RHI.Cli install neural-rendering "<game>" [--method gitc-uplift] [--addon-version <v>] [--nr-dll-version <v>]
+RHI.Cli install neural-rendering "<game>" [--method gitc-uplift] [--addon-version <v>] [--nr-dll-version <v>] [--graphics-route <route>]
 RHI.Cli uninstall neural-rendering "<game>"  # remove whichever method is installed
 RHI.Cli launch "<game>"                      # launch through RHI (display mode + args + tracking)
 RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; they come back when the game closes

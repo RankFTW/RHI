@@ -20,7 +20,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal async Task InstallNrMethodCoreAsync(GameCardViewModel card, string selKey, Button statusBtn,
         ComboBox addonVersionCombo, ComboBox nrVersionCombo, ComboBox packVersionCombo,
-        IProgress<(string message, double percent)>? progress = null, string? nexusExe = null)
+        IProgress<(string message, double percent)>? progress = null, string? nexusExe = null, string? nexusConverter = null, bool nexusConfirmed = false)
     {
         var installPath = card.InstallPath!;
         var gameName    = card.GameName;
@@ -35,7 +35,14 @@ public partial class DetailPanelBuilder
         // are left alone (issue #182: switching it to Select wiped a Global game's shaders).
 
         // Resolve the real PE before touching ReShade. The Bridge owns its local frontend.
-        var nexus = selKey == NrMethodNrNexus ? await ResolveNexusTargetAsync(card, nexusExe) : null;
+        if (selKey == NrMethodNrNexus)
+            await RecoverNexusDependenciesAsync(card, MainViewModel.NexusFolder(card, nexusExe));
+        var nexus = selKey == NrMethodNrNexus ? await ResolveNexusTargetAsync(card, nexusExe, nexusConverter) : null;
+        if (nexus != null && !nexusConfirmed)
+        {
+            nexus = await ConfirmNexusTargetAsync(card, nexus);
+            if (nexus == null) throw new OperationCanceledException();
+        }
         if (nexus?.Bridge != true && !card.IsRsInstalled)
         {
             _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing ReShade..."));
@@ -238,6 +245,7 @@ public partial class DetailPanelBuilder
 
             case NrMethodNrNexus:
                 await RemoveNexusAsync(nrNexusSvc, installPath, gameName, nexusBridge).ConfigureAwait(false);
+                if (nexusBridge) await ReleaseNexusConverterAsync(card, MainViewModel.NexusFolder(card)).ConfigureAwait(false);
                 break;
         }
 
@@ -353,7 +361,7 @@ public partial class DetailPanelBuilder
     /// Installs a method for Tune with the given versions ("" = Latest). The per-game version choices are saved like
     /// the section saves them. True when the method is in the game afterwards.
     /// </summary>
-    internal async Task<bool> InstallNrForTuneAsync(GameCardViewModel card, string key, string addonVersion, string nrDllVersion)
+    internal async Task<bool> InstallNrForTuneAsync(GameCardViewModel card, string key, string addonVersion, string nrDllVersion, string? converter = null, bool confirmed = true)
     {
         var gameName = card.GameName;
         var store = card.Source ?? "";
@@ -363,7 +371,7 @@ public partial class DetailPanelBuilder
             _window.ViewModel.SetNrAddonVersion(gameName, string.IsNullOrEmpty(addonVersion) ? null : addonVersion, store);
         try
         {
-            await InstallNrMethodCoreAsync(card, key, statusBtn, One(addonVersion), One(nrDllVersion), One(null));
+            await InstallNrMethodCoreAsync(card, key, statusBtn, One(addonVersion), One(nrDllVersion), One(null), nexusConverter: converter, nexusConfirmed: confirmed);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or TaskCanceledException)
         {

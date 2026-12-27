@@ -1699,6 +1699,16 @@ public partial class DetailPanelBuilder
             if (IsDlss5ToolMethod(selKey)) _ = RefreshFoveatedVersionsIfEmptyAsync();
             PopulateNrVersionCombo();
 
+            if (selKey == NrMethodNrNexus)
+            {
+                UpdateInstallBtnAppearance();
+                UpdateDescription(selKey);
+                RefreshStatus();
+                nexusExe.Items.Clear();
+                _ = FillNexusExecutablesAsync(card, nexusExe);
+                return;
+            }
+
             // Different method selected — check installed state off the UI thread (File.Exists on
             // WindowsApps paths can block), then uninstall if needed
             var previousKey = effectiveMethod;
@@ -1836,6 +1846,10 @@ public partial class DetailPanelBuilder
                     selKey == NrMethodNrNexus ? BeginNexusProgress() : null,
                     PickedNexusExe()?.Exe);
                 installed = true;
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancelled plans are unchanged, not failed installs.
             }
             catch (Exception ex)
             {

@@ -61,7 +61,7 @@ internal static class GraphicsDependencyPlanner
             if (choice != null && !string.Equals(choice, existing?.Id, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Remove the existing graphics wrapper before changing routes.");
             return new(plugin.Id, exe, original, effective, bits, GraphicsDependencyAction.Reuse, existing,
-                plugin.RequiresBridge(effective, bits) || original != effective, options);
+                plugin.RequiresBridge(effective, bits) || existing?.LegacyRoute != null || original == API.DirectX8, options);
         }
         if (choice == null && plugin.Accepts(original, bits) || choice == "native" && plugin.Accepts(original, bits))
             return new(plugin.Id, exe, original, original, bits, GraphicsDependencyAction.Direct, null,

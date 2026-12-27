@@ -15,7 +15,7 @@ public partial class NrNexusService
             v >= new Version(2, 3, 0) && IsInstalledIn(installPath);
     }
 
-    private async Task<NrNexusBridgePackage.Verified> PrepareBridgeAsync(string sourceDir, string? pinned,
+    internal async Task<NrNexusBridgePackage.Verified> PrepareBridgeAsync(string sourceDir, string? pinned,
         IProgress<(string message, double percent)>? progress)
     {
         var receipt = NrNexusPackage.ReadVerifiedReceipt(sourceDir, pinned);

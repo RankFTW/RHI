@@ -232,6 +232,17 @@ internal static partial class NrNexusBridgeInstall
             };
             foreach (string file in selected.Install.Files) Remember(file);
         }
+        else if (dxvk == null && DgVoodooService.VerifiedBorrowedLegacy(exe, api) is { } borrowed)
+        {
+            renderer = borrowed.Route switch
+            {
+                LegacyGraphicsRoute.DgVoodoo11 => GraphicsApiType.DirectX11,
+                LegacyGraphicsRoute.DgVoodoo12 => GraphicsApiType.DirectX12,
+                LegacyGraphicsRoute.D3D8To9 => GraphicsApiType.DirectX9,
+                _ => throw new InvalidDataException("Unknown legacy renderer.")
+            };
+            foreach (string file in borrowed.Files) Remember(file);
+        }
         else if (dxvk != null)
         {
             if (!Names.Equals(Path.TrimEndingDirectorySeparator(dxvk.InstallPath), root) || dxvk.InOptiScalerPlugins ||

@@ -399,8 +399,27 @@ public sealed partial class MainWindow
         // A retired method (DX11 Bridge) still shows while it's in the game, so it can be removed
         var keys = installed != null && !offered.Contains(installed) ? offered.Append(installed) : offered;
         var methods = keys.Select(k => new ControlCommands.NrMethodState(k, DetailPanelBuilder.NrMethodBlocked(card, k))).ToList();
+        var graphics = await Task.Run(() =>
+        {
+            var folder = MainViewModel.NexusFolder(card);
+            if (!Directory.Exists(folder)) return null;
+            try
+            {
+                var edge = GraphicsDependencyLinks.Read(folder).FirstOrDefault(link => link.Plugin == GraphicsDependencyPlanner.Nexus.Id);
+                if (edge == null) return null;
+                var route = GraphicsDependencyPlanner.Routes.Single(r => r.Id == edge.Route);
+                return new JsonObject { ["route"] = edge.Route, ["originalApi"] = edge.Original.ToString(),
+                    ["effectiveApi"] = route.Output.ToString(), ["bits"] = edge.Bits, ["created"] = edge.Created,
+                    ["pending"] = edge.Pending, ["requiresRhiLaunch"] = route.Output == RenoDXCommander.Models.GraphicsApiType.Vulkan,
+                    ["verified"] = !edge.Pending && GraphicsDependencyLinks.Matches(folder, edge) };
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+            {
+                return new JsonObject { ["error"] = ex.Message };
+            }
+        });
         return new ControlCommands.NrState(installed, upliftVersion, upliftNrDll ?? (card.HasDlssnr ? card.DlssnrInstalledVersion : null),
-                                           selected, auto, methods, sliders, ControlCommands.SlidersBlocked(is32, installed != null));
+                                           selected, auto, methods, sliders, ControlCommands.SlidersBlocked(is32, installed != null), graphics);
     }
 
     private static string Opt(IReadOnlyDictionary<string, string>? options, string key)
@@ -446,16 +465,32 @@ public sealed partial class MainWindow
                 "Pass force: true (or --force) only if you play offline or know it is safe.");
         }
 
+        var converter = Opt(options, "graphics-route");
+        if (method == DetailPanelBuilder.NrMethodNrNexus)
+        {
+            try
+            {
+                var confirmation = await _detailPanelBuilder.NexusControlConfirmationAsync(card,
+                    string.IsNullOrEmpty(converter) ? null : converter);
+                if (!force && confirmation != null)
+                    return ControlErrors.NeedsConfirmation("graphics_dependency", confirmation);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
+            {
+                return ControlErrors.Refused(ex.Message);
+            }
+        }
+
         string? replaced = null;
         if (before.Installed is { } previous && previous != method)
         {
             CrashReporter.Log($"[MainWindow.InstallNrForControlAsync] '{card.GameName}' ({card.Source}) removing {previous} before {method}");
-            await _detailPanelBuilder.RemoveNrForTuneAsync(card, previous);
+            if (method != DetailPanelBuilder.NrMethodNrNexus) await _detailPanelBuilder.RemoveNrForTuneAsync(card, previous);
             replaced = previous;
         }
 
         CrashReporter.Log($"[MainWindow.InstallNrForControlAsync] '{card.GameName}' ({card.Source}) → {method} (addon {(addonVersion.Length == 0 ? "Latest" : addonVersion)}, NR DLL {(nrDllVersion.Length == 0 ? "Latest" : nrDllVersion)}){(force ? " [force]" : "")}");
-        bool ok = await _detailPanelBuilder.InstallNrForTuneAsync(card, method, addonVersion, nrDllVersion);
+        bool ok = await _detailPanelBuilder.InstallNrForTuneAsync(card, method, addonVersion, nrDllVersion, string.IsNullOrEmpty(converter) ? null : converter);
         await FlushDispatcherAsync();
         RefreshAfterTune(card);
         card = CurrentControlCard(card);

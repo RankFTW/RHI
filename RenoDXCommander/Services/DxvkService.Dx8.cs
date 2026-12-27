@@ -173,6 +173,13 @@ public partial class DxvkService
         return hashes;
     }
 
+    internal async Task PrepareDependencyDx8Async(bool is32Bit, IProgress<(string message, double percent)>? progress)
+    {
+        await EnsureStagingCoreAsync(DxvkVariant.Stable, progress, is32Bit).ConfigureAwait(false);
+        if (!HasVerifiedDx8Staging(DxvkVariant.Stable, is32Bit))
+            throw new IOException("A verified DXVK DX8 pair is not available.");
+    }
+
     private static bool HasVerifiedDx8Staging(DxvkVariant variant, bool is32Bit)
     {
         try

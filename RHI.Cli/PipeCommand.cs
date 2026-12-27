@@ -59,7 +59,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--sr-preset" or "--rr-preset" or "--fg-preset"
                     or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode" or "--bg-fps"
                     or "--games"
-                    or "--method" or "--addon-version" or "--nr-dll-version"
+                    or "--method" or "--addon-version" or "--nr-dll-version" or "--graphics-route"
                     or "--language" or "--beta" or "--driver-branch"
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"

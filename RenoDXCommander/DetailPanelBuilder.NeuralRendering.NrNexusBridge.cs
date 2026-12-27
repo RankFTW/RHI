@@ -10,7 +10,7 @@ namespace RenoDXCommander;
 public partial class DetailPanelBuilder
 {
     private sealed record NexusTarget(string? Exe, GraphicsApiType Api, bool Is32Bit, DxvkInstalledRecord? Dxvk, bool Bridge,
-        string? NativeHost = null);
+        string? NativeHost = null, GraphicsDependencyPlan? Dependencies = null);
 
     internal static void CheckNexusDx8Pair(GameCardViewModel card, string folder, DxvkInstalledRecord? dxvk)
     {
@@ -62,7 +62,7 @@ public partial class DetailPanelBuilder
         return Path.GetFileName(route.Proxy);
     }
 
-    private Task<NexusTarget> ResolveNexusTargetAsync(GameCardViewModel card, string? selectedExe = null)
+    private Task<NexusTarget> ResolveNexusTargetAsync(GameCardViewModel card, string? selectedExe = null, string? converterChoice = null)
     {
         var preferred = selectedExe ?? _window.ViewModel.PreferredNexusExe(card);
         var folder = MainViewModel.NexusFolder(card, preferred);
@@ -117,7 +117,27 @@ public partial class DetailPanelBuilder
                     throw new InvalidOperationException(L("The selected executable imports a different graphics API. Choose the game's original API in Game Settings or select another executable."));
                 if (api == GraphicsApiType.Unknown && imports.Count == 1) api = imports.Single();
             }
-            var bridge = NrNexusService.ShouldUseBridge(api, is32);
+            // Use the current actual EXE when its import identifies a legacy API;
+            // do not conflate the original API with an installed converter's output.
+            if (exe != null && legacy == null && dxvk == null && route == null && !manualApi
+                && api == GraphicsApiType.Unknown)
+            {
+                var imports = GraphicsApiDetector.DetectAllApis(exe);
+                if (imports.Count == 1) api = imports.Single();
+            }
+            GraphicsDependencyPlan? dependencies = null;
+            if (exe != null)
+            {
+                var bits = is32 ? 32 : 64;
+                var borrowed = legacy?.Install ?? (dxvk == null ? DgVoodooService.VerifiedBorrowedLegacy(exe, api) : null);
+                var original = dxvk == null ? api : DxvkService.InstallApi(card, dxvk);
+                var existing = borrowed == null ? null : GraphicsDependencyPlanner.FindLegacy(original, borrowed.Route, bits);
+                if (dxvk != null && original == GraphicsApiType.DirectX8)
+                    existing = GraphicsDependencyPlanner.Routes.Single(r => r.Id == "dxvk-dx8");
+                dependencies = GraphicsDependencyPlanner.Plan(GraphicsDependencyPlanner.Nexus, exe, original, bits,
+                    existing, converterChoice, dxvk != null ? GraphicsApiType.Vulkan : null);
+            }
+            var bridge = dependencies?.Bridge ?? NrNexusService.ShouldUseBridge(api, is32);
             if (bridge && (exe == null || (!InstallFolderMover.SamePath(folder, card.InstallPath!)
                 && route?.MatchesFolder(folder, card.InstallPath!) != true)))
                 throw new InvalidOperationException(L("Choose the game executable in the installation folder."));
@@ -127,7 +147,7 @@ public partial class DetailPanelBuilder
             if (!bridge && dxvk != null && !vulkan)
                 throw new InvalidOperationException(L("Refresh the game so ReShade uses DXVK's Vulkan output."));
             return new NexusTarget(exe, api, is32, dxvk, bridge,
-                bridge ? null : NativeSourceHost(folder, card.InstallPath!, api, route, autoHostName));
+                bridge ? null : NativeSourceHost(folder, card.InstallPath!, api, route, autoHostName), dependencies);
         }, _window.LifetimeToken);
     }
 
