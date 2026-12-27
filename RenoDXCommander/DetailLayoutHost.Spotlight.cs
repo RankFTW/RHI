@@ -375,6 +375,7 @@ internal sealed partial class DetailLayoutHost
         _heroGame = name;
         _heroImage.Opacity = 0;
         _heroBrush!.ImageSource = null;
+        ApplyHeroArtTransform();
         _window.SetSpotlightBackdropArt(null);
         if (card == null) return;
 
@@ -426,10 +427,19 @@ internal sealed partial class DetailLayoutHost
         {
             var bmp = new BitmapImage(new Uri(path)) { DecodePixelWidth = 1920 };
             _heroBrush!.ImageSource = bmp;
+            ApplyHeroArtTransform();
             _heroImage.Opacity = 1;
             _window.SetSpotlightBackdropArt(bmp);
         }
         catch (UriFormatException ex) { CrashReporter.Log($"[DetailLayoutHost.SetHero] {ex.Message}"); }
+    }
+
+    /// <summary>Applies the saved per-game pan/zoom transform to the Spotlight hero banner brush.</summary>
+    internal void ApplyHeroArtTransform()
+    {
+        if (_heroBrush == null) return;
+        var (panX, panY, zoom) = _window.ViewModel.Settings.GetSpotlightArtTransform(_heroGame, isCustomBackdrop: false);
+        _heroBrush.RelativeTransform = MainWindow.CreateImageBrushTransform(panX, panY, zoom);
     }
 
     /// <summary>Updates Spotlight hero and card surfaces when Background bleed or Fullscreen background mode is active.</summary>
@@ -438,13 +448,13 @@ internal sealed partial class DetailLayoutHost
         TabsTheme.TileBackdropAlpha = (IsSpotlight && bleedActive) ? cardAlpha : 1.0;
         if (!IsSpotlight) return;
 
-        // In Fullscreen background mode, hide the duplicate framed hero artwork so one continuous image fills the window
-        // while keeping the subtle outline around the hero card. In Background bleed mode, keep the hero banner as-is.
+        // In Fullscreen background mode (or Custom with Hide hero banner), hide the duplicate framed hero artwork
+        // and its border outline so one continuous image fills the window. In Background bleed mode, keep the hero banner as-is.
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         if (_hero != null)
         {
             _hero.Background = fullscreenReplace ? transparent : TabsTheme.B("#10161F");
-            _hero.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+            _hero.BorderBrush = fullscreenReplace ? transparent : TabsTheme.B(TabsTheme.CardBorder);
         }
         if (_heroImage != null)
             _heroImage.Visibility = fullscreenReplace ? Visibility.Collapsed : Visibility.Visible;

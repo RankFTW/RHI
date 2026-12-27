@@ -293,8 +293,63 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _spotlightBackdropMode = "Off";
     /// <summary>Spotlight: file path of the custom background image when SpotlightBackdropMode is "Custom".</summary>
     [ObservableProperty] private string _spotlightBackdropCustomPath = "";
-    /// <summary>Spotlight: hide the game's hero banner artwork when using a custom background image (keeps the hero card outline).</summary>
+    /// <summary>Spotlight: hide the game's hero banner artwork when using a custom background image.</summary>
     [ObservableProperty] private bool _spotlightBackdropCustomHideHero;
+    /// <summary>Spotlight: pan/zoom transform ("panX,panY,zoom") for the global custom background image.</summary>
+    [ObservableProperty] private string _spotlightBackdropCustomTransform = "";
+    /// <summary>Spotlight: per-game pan/zoom transform ("panX,panY,zoom") keyed by ArtKey ("GameName|Store").</summary>
+    public Dictionary<string, string> SpotlightHeroTransforms { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public static (double PanX, double PanY, double Zoom) ParseSpotlightArtTransform(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return (0, 0, 1.0);
+        var parts = raw.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length == 3
+            && double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
+            && double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y)
+            && double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z))
+        {
+            z = Math.Clamp(z, 1.0, 3.0);
+            double maxPan = 0.5 * z;
+            return (Math.Clamp(x, -maxPan, maxPan), Math.Clamp(y, -maxPan, maxPan), z);
+        }
+        return (0, 0, 1.0);
+    }
+
+    public static string FormatSpotlightArtTransform(double panX, double panY, double zoom)
+    {
+        zoom = Math.Clamp(zoom, 1.0, 3.0);
+        double maxPan = 0.5 * zoom;
+        panX = Math.Clamp(panX, -maxPan, maxPan);
+        panY = Math.Clamp(panY, -maxPan, maxPan);
+        if (Math.Abs(panX) < 0.0005 && Math.Abs(panY) < 0.0005 && Math.Abs(zoom - 1.0) < 0.0005)
+            return "";
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{panX:0.####},{panY:0.####},{zoom:0.###}");
+    }
+
+    public (double PanX, double PanY, double Zoom) GetSpotlightArtTransform(string? artKey, bool isCustomBackdrop)
+    {
+        if (isCustomBackdrop)
+            return ParseSpotlightArtTransform(SpotlightBackdropCustomTransform);
+        if (!string.IsNullOrWhiteSpace(artKey) && SpotlightHeroTransforms.TryGetValue(artKey, out var raw))
+            return ParseSpotlightArtTransform(raw);
+        return (0, 0, 1.0);
+    }
+
+    public void SetSpotlightArtTransform(string? artKey, bool isCustomBackdrop, double panX, double panY, double zoom)
+    {
+        var formatted = FormatSpotlightArtTransform(panX, panY, zoom);
+        if (isCustomBackdrop)
+        {
+            SpotlightBackdropCustomTransform = formatted;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(artKey)) return;
+        if (string.IsNullOrEmpty(formatted))
+            SpotlightHeroTransforms.Remove(artKey);
+        else
+            SpotlightHeroTransforms[artKey] = formatted;
+    }
     /// <summary>Spotlight backdrop artwork opacity percentage (10-85, default 35).</summary>
     [ObservableProperty] private int _spotlightBackdropOpacity = 35;
     /// <summary>Spotlight card surface opacity percentage when a background mode is active (45-100, default 80).</summary>
@@ -723,6 +778,23 @@ public partial class SettingsViewModel : ObservableObject
         else if (s.TryGetValue("SpotlightBackdropBleed", out var sbbVal) && sbbVal == "true") SpotlightBackdropMode = "Fullscreen";
         if (s.TryGetValue("SpotlightBackdropCustomPath", out var sbcpVal)) SpotlightBackdropCustomPath = sbcpVal ?? "";
         if (s.TryGetValue("SpotlightBackdropCustomHideHero", out var sbchVal)) SpotlightBackdropCustomHideHero = sbchVal == "true";
+        if (s.TryGetValue("SpotlightBackdropCustomTransform", out var sbctVal)) SpotlightBackdropCustomTransform = sbctVal ?? "";
+        SpotlightHeroTransforms.Clear();
+        if (s.TryGetValue("SpotlightHeroTransforms", out var shtVal) && !string.IsNullOrWhiteSpace(shtVal))
+        {
+            try
+            {
+                var dict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(shtVal);
+                if (dict != null)
+                    foreach (var kv in dict)
+                        if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                            SpotlightHeroTransforms[kv.Key] = kv.Value;
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                CrashReporter.Log($"[SettingsViewModel] Failed to parse SpotlightHeroTransforms — {ex.Message}");
+            }
+        }
         if (s.TryGetValue("SpotlightBackdropOpacity", out var sboVal) && int.TryParse(sboVal, out var sbo)) SpotlightBackdropOpacity = Math.Clamp(sbo, 10, 85);
         if (s.TryGetValue("SpotlightCardOpacity", out var scoVal) && int.TryParse(scoVal, out var sco)) SpotlightCardOpacity = Math.Clamp(sco, 45, 100);
         if (s.TryGetValue("SpotlightTransparentBars", out var stbVal)) SpotlightTransparentBars = stbVal == "true";
@@ -1001,6 +1073,10 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightBackdropMode"] = SpotlightBackdropMode;
         s["SpotlightBackdropCustomPath"] = SpotlightBackdropCustomPath ?? "";
         s["SpotlightBackdropCustomHideHero"] = SpotlightBackdropCustomHideHero ? "true" : "false";
+        s["SpotlightBackdropCustomTransform"] = SpotlightBackdropCustomTransform ?? "";
+        s["SpotlightHeroTransforms"] = SpotlightHeroTransforms.Count > 0
+            ? System.Text.Json.JsonSerializer.Serialize(SpotlightHeroTransforms)
+            : "";
         s["SpotlightBackdropOpacity"] = SpotlightBackdropOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightCardOpacity"] = SpotlightCardOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightTransparentBars"] = SpotlightTransparentBars ? "true" : "false";

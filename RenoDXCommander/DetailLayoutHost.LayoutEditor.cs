@@ -23,10 +23,19 @@ internal sealed partial class DetailLayoutHost
     private const double EditStep = 40; // one press of a controller button, when changing a size
 
     private bool _editing;
+    private bool _bgEditing;       // dragging/zooming the Spotlight background image inside Edit layout mode
     private Grid? _editLayer;      // over the page: the bar, the place to drop, the dragged section's name
     private Canvas? _editCanvas;
+    private Border? _bgEditSurface;
     private Border? _editBar;
+    private TextBlock? _editHint;
+    private Button? _editAddBtn;
     private Button? _editUndoBtn;
+    private Button? _editResetBtn;
+    private Button? _editBgBtn;
+    private Button? _editBgZoomOutBtn;
+    private Button? _editBgZoomInBtn;
+    private Button? _editBgResetBtn;
     private readonly Dictionary<string, BlockCover> _covers = new(StringComparer.Ordinal);
     private readonly Stack<EditState> _editUndo = new();
     private string? _editPartsFor;
@@ -43,7 +52,11 @@ internal sealed partial class DetailLayoutHost
         try
         {
             if (on) ClosePanel();
-            else CancelMove();
+            else
+            {
+                SetBgEditing(false);
+                CancelMove();
+            }
             _editing = on;
             CrashReporter.Log($"[DetailLayoutHost.LayoutEditor] {(on ? "Editing" : "Done")}: {PageLayout}");
             if (on)
@@ -73,18 +86,30 @@ internal sealed partial class DetailLayoutHost
     {
         if (_editLayer != null) return;
         _editCanvas = new Canvas { IsHitTestVisible = false };
+        _bgEditSurface = BuildBgEditSurface();
         _editUndoBtn = EditButton(L("Undo"), UndoEdit);
-        var add = EditButton(L("Add section"), null);
-        add.Click += (_, _) => ShowAddMenu(add);
+        _editAddBtn = EditButton(L("Add section"), null);
+        _editAddBtn.Click += (_, _) => ShowAddMenu(_editAddBtn);
+        _editResetBtn = EditButton(L("Reset layout"), ResetEdit);
+        _editBgBtn = EditButton(L("Move background"), () => SetBgEditing(!_bgEditing));
+        _editBgZoomOutBtn = EditButton("−", () => AdjustBgZoom(-0.1));
+        ToolTipService.SetToolTip(_editBgZoomOutBtn, L("Zoom out background"));
+        _editBgZoomInBtn = EditButton("+", () => AdjustBgZoom(0.1));
+        ToolTipService.SetToolTip(_editBgZoomInBtn, L("Zoom in background"));
+        _editBgResetBtn = EditButton(L("Reset background"), ResetBgTransform);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        buttons.Children.Add(add);
+        buttons.Children.Add(_editAddBtn);
         buttons.Children.Add(_editUndoBtn);
-        buttons.Children.Add(EditButton(L("Reset layout"), ResetEdit));
+        buttons.Children.Add(_editResetBtn);
+        buttons.Children.Add(_editBgBtn);
+        buttons.Children.Add(_editBgZoomOutBtn);
+        buttons.Children.Add(_editBgZoomInBtn);
+        buttons.Children.Add(_editBgResetBtn);
         buttons.Children.Add(EditButton(L("Done"), () => SetEditing(false), TabsTheme.GreenButton));
         var row = new WrapPanel { HorizontalSpacing = 18, VerticalSpacing = 8 };
-        var hint = CardNote(L("Drag a section to move it. Drag a line to change a size."), 13);
-        hint.VerticalAlignment = VerticalAlignment.Center;
-        row.Children.Add(hint);
+        _editHint = CardNote(L("Drag a section to move it. Drag a line to change a size."), 13);
+        _editHint.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(_editHint);
         row.Children.Add(buttons);
         _editBar = new Border
         {
@@ -102,8 +127,128 @@ internal sealed partial class DetailLayoutHost
         _editLayer = new Grid();
         Canvas.SetZIndex(_editLayer, 30);
         _editLayer.SizeChanged += (_, _) => KeepBarInside();
+        _editLayer.Children.Add(_bgEditSurface);
         _editLayer.Children.Add(_editCanvas);
         _editLayer.Children.Add(_editBar);
+    }
+
+    private (string? ArtKey, bool IsCustomBackdrop) CurrentBgTransformTarget()
+    {
+        var s = _window.ViewModel.Settings;
+        bool isCustom = string.Equals(s.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase);
+        var artKey = _window.ViewModel.SelectedGame is { } card ? MainWindow.ArtKey(card) : null;
+        return (artKey, isCustom);
+    }
+
+    private Border BuildBgEditSurface()
+    {
+        var surface = new Border
+        {
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            Visibility = Visibility.Collapsed,
+        };
+        uint? pointerId = null;
+        Point dragStart = default;
+        double startPanX = 0, startPanY = 0, curZoom = 1.0;
+
+        surface.PointerPressed += (_, e) =>
+        {
+            if (!_bgEditing || !e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed) return;
+            if (!surface.CapturePointer(e.Pointer)) return;
+            pointerId = e.Pointer.PointerId;
+            dragStart = e.GetCurrentPoint(surface).Position;
+            var (artKey, isCustom) = CurrentBgTransformTarget();
+            (startPanX, startPanY, curZoom) = _window.ViewModel.Settings.GetSpotlightArtTransform(artKey, isCustom);
+            DimBar(true);
+            e.Handled = true;
+        };
+        surface.PointerMoved += (_, e) =>
+        {
+            if (pointerId != e.Pointer.PointerId || !_bgEditing) return;
+            var pos = e.GetCurrentPoint(surface).Position;
+            double refW = Math.Max(200, surface.ActualWidth);
+            double refH = Math.Max(200, surface.ActualHeight);
+            if (_window.ViewModel.Settings.SpotlightBackdropMode == "Off" && _heroImage is { ActualWidth: > 100, ActualHeight: > 50 })
+            {
+                refW = _heroImage.ActualWidth;
+                refH = _heroImage.ActualHeight;
+            }
+            double panX = startPanX + (pos.X - dragStart.X) / refW;
+            double panY = startPanY + (pos.Y - dragStart.Y) / refH;
+            ApplyBgTransform(panX, panY, curZoom, saveNow: false);
+            e.Handled = true;
+        };
+        surface.PointerReleased += (_, e) =>
+        {
+            if (pointerId != e.Pointer.PointerId) return;
+            pointerId = null;
+            surface.ReleasePointerCapture(e.Pointer);
+            DimBar(false);
+            _window.ViewModel.SaveSettingsPublic();
+            e.Handled = true;
+        };
+        surface.PointerCaptureLost += (_, _) =>
+        {
+            if (pointerId == null) return;
+            pointerId = null;
+            DimBar(false);
+            _window.ViewModel.SaveSettingsPublic();
+        };
+        surface.PointerWheelChanged += (_, e) =>
+        {
+            if (!_bgEditing) return;
+            int delta = e.GetCurrentPoint(surface).Properties.MouseWheelDelta;
+            if (delta == 0) return;
+            AdjustBgZoom(delta > 0 ? 0.1 : -0.1);
+            e.Handled = true;
+        };
+        surface.DoubleTapped += (_, e) =>
+        {
+            if (!_bgEditing) return;
+            ResetBgTransform();
+            e.Handled = true;
+        };
+        return surface;
+    }
+
+    private void SetBgEditing(bool on)
+    {
+        if (on == _bgEditing) return;
+        _bgEditing = on;
+        if (_bgEditSurface != null)
+            _bgEditSurface.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (_pagePanel != null)
+        {
+            // Dim the page cards while positioning a full-window background so the wallpaper is clearly visible;
+            // keep the hero banner crisp when editing the framed hero banner itself (BackdropMode == Off).
+            bool fullBg = _window.ViewModel.Settings.SpotlightBackdropMode is "Fullscreen" or "Bleed" or "Custom";
+            _pagePanel.Opacity = (on && fullBg) ? 0.22 : 1.0;
+            _pagePanel.IsHitTestVisible = !on;
+        }
+        foreach (var cover in _covers.Values)
+            cover.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        if (!on)
+            _window.ViewModel.SaveSettingsPublic();
+        UpdateEditBar();
+    }
+
+    private void AdjustBgZoom(double delta)
+    {
+        var (artKey, isCustom) = CurrentBgTransformTarget();
+        var (panX, panY, zoom) = _window.ViewModel.Settings.GetSpotlightArtTransform(artKey, isCustom);
+        ApplyBgTransform(panX, panY, Math.Round(Math.Clamp(zoom + delta, 1.0, 3.0), 2), saveNow: true);
+    }
+
+    private void ResetBgTransform() => ApplyBgTransform(0, 0, 1.0, saveNow: true);
+
+    private void ApplyBgTransform(double panX, double panY, double zoom, bool saveNow)
+    {
+        var (artKey, isCustom) = CurrentBgTransformTarget();
+        _window.ViewModel.Settings.SetSpotlightArtTransform(artKey, isCustom, panX, panY, zoom);
+        if (!isCustom) ApplyHeroArtTransform();
+        _window.ApplySpotlightBackdropTransform();
+        UpdateEditBar();
+        if (saveNow) _window.ViewModel.SaveSettingsPublic();
     }
 
     /// <summary>The bar lies over the page: it can be dragged off what it covers.</summary>
@@ -160,7 +305,31 @@ internal sealed partial class DetailLayoutHost
 
     private void UpdateEditBar()
     {
-        if (_editUndoBtn != null) _editUndoBtn.IsEnabled = _editUndo.Count > 0;
+        if (_editUndoBtn != null)
+        {
+            _editUndoBtn.IsEnabled = _editUndo.Count > 0;
+            _editUndoBtn.Visibility = _bgEditing ? Visibility.Collapsed : Visibility.Visible;
+        }
+        if (_editAddBtn != null) _editAddBtn.Visibility = _bgEditing ? Visibility.Collapsed : Visibility.Visible;
+        if (_editResetBtn != null) _editResetBtn.Visibility = _bgEditing ? Visibility.Collapsed : Visibility.Visible;
+        if (_editBgBtn != null)
+            _editBgBtn.Content = _bgEditing ? L("Edit sections") : L("Move background");
+        if (_editBgZoomOutBtn != null) _editBgZoomOutBtn.Visibility = _bgEditing ? Visibility.Visible : Visibility.Collapsed;
+        if (_editBgZoomInBtn != null) _editBgZoomInBtn.Visibility = _bgEditing ? Visibility.Visible : Visibility.Collapsed;
+        if (_editBgResetBtn != null) _editBgResetBtn.Visibility = _bgEditing ? Visibility.Visible : Visibility.Collapsed;
+        if (_editHint != null)
+        {
+            if (_bgEditing)
+            {
+                var (artKey, isCustom) = CurrentBgTransformTarget();
+                var (_, _, zoom) = _window.ViewModel.Settings.GetSpotlightArtTransform(artKey, isCustom);
+                _editHint.Text = L("Drag to move background · Scroll to zoom ({0}%) · Double-click to reset", (int)Math.Round(zoom * 100));
+            }
+            else
+            {
+                _editHint.Text = L("Drag a section to move it. Drag a line to change a size.");
+            }
+        }
     }
 
     private void ShowAddMenu(Button anchor)

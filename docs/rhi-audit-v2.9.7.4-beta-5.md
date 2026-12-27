@@ -21,7 +21,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 ## Shared implementation checklist
 
-**Start with phase 1.** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
+**Next up is [Phase 5](#phase-5).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
 **Current team · 27 December 2026** — Astra (Codex) and Neon share the remaining work. One implements and the other reviews the diff and verifies the running build. Keep separate checkboxes and evidence for review and runtime verification. Earlier Opus 5.6 results remain valid for the cases tested.
 
