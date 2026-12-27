@@ -241,7 +241,7 @@ public partial class DetailPanelBuilder
         }
         var methodTip =
             L("GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).") + "\n" +
-            L("NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (up to 8×) and Reflex for 32/64-bit modern and classic games, no native DLSS required.") + "\n" +
+            L("NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA, Auto HDR, up to 8× multi-frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG) and Reflex, covering almost all Windows game graphics APIs (32/64-bit), no native DLSS required.") + "\n" +
             L("ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.") + "\n" +
             L("DLSS5 Tool: for DX12 native-DLSS games.") + "\n" +
             (!showBridge ? ""

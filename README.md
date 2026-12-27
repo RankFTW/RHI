@@ -44,7 +44,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - Swap **Super Resolution, Ray Reconstruction, Frame Generation and Streamline** versions per game. Originals are always restorable.
 - Set **presets** (including the DLSS 4.5 presets L and M) and **render scale** straight in the driver profile.
 - **Quick Apply** your favourite setup to a game in one click, or **Batch deploy** it to many.
-- **Neural Rendering (DLSS 5)** on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5, DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation up to 8× and Reflex in modern and classic 32/64-bit games, with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
+- **Neural Rendering (DLSS 5)** on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5, DLSS SR/DLAA, Auto HDR, multi-frame generation up to 8× and Reflex, covering almost all Windows game graphics APIs in 32/64-bit games, with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
 - **[DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders)**: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method.
 
 ### Frame generation for any card

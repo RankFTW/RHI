@@ -3229,7 +3229,7 @@
   "NR Nexus update failed: {0}": "NR Nexus update failed: {0}",
   "NR Nexus Version": "NR Nexus Version",
   "NR Nexus version. 'Latest' installs the newest and keeps it up to date; a picked version stays as it is. Changing while installed swaps it in place.": "NR Nexus version. 'Latest' installs the newest and keeps it up to date; a picked version stays as it is. Changing while installed swaps it in place.",
-  "NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (up to 8×) and Reflex for 32/64-bit modern and classic games, no native DLSS required.": "NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (up to 8×) and Reflex for 32/64-bit modern and classic games, no native DLSS required.",
+  "NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA, Auto HDR, up to 8× multi-frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG) and Reflex, covering almost all Windows game graphics APIs (32/64-bit), no native DLSS required.": "NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA, Auto HDR, up to 8× multi-frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG) and Reflex, covering almost all Windows game graphics APIs (32/64-bit), no native DLSS required.",
   "NR on/off key": "NR on/off key",
   "NR precision": "NR precision",
   "NR Runtime": "NR Runtime",
