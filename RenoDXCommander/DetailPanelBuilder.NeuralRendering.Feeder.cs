@@ -474,7 +474,7 @@ public partial class DetailPanelBuilder
         }
 
         // Shader sync now that Feeder is recorded: DLSS5_Feed.fx (+ lumenite_Kernel.fx) join the game's own shaders
-        await _window.ViewModel.DeployShadersForCardAsync(card.GameName).ConfigureAwait(false);
+        await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false);
         CrashReporter.Log($"[NeuralRendering] Feeder shaders synced for '{card.GameName}' ({(useLumenite ? "DLSS5_Feed.fx + lumenite_Kernel.fx" : "DLSS5_Feed.fx")}), shader selection unchanged");
 
         // Re-detect DLSS so the Nvidia Profile section shows the newly deployed DLLs.

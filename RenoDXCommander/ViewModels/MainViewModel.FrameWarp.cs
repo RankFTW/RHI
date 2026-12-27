@@ -105,7 +105,7 @@ public partial class MainViewModel
             bool knownSl = card.HasStreamline;
             if (await Task.Run(() => FrameWarpService.NeedsUeLaunchOptions(installPath, knownSl)))
                 AddFrameWarpLaunchOptions(card);
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             _crashReporter.Log($"[MainViewModel.InstallFrameWarp] FrameWarp {svc.StagedVersion} installed for '{card.GameName}'");
             return null;
         }
@@ -138,7 +138,7 @@ public partial class MainViewModel
             if (left != current.Trim()) SetLaunchArgsOverride(card.GameName, left.Length > 0 ? left : null);
             _crashReporter.Log($"[MainViewModel.UninstallFrameWarp] '{card.GameName}': launch options '{addedArgs}' taken out");
         }
-        await DeployShadersForCardAsync(card.GameName);
+        await DeployShadersForCardAsync(card);
     }
 
     /// <summary>Turns NVIDIA Latewarp on (downloads the hash-checked DLL once) or off for the game. Returns an error, or null.</summary>
@@ -212,7 +212,7 @@ public partial class MainViewModel
                 if (c.IsRunning) continue; // its presenter and add-on are in use
                 AuxInstallService.ApplyShippedAddonsSettingToGame(c.InstallPath!);
                 if (svc.UpdateInstalled(c.InstallPath!)) updated++;
-                await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false); // a new XPAR.addonfx (no-op when current)
+                await DeployShadersForCardAsync(c).ConfigureAwait(false); // a new XPAR.addonfx (no-op when current)
             }
             _crashReporter.Log($"[{caller}] FrameWarp {svc.StagedVersion}: {cards.Count} game(s), {updated} updated");
         }

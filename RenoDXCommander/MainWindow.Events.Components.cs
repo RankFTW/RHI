@@ -248,7 +248,7 @@ public sealed partial class MainWindow
                     return null;
                 });
                 if (conflict != null) { cog.SetError(conflict); return; }
-                if (vulkan) ViewModel.DeployShadersForCard(gameName);
+                if (vulkan) await ViewModel.DeployShadersForCardAsync(card);
 
                 openIniBtn.IsEnabled = File.Exists(reshadeIniPath);
                 cog.SetSuccess(L("ReShade.ini deployed."));

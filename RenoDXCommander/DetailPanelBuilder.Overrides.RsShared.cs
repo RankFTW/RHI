@@ -69,15 +69,12 @@ public partial class DetailPanelBuilder
         }
     }
 
-    private GameCardViewModel? FindCard(string gameName) =>
-        _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-
     /// <summary>The card to change: <paramref name="card"/> while it's still in the list (a name alone can match another
     /// store's copy), else the one that replaced it after a refresh.</summary>
     private GameCardViewModel? FindCard(GameCardViewModel card, string gameName) =>
         _window.ViewModel.AllCards.Contains(card) ? card
         : _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
-              && string.Equals(c.Source, card.Source, StringComparison.OrdinalIgnoreCase)) ?? FindCard(gameName);
+              && string.Equals(c.Source, card.Source, StringComparison.OrdinalIgnoreCase));
 
     // ── ReShade Channel ─────────────────────────────────────────────────────────
 
@@ -578,7 +575,8 @@ public partial class DetailPanelBuilder
             selected = "Global";
 
         _window.ViewModel.SetPerGameShaderMode(capturedName, selected, card.Source ?? "");
-        _ = _window.ViewModel.DeployShadersForCardAsync(FindCard(card, capturedName) ?? card);
+        if (FindCard(card, capturedName) is { } target)
+            await _window.ViewModel.DeployShadersForCardAsync(target);
         return true;
     }
 
@@ -648,7 +646,7 @@ public partial class DetailPanelBuilder
         if (shaderResult != ContentDialogResult.Primary) return false;
 
         var presetPaths = selected.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList();
-        await _window.ViewModel.ApplyPresetShadersAsync(capturedName, presetPaths, card.Source ?? "");
+        await _window.ViewModel.ApplyPresetShadersAsync(targetCard, presetPaths);
         QueueOverridesRebuild(capturedName); // notes show the new "Select" mode
         return true;
     }

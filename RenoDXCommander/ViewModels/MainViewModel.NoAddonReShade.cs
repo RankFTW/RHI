@@ -45,8 +45,7 @@ public partial class MainViewModel
                     applied.Add(key);
                     SaveNameMappings();
 
-                    bool userChannel = _reShadeChannelOverrides.ContainsKey(card.GameName)
-                        || _reShadeChannelOverrides.Keys.Any(k => k.StartsWith(card.GameName + "|", StringComparison.OrdinalIgnoreCase));
+                    bool userChannel = GetReShadeChannelOverride(card.GameName, card.Source ?? "") != null;
                     if (card.UseNormalReShade || userChannel || card.RequiresVulkanInstall)
                     {
                         _crashReporter.Log($"[{caller}] No Addons default for '{card.GameName}' not applied "

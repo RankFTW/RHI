@@ -260,9 +260,9 @@ public partial class MainViewModel
         if (!_hasInitialized) DisplayedGames.Clear();
 
         // Capture update statuses BEFORE clearing cards — needed to restore them after rebuild
-        var prevUpdateStatus = new Dictionary<string, (GameStatus mod, GameStatus rs, GameStatus dc, GameStatus ul, GameStatus refFw, GameStatus os, GameStatus dxvk)>(StringComparer.OrdinalIgnoreCase);
+        var prevUpdateStatus = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in _allCards)
-            prevUpdateStatus[c.GameName] = (c.Status, c.RsStatus, c.DcStatus, c.UlStatus, c.RefStatus, c.OsStatus, c.DxvkStatus);
+            CaptureUpdateFlags(c, prevUpdateStatus);
 
         // Keep the last complete snapshot until the replacement is built. Clearing
         // it here made shutdown and background saves persist an empty library.
@@ -703,20 +703,6 @@ public partial class MainViewModel
             ApplyManifest(_manifest);
             _pcgwService.CheckManifestCacheVersion(_manifest);
 
-            // Apply manifest-driven legacy ReShade version overrides
-            // (only if user hasn't already set their own override for that game)
-            if (_manifest?.LegacyReShadeVersions != null)
-            {
-                foreach (var (gameName, version) in _manifest.LegacyReShadeVersions)
-                {
-                    // Check for any existing override — either legacy name-only or composite key
-                    bool hasOverride = _reShadeChannelOverrides.ContainsKey(gameName)
-                        || _reShadeChannelOverrides.Keys.Any(k => k.StartsWith($"{gameName}|", StringComparison.OrdinalIgnoreCase));
-                    if (!hasOverride)
-                        SetReShadeChannelOverride(gameName, version);
-                }
-            }
-
             // Merge manifest-provided author donation URLs and display names
             if (_manifest != null)
                 GameCardViewModel.MergeManifestAuthorData(_manifest.DonationUrls, _manifest.AuthorDisplayNames, _manifest.AuthorRoles, _manifest.PatreonUrls);
@@ -775,27 +761,8 @@ public partial class MainViewModel
             // OptiScaler builds games use. After the cards are built: on a first scan there are none before.
             _ = StageUsedOptiScalerVariantsAsync("MainViewModel.InitializeAsync");
 
-            // Carry forward UpdateAvailable status from previous cards
             foreach (var c in _allCards)
-            {
-                if (prevUpdateStatus.TryGetValue(c.GameName, out var prev))
-                {
-                    if (prev.mod == GameStatus.UpdateAvailable && c.Status == GameStatus.Installed && !c.ExcludeFromUpdateAllRenoDx)
-                        c.Status = GameStatus.UpdateAvailable;
-                    if (prev.rs == GameStatus.UpdateAvailable && c.RsStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllReShade)
-                        c.RsStatus = GameStatus.UpdateAvailable;
-                    if (prev.dc == GameStatus.UpdateAvailable && c.DcStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllDc)
-                        c.DcStatus = GameStatus.UpdateAvailable;
-                    if (prev.ul == GameStatus.UpdateAvailable && c.UlStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllUl)
-                        c.UlStatus = GameStatus.UpdateAvailable;
-                    if (prev.refFw == GameStatus.UpdateAvailable && c.RefStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllRef)
-                        c.RefStatus = GameStatus.UpdateAvailable;
-                    if (prev.os == GameStatus.UpdateAvailable && c.OsStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllOs)
-                        c.OsStatus = GameStatus.UpdateAvailable;
-                    if (prev.dxvk == GameStatus.UpdateAvailable && c.DxvkStatus == GameStatus.Installed && !c.ExcludeFromUpdateAllDxvk)
-                        c.DxvkStatus = GameStatus.UpdateAvailable;
-                }
-            }
+                RestoreUpdateFlags(c, prevUpdateStatus, IsUlPinned);
 
             // Notify the Update All button after restoring update statuses
             NotifyUpdateButtonChanged();

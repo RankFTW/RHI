@@ -578,7 +578,7 @@ public sealed partial class MainWindow
 
                 // Deploy shaders for Vulkan games (no DLL install, so shaders go with INI) — on UI thread
                 if (requiresVulkan)
-                    ViewModel.DeployShadersForCard(gameName);
+                    await ViewModel.DeployShadersForCardAsync(card);
 
                 card.RsActionMessage = L("✅ reshade.ini merged into game folder.");
             }

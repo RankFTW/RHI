@@ -1237,6 +1237,7 @@ public partial class MainViewModel
     /// </summary>
     private void ApplyManifest(RemoteManifest? manifest)
     {
+        LoadReShadeDefaults(manifest);
         _gameInitializationService.ApplyManifest(
             manifest,
             _gameNameService,

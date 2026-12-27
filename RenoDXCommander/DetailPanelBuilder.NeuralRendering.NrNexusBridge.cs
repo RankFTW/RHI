@@ -164,11 +164,11 @@ public partial class DetailPanelBuilder
             ? Task.Run(() => service.InstallBridgeAsync(Path.GetDirectoryName(target.Exe!)!, target.Exe, target.Api, target.Is32Bit, target.Dxvk, nr, source, pin, sr, progress))
             : Task.Run(() => service.Install(folder, nr, source, pin, sr));
 
-    private async Task RemoveNexusAsync(NrNexusService service, string folder, string gameName, bool bridge)
+    private async Task RemoveNexusAsync(NrNexusService service, string folder, GameCardViewModel card, bool bridge)
     {
         await service.UninstallAsync(folder).ConfigureAwait(false);
         if (!bridge)
-            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName));
+            await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false);
     }
 
     private async Task FillNexusExecutablesAsync(GameCardViewModel card, ComboBox picker)

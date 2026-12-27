@@ -211,7 +211,7 @@ public partial class DetailPanelBuilder
                 rdx5Svc.RemoveNrDll(installPath, "Feeder");
 
                 // Remove only DLSS5Feeder + LumeniteFX shader files — never wipe the whole folder
-                RemoveFeederShaders(installPath, gameName, store, card);
+                await RemoveFeederShadersAsync(installPath, gameName, store, card).ConfigureAwait(false);
 
                 // Remove host64\ folder (entirely RHI-managed — no game files in it)
                 var host64Dir = Path.Combine(installPath, "host64");
@@ -240,7 +240,7 @@ public partial class DetailPanelBuilder
                 break;
 
             case NrMethodNrNexus:
-                await RemoveNexusAsync(nrNexusSvc, installPath, gameName, nexusBridge).ConfigureAwait(false);
+                await RemoveNexusAsync(nrNexusSvc, installPath, card, nexusBridge).ConfigureAwait(false);
                 if (nexusBridge) await ReleaseNexusConverterAsync(card, MainViewModel.NexusFolder(card)).ConfigureAwait(false);
                 break;
         }

@@ -62,7 +62,7 @@ public partial class MainViewModel
                 if (svc.EnsureLaunchpadFor(c.InstallPath!, wanted))
                 {
                     _crashReporter.Log($"[{caller}] iMMERSE Launchpad enabled for '{c.GameName}' (GITC Uplift motion)");
-                    await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false);
+                    await DeployShadersForCardAsync(c).ConfigureAwait(false);
                 }
             }
             await svc.CheckForUpdateAsync().ConfigureAwait(false);

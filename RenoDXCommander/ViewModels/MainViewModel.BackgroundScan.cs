@@ -320,19 +320,6 @@ public partial class MainViewModel
             ApplyManifest(_manifest);
             _pcgwService.CheckManifestCacheVersion(_manifest);
 
-            // Apply manifest-driven legacy ReShade version overrides
-            if (_manifest?.LegacyReShadeVersions != null)
-            {
-                foreach (var (gameName, version) in _manifest.LegacyReShadeVersions)
-                {
-                    // Check for any existing override — either legacy name-only or composite key
-                    bool hasOverride = _reShadeChannelOverrides.ContainsKey(gameName)
-                        || _reShadeChannelOverrides.Keys.Any(k => k.StartsWith($"{gameName}|", StringComparison.OrdinalIgnoreCase));
-                    if (!hasOverride)
-                        SetReShadeChannelOverride(gameName, version);
-                }
-            }
-
             if (_manifest != null)
                 GameCardViewModel.MergeManifestAuthorData(_manifest.DonationUrls, _manifest.AuthorDisplayNames, _manifest.AuthorRoles, _manifest.PatreonUrls);
             ApplyManifestStatusOverrides();
@@ -639,6 +626,7 @@ public partial class MainViewModel
                 updateActions.Add(() =>
                 {
                     MergeFreshCard(e, f, scanStart.ChangedSince(e));
+                    e.ExcludeFromUpdateAllReShade = IsUpdateAllExcludedReShade(e.GameName, e.Source ?? "");
                 });
                 if (f.DlssDetection != null) dlssFresh.Add(f);
             }

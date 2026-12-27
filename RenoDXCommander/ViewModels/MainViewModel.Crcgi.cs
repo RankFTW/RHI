@@ -99,7 +99,7 @@ public partial class MainViewModel
                 return null;
             });
             if (error != null) return error;
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             _crashReporter.Log($"[MainViewModel.InstallCrcgi] CRCGI {CrcgiService.StagedVersion} ({CrcgiService.InstalledBuild(installPath)}) installed for '{card.GameName}'");
             return null;
         }
@@ -141,7 +141,7 @@ public partial class MainViewModel
                 return null;
             });
             if (error != null) return error;
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -176,7 +176,7 @@ public partial class MainViewModel
             AuxInstallService.RestoreGenericDepthDefault(installPath); // RHI's default (off) again, unless URTI / FrameWarp need it
             if (technique != null) App.Services.GetRequiredService<UpliftService>().DisableTechnique(installPath, technique);
         });
-        await DeployShadersForCardAsync(card.GameName);
+        await DeployShadersForCardAsync(card);
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ public partial class MainViewModel
                     _crashReporter.Log($"[{caller}] CRCGI not updated in '{path}' (game running?) — {ex.Message}");
                     continue;
                 }
-                await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false); // the build's shaders (a no-op when current)
+                await DeployShadersForCardAsync(c).ConfigureAwait(false); // the build's shaders (a no-op when current)
             }
             _crashReporter.Log($"[{caller}] CRCGI {CrcgiService.StagedVersion}: {cards.Count} game(s), {updated} updated");
         }

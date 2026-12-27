@@ -68,55 +68,17 @@ public partial class MainViewModel
 
     // ── ReShade Channel Override ──────────────────────────────────────────────────
 
-    /// <summary>Returns the persisted ReShade channel override for a game, or null if no override set (uses global default).</summary>
-    public string? GetReShadeChannelOverride(string gameName, string store = "")
-    {
-        var key = GameKey.From(gameName, store).ToKey();
-        if (_reShadeChannelOverrides.TryGetValue(key, out var value)) return value;
-        // Fallback to name-only for legacy entries
-        return _reShadeChannelOverrides.TryGetValue(gameName, out value) ? value : null;
-    }
+    /// <summary>Returns the store choice, inherited channel or manifest default, if any.</summary>
+    public string? GetReShadeChannelOverride(string gameName, string store = "") =>
+        Channels.Get(GameKey.From(gameName, store));
 
-    /// <summary>Sets the per-game ReShade channel override. Null removes the override (use global); "Stable" or "Nightly" sets it. "Custom" uses user-supplied DLLs. Any other value is a legacy version string.</summary>
     public void SetReShadeChannelOverride(string gameName, string? value, string store = "")
     {
-        var key = GameKey.From(gameName, store).ToKey();
-        // Also check name-only key for legacy entries set before composite key migration
-        var previousValue = _reShadeChannelOverrides.TryGetValue(key, out var prev) ? prev
-            : (_reShadeChannelOverrides.TryGetValue(gameName, out prev) ? prev : null);
-
-        if (value == null)
-        {
-            _reShadeChannelOverrides.Remove(key);
-            _reShadeChannelOverrides.Remove(gameName); // clear legacy name-only entry too
-        }
-        else
-            _reShadeChannelOverrides[key] = value;
+        var game = GameKey.From(gameName, store);
+        Channels.Set(game, value);
+        var card = _allCards.FirstOrDefault(c => game.Matches(c.GameName, c.Source ?? ""));
+        if (card != null) card.ExcludeFromUpdateAllReShade = Channels.Excluded(game);
         SaveNameMappings();
-
-        // Auto-manage update exclusion for legacy and custom versions
-        bool wasExcluded = IsLegacyVersion(previousValue) || string.Equals(previousValue, "Custom", StringComparison.OrdinalIgnoreCase);
-        bool isExcluded = IsLegacyVersion(value) || string.Equals(value, "Custom", StringComparison.OrdinalIgnoreCase);
-
-        if (isExcluded && !wasExcluded)
-        {
-            // Entering legacy/custom — exclude from ReShade updates
-            if (!_updateAllExcludedReShade.Contains(key))
-            {
-                _updateAllExcludedReShade.Add(key);
-                var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
-                    && (string.IsNullOrEmpty(store) || c.Source == store));
-                if (card != null) card.ExcludeFromUpdateAllReShade = true;
-            }
-        }
-        else if (!isExcluded && wasExcluded)
-        {
-            // Leaving legacy/custom — re-include in ReShade updates
-            _updateAllExcludedReShade.Remove(key);
-            var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
-                && (string.IsNullOrEmpty(store) || c.Source == store));
-            if (card != null) card.ExcludeFromUpdateAllReShade = false;
-        }
     }
 
     /// <summary>Returns true if the channel value is a legacy version string (not null, not "Stable", not "Nightly", not "Custom").</summary>
@@ -137,13 +99,8 @@ public partial class MainViewModel
     /// Resolves the effective ReShade channel for a game.
     /// Returns the per-game override if set, otherwise defaults to Stable.
     /// </summary>
-    public string ResolveReShadeChannel(string gameName, string store = "")
-    {
-        var key = GameKey.From(gameName, store).ToKey();
-        if (_reShadeChannelOverrides.TryGetValue(key, out var perGame))
-            return perGame;
-        return "Stable";
-    }
+    public string ResolveReShadeChannel(string gameName, string store = "") =>
+        GetReShadeChannelOverride(gameName, store) ?? "Stable";
 
     // ── DXVK Variant Override ─────────────────────────────────────────────────
 
@@ -2044,8 +2001,8 @@ public partial class MainViewModel
     public string UpdateAllBtnForeground  => HasUpdatesAvailable ? "#B898E8" : "#6B7A8E";
     public string UpdateAllBtnBorder      => HasUpdatesAvailable ? "#3A2860" : "#283240";
 
-    public bool IsUpdateAllExcludedReShade(string gameName, string store = "") => 
-        _updateAllExcludedReShade.Contains(GameKey.From(gameName, store).ToKey());
+    public bool IsUpdateAllExcludedReShade(string gameName, string store = "") =>
+        Channels.Excluded(GameKey.From(gameName, store));
     public bool IsUpdateAllExcludedRenoDx(string gameName, string store = "") => 
         _updateAllExcludedRenoDx.Contains(GameKey.From(gameName, store).ToKey());
     public bool IsUpdateAllExcludedUl(string gameName, string store = "") => 
@@ -2059,10 +2016,9 @@ public partial class MainViewModel
 
     public void ToggleUpdateAllExclusionReShade(string gameName, string store = "")
     {
-        var key = GameKey.From(gameName, store).ToKey();
-        var set = _gameNameService.UpdateAllExcludedReShade;
-        if (!set.Remove(key)) set.Add(key);
-        bool isExcluded = set.Contains(key);
+        var game = GameKey.From(gameName, store);
+        bool isExcluded = !Channels.Excluded(game);
+        Channels.SetExcluded(game, isExcluded);
 
         var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
             && (c.Source ?? "").Equals(store ?? "", StringComparison.OrdinalIgnoreCase));
@@ -2071,13 +2027,9 @@ public partial class MainViewModel
         // Vulkan games share a global layer — propagate exclusion to ALL Vulkan games
         if (card?.RequiresVulkanInstall == true)
         {
-            foreach (var vCard in _allCards.Where(c => c.RequiresVulkanInstall && !c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)))
+            foreach (var vCard in _allCards.Where(c => c.RequiresVulkanInstall && c != card))
             {
-                var vKey = GameKey.FromCard(vCard.GameName, vCard.Source).ToKey();
-                if (isExcluded)
-                    set.Add(vKey);
-                else
-                    set.Remove(vKey);
+                Channels.SetExcluded(GameKey.FromCard(vCard.GameName, vCard.Source), isExcluded);
                 vCard.ExcludeFromUpdateAllReShade = isExcluded;
             }
         }
@@ -2335,8 +2287,10 @@ public partial class MainViewModel
     /// switches the game to Per_Game_Shader_Mode "Select", merges resolved packs with
     /// existing selection (union), persists, and calls SyncGameFolder.
     /// </summary>
-    public async Task ApplyPresetShadersAsync(string gameName, IEnumerable<string> presetFilePaths, string store = "")
+    public async Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths)
     {
+        var gameName = card.GameName;
+        var store = card.Source ?? "";
         try
         {
             // 1. Collect all required .fx files from all presets
@@ -2411,25 +2365,8 @@ public partial class MainViewModel
             else expandedPackIds = ReShadeModes.Extras(expandedPackIds, _settingsViewModel.GlobalShadersOff || _settingsViewModel.UseCustomShaders
                 ? Array.Empty<string>() : _settingsViewModel.SelectedShaderPacks);
 
-            // 6. Merge resolved pack IDs with existing selection (union) — use composite key
-            var shaderKey = GameKey.From(gameName, store).ToKey();
-            if (_gameNameService.PerGameShaderSelection.TryGetValue(shaderKey, out var existing)
-                || _gameNameService.PerGameShaderSelection.TryGetValue(gameName, out existing))
-            {
-                var merged = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
-                merged.UnionWith(expandedPackIds);
-                _gameNameService.PerGameShaderSelection[shaderKey] = merged.ToList();
-            }
-            else
-            {
-                _gameNameService.PerGameShaderSelection[shaderKey] = expandedPackIds;
-            }
-
-            // 7. Persist
-            SaveNameMappings();
-
-            // 8. Deploy
-            DeployShadersForCard(gameName);
+            await MergeAndDeployPresetAsync(card, expandedPackIds, _gameNameService.PerGameShaderSelection,
+                SaveNameMappings, DeployShadersForCardAsync);
 
             _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Applied {matchedPackIds.Count} shader pack(s) for '{gameName}'");
         }
@@ -2437,6 +2374,17 @@ public partial class MainViewModel
         {
             _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Failed for '{gameName}' — {ex.Message}");
         }
+    }
+
+    internal static Task MergeAndDeployPresetAsync(GameCardViewModel card, List<string> packs,
+        Dictionary<string, List<string>> selections, Action save, Func<GameCardViewModel, Task> deploy)
+    {
+        var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
+        if (selections.TryGetValue(key, out var existing) || selections.TryGetValue(card.GameName, out existing))
+            packs = existing.Union(packs, StringComparer.OrdinalIgnoreCase).ToList();
+        selections[key] = packs;
+        save();
+        return deploy(card);
     }
 
     /// <summary>Public entry point to persist all settings to disk.</summary>
