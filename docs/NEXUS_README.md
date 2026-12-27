@@ -55,7 +55,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*]Swap [b]Super Resolution, Ray Reconstruction, Frame Generation and Streamline[/b] versions per game. Originals are always restorable
 [*]Set [b]presets[/b] (including the DLSS 4.5 presets L and M) and [b]render scale[/b] straight in the driver profile
 [*][b]Quick Apply[/b] your favourite setup to a game in one click, or [b]Batch deploy[/b] it to many
-[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5 and multi-frame generation with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder
+[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5, DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation up to 8× and Reflex in modern and classic 32/64-bit games, with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder
 [*][b]DLSS 5 Neural Sliders[/b]: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method
 [/list]
 

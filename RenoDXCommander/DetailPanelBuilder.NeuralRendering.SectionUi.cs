@@ -241,7 +241,7 @@ public partial class DetailPanelBuilder
         }
         var methodTip =
             L("GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).") + "\n" +
-            L("NR Nexus combines DLSS NR, SR and frame generation. Older graphics APIs and 32-bit games need a compatible Bridge package.") + "\n" +
+            L("NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (up to 8×) and Reflex for 32/64-bit modern and classic games, no native DLSS required.") + "\n" +
             L("ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.") + "\n" +
             L("DLSS5 Tool: for DX12 native-DLSS games.") + "\n" +
             (!showBridge ? ""
@@ -1435,14 +1435,15 @@ public partial class DetailPanelBuilder
                     descLink.NavigateUri = new Uri(UpliftService.ReleasesPage);
                     break;
                 case NrMethodNrNexus:
-                    descText.Text = NexusUsesBridge()
-                        ? L("NR Nexus Bridge runs processing in a separate 64-bit program. Choose the game executable, then install a package with the matching frontend. For older games, select a compatible converter in Extras first.")
-                            + (NexusRenderer(card) == GraphicsApiType.Vulkan
-                                ? " " + L("For Vulkan, set the launch executable and any required launch arguments in Game Settings.") : "")
-                        : L("All-in-one ReShade add-on (by williamstosh) for 64-bit DX11, DX12 and Vulkan games — no native DLSS required. "
-                        + "Supports multi-pass DLSS 5 Neural Rendering (RTX 20–50), Foveated NR, DLSS SR / Optical-flow DLAA, and Multi-Frame Generation (NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG). "
-                        + "Deploys renodx-dlss5.addon64 and the NR-Nexus companion folder (~470 MB first download; includes the RTX 20–50 NR runtime). "
-                        + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 for the runtime monitor (F11 if you installed it before v2.0).");
+                    descText.Text = L("All-in-one ReShade add-on (by williamstosh) for 32/64-bit DirectX 1–12, OpenGL, Vulkan, DirectDraw and Glide games; early APIs use compatibility layers, and no native DLSS is required. "
+                        + "Supports multi-pass DLSS 5 Neural Rendering (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG, FSR FG; fixed and dynamic multipliers, up to 8× where supported), and Reflex. "
+                        + "Some features also work on AMD and Intel GPUs. The first full download is around 500 MB or more, with incremental updates. "
+                        + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 to open the monitor.")
+                        + (NexusUsesBridge()
+                            ? "\n" + L("NR Nexus Bridge runs processing in a separate 64-bit program. Choose the game executable, then install a package with the matching frontend. For older games, select a compatible converter in Extras first.")
+                                + (NexusRenderer(card) == GraphicsApiType.Vulkan
+                                    ? " " + L("For Vulkan, set the launch executable and any required launch arguments in Game Settings.") : "")
+                            : "");
                     descLink.Content = L("NR Nexus guide →");
                     descLink.NavigateUri = new Uri(NrNexusService.GuidePage);
                     break;

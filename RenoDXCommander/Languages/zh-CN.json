@@ -5991,5 +5991,7 @@
   "📋 Game-specific settings:": "📋 游戏专属设置：",
   "🔄 Update Available": "🔄 有可用更新",
   "🚧 In Progress": "🚧 开发中",
-  "🚫 Hide": "🚫 隐藏"
+  "🚫 Hide": "🚫 隐藏",
+  "All-in-one ReShade add-on (by williamstosh) for 32/64-bit DirectX 1–12, OpenGL, Vulkan, DirectDraw and Glide games; early APIs use compatibility layers, and no native DLSS is required. Supports multi-pass DLSS 5 Neural Rendering (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG, FSR FG; fixed and dynamic multipliers, up to 8× where supported), and Reflex. Some features also work on AMD and Intel GPUs. The first full download is around 500 MB or more, with incremental updates. Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 to open the monitor.": "适用于 32/64 位 DirectX 1–12、OpenGL、Vulkan、DirectDraw 和 Glide 游戏的一体化 ReShade 插件（作者 williamstosh），早期 API 通过兼容层接入，无需游戏原生 DLSS。支持 RTX 20–50 系列的多 Pass DLSS 5 神经渲染、DLSS SR/DLAA/RTX VSR、Auto HDR、多算法帧生成（VFG、XeSS-FG、DLSS-G、Frayxel-FG、FSR FG，支持固定及动态倍率，最高 8×）及 Reflex。部分功能也适用于 AMD 和 Intel 显卡。首次完整下载约 500 MB 或以上，支持增量更新。打开 ReShade（Home）→ Add-ons → NR Nexus；F6 切换 NR，F10 打开监视器。",
+  "NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation (up to 8×) and Reflex for 32/64-bit modern and classic games, no native DLSS required.": "NR Nexus：一体化 DLSS 5 NR（RTX 20–50）、DLSS SR/DLAA/RTX VSR、Auto HDR、多算法帧生成（最高 8×）及 Reflex，支持 32/64 位现代与经典游戏，无需原生 DLSS。"
 }

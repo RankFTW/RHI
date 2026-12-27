@@ -15,6 +15,7 @@
 - **Reduce first-use stutter in DirectX 8 games.** For games using DXVK Stable 3.2.1, open DXVK's ⚙ and change **DirectX 8 pipelines** from **Follow DXVK** to **Reduce first-use stutter**. This can help on supported GPUs but may lower sustained frame rates. The setting applies to that game on its next launch and leaves custom `dxvk.conf` files alone. Also available through `RHI.Cli game graphics` and MCP `rhi_game_graphics`.
 
 ### Changes
+- **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip and setup description now explain the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation and Reflex), 32/64-bit game support, and the first full download versus incremental updates.
 - **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 
 ## v2.9.7.4 Beta 5
