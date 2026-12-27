@@ -78,12 +78,12 @@ public partial class DetailPanelBuilder
             if (route.LegacyRoute is { } legacy)
             {
                 await App.Services.GetRequiredService<DgVoodooService>().InstallLegacyAsync(plan.Exe, plan.Original, legacy,
-                    archivePath: archive, cancellationToken: _window.LifetimeToken).ConfigureAwait(false);
+                    archivePath: archive, cancellationToken: _window.LifetimeToken, dependencyInstall: true).ConfigureAwait(false);
             }
             else
             {
                 var dxvk = (DxvkService)App.Services.GetRequiredService<IDxvkService>();
-                bool ok = await DispatchAsync(_window.DispatcherQueue!, () => dxvk.InstallAsync(card, DxvkVariant.Stable, 0, progress)).Unwrap().ConfigureAwait(false);
+                bool ok = await DispatchAsync(_window.DispatcherQueue!, () => dxvk.InstallDependencyAsync(card, DxvkVariant.Stable, 0, progress)).Unwrap().ConfigureAwait(false);
                 if (!ok) throw new IOException("DXVK did not install.");
             }
         }).ConfigureAwait(false);
@@ -112,19 +112,19 @@ public partial class DetailPanelBuilder
             {
                 var service = App.Services.GetRequiredService<DgVoodooService>();
                 if (DgVoodooService.HasPendingLegacy(folder))
-                    await service.RemoveLegacyAsync(folder, _window.LifetimeToken, null, true).ConfigureAwait(false);
+                    await service.RemoveLegacyAsync(folder, _window.LifetimeToken, null, true, dependencyInstall: true).ConfigureAwait(false);
                 var current = DgVoodooService.VerifiedLegacy(folder);
                 if (current != null && (!string.Equals(Path.GetFileName(current.Value.ExePath), link.Executable, StringComparison.OrdinalIgnoreCase)
                     || current.Value.Install.Route != legacy))
                     throw new IOException("The graphics converter no longer matches the NR Nexus dependency record.");
-                if (current != null) await service.RemoveLegacyAsync(folder, _window.LifetimeToken, legacy, false).ConfigureAwait(false);
+                if (current != null) await service.RemoveLegacyAsync(folder, _window.LifetimeToken, legacy, false, dependencyInstall: true).ConfigureAwait(false);
             }
             else
             {
                 var dxvk = (DxvkService)App.Services.GetRequiredService<IDxvkService>();
                 if (dxvk.FindRecord(card.GameName, folder) != null)
                 {
-                    var error = await DispatchAsync(_window.DispatcherQueue!, () => dxvk.UninstallAsync(card)).Unwrap().ConfigureAwait(false);
+                    var error = await DispatchAsync(_window.DispatcherQueue!, () => dxvk.UninstallDependencyAsync(card)).Unwrap().ConfigureAwait(false);
                     if (error != null) throw new IOException(error);
                 }
             }

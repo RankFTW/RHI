@@ -35,6 +35,8 @@ internal static class GraphicsDependencyLinks
         return links;
     }
 
+    internal static bool HasPending(string folder) => Read(folder).Any(link => link.Pending);
+
     internal static void Put(string folder, GraphicsDependencyLink link)
     {
         var entries = Read(folder).Where(old => old.Plugin != link.Plugin).Append(link).ToArray();

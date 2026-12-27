@@ -46,14 +46,24 @@ public partial class DxvkService
         finally { gate.Release(); }
     }
 
+    internal async Task<bool> InstallDependencyAsync(GameCardViewModel card, DxvkVariant variant, int liliumPreset,
+        IProgress<(string message, double percent)>? progress)
+    {
+        var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
+        await gate.WaitAsync();
+        try { return await InstallCoreAsync(card, variant, liliumPreset, progress, dependencyInstall: true); }
+        finally { gate.Release(); }
+    }
+
     private async Task<bool> InstallCoreAsync(GameCardViewModel card, DxvkVariant variant, int liliumPreset,
         IProgress<(string message, double percent)>? progress, string? screenshotSavePath = null,
-        string? overlayHotkey = null, string? screenshotHotkey = null, DxvkReShadeRestore? reShadeRestore = null)
+        string? overlayHotkey = null, string? screenshotHotkey = null, DxvkReShadeRestore? reShadeRestore = null, bool dependencyInstall = false)
     {
         StandardInstallUndo? undo = null; // set while a first DX10/DX11 install is under way, cleared once its record is saved
         try
         {
             progress?.Report((L("Preparing DXVK install..."), 5));
+            if (!dependencyInstall && GraphicsDependencyLinks.HasPending(card.InstallPath)) return false;
             if (LegacyConflict(card, progress)) return false;
 
             // ── 1. Ensure staging is ready ───────────────────────────────
@@ -484,7 +494,13 @@ public partial class DxvkService
     // ── Uninstall ─────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null)
+    public Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null)
+        => UninstallCoreAsync(card, reShadeRestore);
+
+    internal Task<string?> UninstallDependencyAsync(GameCardViewModel card)
+        => UninstallCoreAsync(card, null, dependencyInstall: true);
+
+    private async Task<string?> UninstallCoreAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore, bool dependencyInstall = false)
     {
         var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
         await gate.WaitAsync();
@@ -504,7 +520,7 @@ public partial class DxvkService
 
             // ── 0. Preflight: a running game holds DXVK's DLLs. Deleting would fail half-way,
             //       and the DX9 path would then delete the ReShade backup and the record.
-            if (NrNexusBridgeInstall.HasLayout(gameDir)) return Dx8Conflict("NR Nexus Bridge");
+            if (NrNexusBridgeInstall.HasLayout(gameDir) || (!dependencyInstall && GraphicsDependencyLinks.HasPending(gameDir))) return Dx8Conflict("NR Nexus Bridge");
             var blocked = UninstallPreflight(gameDir, record, card.GameName);
             if (blocked != null)
             {
@@ -810,6 +826,7 @@ public partial class DxvkService
         try
         {
             progress?.Report((L("Preparing DXVK update..."), 5));
+            if (GraphicsDependencyLinks.HasPending(card.InstallPath)) return false;
             if (LegacyConflict(card, progress)) return false;
 
             // ── 1. Re-stage latest DXVK if needed ────────────────────────

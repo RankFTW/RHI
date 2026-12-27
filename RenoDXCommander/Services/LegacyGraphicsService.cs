@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Text.Json;
 using RenoDXCommander.Models;
 
@@ -227,7 +227,7 @@ public partial class DgVoodooService
     }
 
     public async Task<LegacyGraphicsInstall> InstallLegacyAsync(string exePath, GraphicsApiType originalApi,
-        LegacyGraphicsRoute route, bool forceBorderless = false, string? archivePath = null, CancellationToken cancellationToken = default)
+        LegacyGraphicsRoute route, bool forceBorderless = false, string? archivePath = null, CancellationToken cancellationToken = default, bool dependencyInstall = false)
     {
         var install = await Task.Run(() => PreviewLegacy(exePath, originalApi, route, forceBorderless), cancellationToken)
             .ConfigureAwait(false);
@@ -247,6 +247,8 @@ public partial class DgVoodooService
                 var observed = Identify(exePath, originalApi, route, forceBorderless);
                 if (observed.Is64Bit != install.Is64Bit || !observed.Files.SequenceEqual(install.Files))
                     throw new InvalidOperationException("The selected game changed before deployment.");
+                if (!dependencyInstall && GraphicsDependencyLinks.HasPending(directory))
+                    throw new InvalidOperationException("Finish the pending graphics dependency installation first.");
                 var prior = ReadReceipt(directory);
                 CheckInstall(directory, next, prior);
                 var payload = Payload(install, bytes);
@@ -264,7 +266,7 @@ public partial class DgVoodooService
     // A control request names a specific route or an interrupted transaction. Recheck
     // that choice after waiting for a concurrent UI operation on the same folder.
     internal async Task RemoveLegacyAsync(string installPath, CancellationToken cancellationToken,
-        LegacyGraphicsRoute? expectedRoute, bool requireRecovery)
+        LegacyGraphicsRoute? expectedRoute, bool requireRecovery, bool dependencyInstall = false)
     {
         var gate = LegacyFolderLock(installPath);
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -278,6 +280,8 @@ public partial class DgVoodooService
                     throw new InvalidOperationException("The graphics transaction changed. Check its status before retrying.");
                 if (!HasLegacyInstall(directory) && expectedRoute == null) return;
                 RequireNoBridge(directory);
+                if (!dependencyInstall && GraphicsDependencyLinks.HasPending(directory))
+                    throw new InvalidOperationException("Finish the pending graphics dependency installation first.");
                 if (pending) Recover(directory);
                 var installed = ReadReceipt(directory);
                 if (expectedRoute != null && installed?.Install.Route != expectedRoute)
