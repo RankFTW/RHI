@@ -70,6 +70,9 @@
 - **`game suspend` and `game resume` now work.** RHI previously returned "Unknown command" to both.
 - **DLSS Quick Apply follows the button's rules.** Leaves DLSS 1.x alone, applies Custom DLLs, Streamline, Neural Rendering, and NVIDIA Override defaults, reports what failed, and asks for `--force` in games with VAC. `dlss batch-deploy` also leaves 1.x Ray Reconstruction and Streamline alone.
 
+### Manifest Updates
+- **DOOM Eternal** now launches through Steam by default on Steam installations. The Sandbox launch option is unchanged.
+
 ## v2.9.7.3
 
 ### Bug Fixes
