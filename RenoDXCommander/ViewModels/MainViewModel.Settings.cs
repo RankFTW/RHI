@@ -2248,113 +2248,25 @@ public partial class MainViewModel
     // ── Preset Shader Resolution ─────────────────────────────────────────────
 
     /// <summary>
-    /// Builds a dictionary mapping each available shader pack ID to its recorded
-    /// file list, read from the ShaderPackService settings JSON file.
-    /// This is the input format <see cref="ShaderResolver.Resolve"/> expects.
-    /// </summary>
-    internal Dictionary<string, IReadOnlyList<string>> BuildPackFileLists()
-    {
-        var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-
-        var settings = SettingsFile.Snapshot();
-
-        foreach (var (packId, _, _) in _shaderPackService.AvailablePacks)
-        {
-            var key = $"ShaderPack_{packId}_Files";
-            if (settings.TryGetValue(key, out var json) && !string.IsNullOrEmpty(json))
-            {
-                try
-                {
-                    var files = JsonSerializer.Deserialize<List<string>>(json);
-                    if (files is not null)
-                        result[packId] = files;
-                }
-                catch (Exception ex)
-                {
-                    _crashReporter.Log($"[MainViewModel.BuildPackFileLists] Failed to parse file list for '{packId}' — {ex.Message}");
-                }
-            }
-        }
-
-        return result;
-    }
-
-    /// <summary>
     /// Reads techniques from the given preset file paths, resolves required shader packs,
     /// switches the game to Per_Game_Shader_Mode "Select", merges resolved packs with
     /// existing selection (union), persists, and calls SyncGameFolder.
     /// </summary>
-    public async Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths)
+    public Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths) =>
+        ApplyPresetShadersAsync(card, presetFilePaths, NewPresetBatch());
+
+    internal PresetShaderBatch NewPresetBatch() => new(_shaderPackService, _crashReporter);
+
+    internal async Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths,
+        PresetShaderBatch batch)
     {
         var gameName = card.GameName;
         var store = card.Source ?? "";
         try
         {
-            // 1. Collect all required .fx files from all presets
-            var allFxFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var presetPath in presetFilePaths)
-            {
-                try
-                {
-                    var content = File.ReadAllText(presetPath);
-                    foreach (var line in content.Split('\n'))
-                    {
-                        var trimmed = line.Trim();
-                        if (trimmed.StartsWith("Techniques=", StringComparison.OrdinalIgnoreCase) ||
-                            trimmed.StartsWith("Techniques =", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var eqIndex = trimmed.IndexOf('=');
-                            if (eqIndex >= 0)
-                            {
-                                var value = trimmed[(eqIndex + 1)..];
-                                var fxFiles = TechniquesParser.ExtractFxFiles(value);
-                                allFxFiles.UnionWith(fxFiles);
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Failed to read preset '{presetPath}' — {ex.Message}");
-                }
-            }
-
-            if (allFxFiles.Count == 0)
-            {
-                _crashReporter.Log("[MainViewModel.ApplyPresetShaders] No .fx files found in presets");
-                return;
-            }
-
-            // 2. Ensure packs with missing file lists are downloaded so the resolver
-            //    can match .fx files to packs. Only downloads packs that don't already
-            //    have a file list entry in settings.json — avoids re-downloading everything.
-            var existingFileLists = BuildPackFileLists();
-            var missingPacks = _shaderPackService.AvailablePacks
-                .Where(p => !existingFileLists.ContainsKey(p.Id))
-                .Select(p => p.Id)
-                .ToList();
-            if (missingPacks.Count > 0)
-            {
-                _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Downloading {missingPacks.Count} pack(s) missing file lists: {string.Join(", ", missingPacks)}");
-                await _shaderPackService.EnsurePacksAsync(missingPacks);
-            }
-
-            // 3. Build pack file lists and resolve
-            var packFileLists = BuildPackFileLists();
-            var (matchedPackIds, unresolvedFiles) = ShaderResolver.Resolve(allFxFiles, packFileLists);
-
-            // 3b. Expand dependencies — if a matched pack requires another, include it
-            var expandedPackIds = _shaderPackService.ExpandPackDependencies(matchedPackIds).ToList();
-
-            // 4. Log unresolved files
-            foreach (var unresolved in unresolvedFiles)
-                _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Unresolved shader: {unresolved}");
-
-            if (matchedPackIds.Count == 0)
-            {
-                _crashReporter.Log("[MainViewModel.ApplyPresetShaders] No matching shader packs found");
-                return;
-            }
+            var resolved = await batch.ResolveAsync(presetFilePaths.ToArray());
+            if (resolved.Count == 0) return;
+            var expandedPackIds = resolved.ToList();
 
             // 5. Set per-game mode to "Select" ("Global + Select" stays: the packs join the game's extras)
             bool keepGlobal = ReShadeModes.IsGlobalSelect(GetPerGameShaderMode(gameName, store));
@@ -2365,7 +2277,7 @@ public partial class MainViewModel
             await MergeAndDeployPresetAsync(card, expandedPackIds, _gameNameService.PerGameShaderSelection,
                 SaveNameMappings, DeployShadersForCardAsync);
 
-            _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Applied {matchedPackIds.Count} shader pack(s) for '{gameName}'");
+            _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Applied {resolved.Count} shader pack(s) for '{gameName}'");
         }
         catch (Exception ex)
         {

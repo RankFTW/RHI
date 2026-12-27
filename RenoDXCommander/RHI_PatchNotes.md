@@ -15,6 +15,9 @@
 - **NR Nexus: choose your DLSS Super Resolution DLL.** A new **SR DLL Version** picker under Neural Rendering uses Nexus's bundled DLL by default, or lets you choose **Latest** or pin a specific version per game without touching the game's own DLLs. Also available in RHI.Cli and MCP (thanks to williamstosh).
 
 ### Changes
+- **Smoother Vulkan ReShade installs.** RHI now prepares game files in the background and waits for shader deployment to finish before reporting success.
+- **Faster preset deployment across games.** RHI reuses shader pack lookups for matching presets while keeping each installation’s shader choices separate.
+- **Shader cache checks.** Startup and the CLI now scan the download folder once per batch while still checking every recorded shader and texture.
 
 #### Frame Generation & Neural Rendering
 - **MFG Unlock: standalone install (no ReShade needed), 32-bit game support, and 1-click Streamline setup.** Installing MFG Unlock in a 64-bit game without ReShade now uses the standalone DLL instead of force-installing ReShade (games that already have ReShade keep using the add-on; switch modes or rename the DLL in its ⚙). Games without native DLSS Frame Generation automatically get the NVIDIA Streamline and DLSS files they need, and 32-bit DirectX 9 and DirectX 11 games now get a 1-click install with DXVK, Streamline/XeSS, and the **Sub-pixel jitter** toggle in ⚙.

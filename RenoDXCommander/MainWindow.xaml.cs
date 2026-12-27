@@ -65,6 +65,7 @@ public sealed partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel, ICrashReporter crashReporter)
     {
         ViewModel = viewModel;
+        ViewModel.InstallLifetime = LifetimeToken;
         _crashReporter = crashReporter;
         _gameNameService = App.Services.GetRequiredService<IGameNameService>();
         _shaderPackService = App.Services.GetRequiredService<IShaderPackService>();

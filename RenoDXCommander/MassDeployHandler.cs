@@ -385,7 +385,9 @@ public class MassDeployHandler
         var shaderResult = await DialogService.ShowSafeAsync(shaderDialog);
         if (shaderResult == ContentDialogResult.Primary)
         {
-            await batch.ApplyShadersAsync(_window.ViewModel.ApplyPresetShadersAsync);
+            var requirements = _window.ViewModel.NewPresetBatch();
+            await batch.ApplyShadersAsync((card, paths) =>
+                _window.ViewModel.ApplyPresetShadersAsync(card, paths, requirements));
 
             // Rebuild overrides panel if the currently selected game was one of the targets
             if (_window.ViewModel.SelectedGame is { } selectedCard

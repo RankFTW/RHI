@@ -84,6 +84,9 @@ public interface IShaderPackService
     /// </summary>
     bool IsPackCached(string packId);
 
+    /// <summary>One archive listing and settings snapshot for the full pack catalogue.</summary>
+    Task<Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>> GetAllPackCacheStatesAsync();
+
     /// <summary>
     /// Returns true if the given pack's files are already cached locally (async-safe version).
     /// </summary>

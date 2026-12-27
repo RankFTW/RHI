@@ -274,18 +274,10 @@ public partial class MainViewModel
             {
                 // The layer is shared: make sure it holds the chosen channel's build, not whatever was there before
                 bool layerCurrent = await SyncVulkanLayerAsync(card);
-                if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
-                    AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
-                VulkanFootprintService.Create(card.InstallPath);
-                var selVk1 = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-                var syncVk1 = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selVk1);
-                if (!syncVk1.Completed)
-                    throw new IOException(syncVk1.FormatIncompleteReason());
-
-                var vulkanVersion = AuxInstallService.ReadInstalledVersion(
-                    VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
+                var vulkanVersion = await DeployVulkanGameFilesAsync(card);
                 Action updateCard = () =>
                 {
+                    if (InstallLifetime.IsCancellationRequested) return;
                     card.RsInstalledVersion = vulkanVersion;
                     // The old layer is still there: a waiting update stays marked
                     if (layerCurrent || card.RsStatus != GameStatus.UpdateAvailable) card.RsStatus = GameStatus.Installed;
@@ -302,6 +294,10 @@ public partial class MainViewModel
                 await Task.Run(() => card.RefreshBackupState());
                 if (DispatchUiAction != null) DispatchUiAction(updateCard);
                 else DispatcherQueue?.TryEnqueue(() => updateCard());
+            }
+            catch (OperationCanceledException) when (InstallLifetime.IsCancellationRequested)
+            {
+                _crashReporter.Log("[ReShade] Install cancelled during shutdown");
             }
             catch (Exception ex)
             {
@@ -351,27 +347,12 @@ public partial class MainViewModel
             // InstallLayer copies Stable; switch it to the chosen channel (Nightly / legacy)
             bool layerCurrent = await SyncVulkanLayerAsync(card);
 
-            // 4. Deploy reshade.vulkan.ini (as reshade.ini) to game directory
-            if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
-                AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
-
-            // 5b. Create Vulkan footprint file so RDXC can detect this game later
-            VulkanFootprintService.Create(card.InstallPath);
-
-            // 5c. Deploy shaders locally to the game folder
-            var selVk2 = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-            var syncVk2 = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selVk2);
-            if (!syncVk2.Completed)
-                throw new IOException(syncVk2.FormatIncompleteReason());
-
-            // 6. Mark warning as shown for this session
+            var vulkanVersion = await DeployVulkanGameFilesAsync(card);
             _vulkanLayerWarningShownThisSession = true;
 
-            // 7. Update card RS status
-            var vulkanVersion = AuxInstallService.ReadInstalledVersion(
-                VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
             Action updateCard = () =>
             {
+                if (InstallLifetime.IsCancellationRequested) return;
                 card.RsInstalledVersion = vulkanVersion;
                 if (layerCurrent || card.RsStatus != GameStatus.UpdateAvailable) card.RsStatus = GameStatus.Installed;
                 card.RsActionMessage = layerCurrent ? L("✅ ReShade installed (Vulkan Layer)!") : L(VulkanLayerService.LayerNotReplacedMessage);
@@ -391,6 +372,10 @@ public partial class MainViewModel
             await Task.Run(() => card.RefreshBackupState());
             if (DispatchUiAction != null) DispatchUiAction(updateCard);
             else DispatcherQueue?.TryEnqueue(() => updateCard());
+        }
+        catch (OperationCanceledException) when (InstallLifetime.IsCancellationRequested)
+        {
+            _crashReporter.Log("[ReShade] Install cancelled during shutdown");
         }
         catch (Exception ex)
         {
@@ -438,23 +423,26 @@ public partial class MainViewModel
             var source = card.Is32Bit ? AuxInstallService.RsStagedPath32 : AuxInstallService.RsStagedPath64;
             var screenshotPath = BuildScreenshotSavePath(game);
             var overlayHotkey = _settingsViewModel.OverlayHotkey;
-            var selGac = ResolveShaderSelection(game, card.ShaderModeOverride, card.Source ?? "");
+            var store = card.Source ?? "";
+            var selGac = ResolveShaderSelection(game, card.ShaderModeOverride, store)?.ToArray();
+            var lifetime = InstallLifetime;
             var version = await Task.Run(async () =>
             {
                 AuxInstallService.EnsureReShadeStaging();
                 await AuxInstallService.InstallGacSymlinkAsync(game, folder, gacDirectory, dllFileName, source,
                     async () =>
                     {
-                        var result = await _shaderPackService.SyncGameFolderAndAwaitAsync(folder, selGac);
+                        var result = await _shaderPackService.SyncGameFolderAndAwaitAsync(folder, selGac, cancellationToken: lifetime);
                         if (!result.Completed) throw new IOException(result.FormatIncompleteReason());
                     },
                     screenshotSavePath: screenshotPath, overlayHotkey: overlayHotkey,
-                    mergeIni: !AuxInstallService.IsRsIniMergeLocked(game, card.Source, folder));
+                    mergeIni: !AuxInstallService.IsRsIniMergeLocked(game, store, folder));
                 return AuxInstallService.ReadInstalledVersion(folder, dllFileName);
-            });
+            }, lifetime);
 
             Action updateCard = () =>
             {
+                if (InstallLifetime.IsCancellationRequested) return;
                 // The update check reads the record: one for another file (an old dxgi.dll) would flag the update again
                 card.RsRecord = NewGacReShadeRecord(card.GameName, card.InstallPath, card.Source, dllFileName);
                 card.RsInstalledFile = dllFileName;
@@ -472,6 +460,10 @@ public partial class MainViewModel
         {
             card.RsActionMessage = L("Skipped: {0}", ex.Message);
             _crashReporter.Log($"[InstallReShadeGacAsync] '{card.GameName}' skipped — {ex.Message}");
+        }
+        catch (OperationCanceledException) when (InstallLifetime.IsCancellationRequested)
+        {
+            _crashReporter.Log("[ReShade] Install cancelled during shutdown");
         }
         catch (Exception ex)
         {

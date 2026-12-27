@@ -181,11 +181,13 @@ public partial class ShaderPackService
     /// the user fetched once (but no installed game uses right now) still gets updates.
     /// Packs never downloaded stay on demand.
     /// </summary>
-    public Task EnsureDownloadedPacksAsync(IProgress<string>? progress = null)
+    public async Task EnsureDownloadedPacksAsync(IProgress<string>? progress = null)
     {
-        var downloaded = _packs.Where(p => IsPackCached(p.Id)).ToList();
+        var candidates = _packs;
+        var states = await ReadCacheStatesAsync(candidates, includeExclusions: false).ConfigureAwait(false);
+        var downloaded = candidates.Where(p => states[p.Id].IsCached).ToList();
         CrashReporter.Log($"[ShaderPackService.EnsureDownloadedPacksAsync] Checking {downloaded.Count} downloaded pack(s) for updates");
-        return RunPackChecksAsync(downloaded, allowPersistedCooldown: true, progress, nameof(EnsureDownloadedPacksAsync));
+        await RunPackChecksAsync(downloaded, allowPersistedCooldown: true, progress, nameof(EnsureDownloadedPacksAsync)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -194,12 +196,19 @@ public partial class ShaderPackService
     /// downloaded once never updates. With <paramref name="includeNotDownloaded"/> false
     /// ("Download all shaders" off), only packs already downloaded are checked.
     /// </summary>
-    public Task EnsureManifestPacksAsync(bool includeNotDownloaded, IProgress<string>? progress = null)
+    public async Task EnsureManifestPacksAsync(bool includeNotDownloaded, IProgress<string>? progress = null)
     {
         var ids = new HashSet<string>(_manifestPackIds, StringComparer.OrdinalIgnoreCase);
-        var packs = _packs.Where(p => ids.Contains(p.Id) && (includeNotDownloaded || IsPackCached(p.Id))).ToList();
+        var candidates = _packs.Where(p => ids.Contains(p.Id)).ToArray();
+        if (candidates.Length == 0) return;
+        var packs = candidates.ToList();
+        if (!includeNotDownloaded)
+        {
+            var states = await ReadCacheStatesAsync(candidates, includeExclusions: false).ConfigureAwait(false);
+            packs.RemoveAll(p => !states[p.Id].IsCached);
+        }
         CrashReporter.Log($"[ShaderPackService.EnsureManifestPacksAsync] Checking {packs.Count} manifest pack(s) for updates");
-        return RunPackChecksAsync(packs, allowPersistedCooldown: false, progress, nameof(EnsureManifestPacksAsync));
+        await RunPackChecksAsync(packs, allowPersistedCooldown: false, progress, nameof(EnsureManifestPacksAsync)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -252,7 +261,11 @@ public partial class ShaderPackService
     /// Returns cache state and excluded files for every pack in one pass (one directory listing + one settings read)
     /// so opening the shader picker doesn't scan DownloadPaths.Shaders and lock settings ~200 times.
     /// </summary>
-    public async Task<Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>> GetAllPackCacheStatesAsync()
+    public Task<Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>> GetAllPackCacheStatesAsync() =>
+        ReadCacheStatesAsync(_packs, includeExclusions: true);
+
+    private Task<Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>> ReadCacheStatesAsync(
+        ShaderPack[] packs, bool includeExclusions) => Task.Run(async () =>
     {
         var result = new Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>(StringComparer.OrdinalIgnoreCase);
 
@@ -265,9 +278,10 @@ public partial class ShaderPackService
                 foreach (var f in Directory.EnumerateFiles(DownloadPaths.Shaders, "shaders_*"))
                 {
                     if (f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) continue;
-                    var name = Path.GetFileNameWithoutExtension(f);
-                    if (name.StartsWith("shaders_", StringComparison.OrdinalIgnoreCase))
-                        cacheByPack.TryAdd(name["shaders_".Length..], f);
+                    // Match shaders_<id>.* just like IsPackCached, including multi-part extensions.
+                    var name = Path.GetFileName(f);
+                    for (int dot = name.IndexOf('.', "shaders_".Length); dot >= 0; dot = name.IndexOf('.', dot + 1))
+                        cacheByPack.TryAdd(name["shaders_".Length..dot], f);
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -281,10 +295,13 @@ public partial class ShaderPackService
         try { settings = ReadSettings(); }
         finally { _settingsLock.Release(); }
 
-        foreach (var pack in _packs)
+        foreach (var pack in packs)
         {
             bool cached = false;
-            if (cacheByPack.TryGetValue(pack.Id, out var cachePath) && File.Exists(cachePath))
+            if (pack.Id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
+                || pack.Id.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase))
+                cached = CustomPackHasFiles();
+            else if (cacheByPack.TryGetValue(pack.Id, out var cachePath) && File.Exists(cachePath))
             {
                 if (settings.TryGetValue(FileListKey(pack.Id), out var filesJson) && !string.IsNullOrEmpty(filesJson))
                 {
@@ -296,7 +313,7 @@ public partial class ShaderPackService
             }
 
             var excl = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (cached && settings.TryGetValue(ExcludedFilesKey(pack.Id), out var exclJson) && !string.IsNullOrEmpty(exclJson))
+            if (includeExclusions && cached && settings.TryGetValue(ExcludedFilesKey(pack.Id), out var exclJson) && !string.IsNullOrEmpty(exclJson))
             {
                 try
                 {
@@ -314,7 +331,7 @@ public partial class ShaderPackService
         }
 
         return result;
-    }
+    });
 
     // ── Per-pack download + extract ───────────────────────────────────────────────
 

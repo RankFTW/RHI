@@ -162,3 +162,9 @@ paths:
 ## Luma and ReShade
 - Luma's first settings (HDR on, peak brightness) are written on the first install, a change of format, or when reshade.ini / its `[Luma]` section / Luma.toml is gone. Updates and reinstalls keep the user's.
 - One Luma record per game folder. Files of the game's own at a Luma path are kept as `.original`.
+
+## Shader deployment and cache discovery (27 December 2026)
+
+- Both Vulkan install routes capture card settings before dispatching file work through MainViewModel.DeployVulkanFilesAsync. Keep the per-folder gate through awaited shader deployment and pass InstallLifetime for shutdown.
+- Use one PresetShaderBatch per sequential mass deployment. Read successful destination files for each game. Matching names can have different techniques. Catalogue and inventory changes invalidate cached requirements. Resolve each card's own selection separately.
+- Use GetAllPackCacheStatesAsync for a catalogue-wide query. A single archive listing still requires checking every recorded staged file.

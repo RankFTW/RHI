@@ -26,7 +26,7 @@ public sealed partial class MainWindow
         {
             "driver-status" => BuildDriverStatusReply(),
             "driver-check" => await RunDriverCheckForControlAsync(),
-            "shaders-list" => BuildShadersListReply(),
+            "shaders-list" => await BuildShadersListReplyAsync(),
             "shaders-select" => RunShadersSelectForControl(request),
             "display-mode-list" => BuildDisplayModeListReply(),
             "dlss-versions" => BuildDlssVersionsReply(),
@@ -425,12 +425,14 @@ public sealed partial class MainWindow
 
     // ── Shaders ───────────────────────────────────────────────────────────────
 
-    private ControlReply BuildShadersListReply()
+    private async Task<ControlReply> BuildShadersListReplyAsync()
     {
         var svc = _shaderPackService;
         var selected = new HashSet<string>(ViewModel.Settings.SelectedShaderPacks ?? new(), StringComparer.OrdinalIgnoreCase);
+        var catalogue = svc.AvailablePacks;
+        var states = await svc.GetAllPackCacheStatesAsync();
         var packs = new JsonArray();
-        foreach (var (id, name, cat) in svc.AvailablePacks)
+        foreach (var (id, name, cat) in catalogue)
         {
             if (id == "DLSS5Feeder") continue;
             packs.Add(new JsonObject
@@ -440,7 +442,7 @@ public sealed partial class MainWindow
                 ["category"] = cat.ToString(),
                 ["description"] = svc.GetPackDescription(id),
                 ["repoUrl"] = svc.GetPackRepoUrl(id),
-                ["cached"] = svc.IsPackCached(id),
+                ["cached"] = states.TryGetValue(id, out var state) && state.IsCached,
                 ["selected"] = selected.Contains(id),
             });
         }

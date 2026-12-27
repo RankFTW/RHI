@@ -51,6 +51,28 @@ public class ShaderStagingCompletenessTests : IDisposable
         });
     }
 
+    [Fact]
+    public async Task BulkDiscoveryMatchesIndividualChecksForTemporaryAndMultipartArchives()
+    {
+        var zip = CreatePackArchiveAndSeedStaging(_packId, [("Shaders/A.fx", "A")]);
+        var temp = zip + ".tmp";
+        var multi = zip + ".archive";
+        try
+        {
+            File.Move(zip, temp);
+            Assert.False(_svc.IsPackCached(_packId));
+            Assert.False((await _svc.GetAllPackCacheStatesAsync())[_packId].IsCached);
+            File.Move(temp, multi);
+            Assert.True(_svc.IsPackCached(_packId));
+            Assert.True((await _svc.GetAllPackCacheStatesAsync())[_packId].IsCached);
+        }
+        finally
+        {
+            File.Delete(temp);
+            File.Delete(multi);
+        }
+    }
+
     public void Dispose()
     {
         try
