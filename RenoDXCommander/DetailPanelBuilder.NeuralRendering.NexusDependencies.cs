@@ -197,6 +197,13 @@ public partial class DetailPanelBuilder
                         NeuralSlidersService.AddonFileName, BridgeDeployFile, FeederDeployFile32, FeederDeployFile64 }
                     .Select(file => Path.Combine(addon, file)))
                     .Append(UpliftService.PresetPath(installPath)).ToArray();
+                if (previous == NrMethodUplift)
+                {
+                    // Uplift's effect/Launchpad files are owned by shader sync, not its addon manifest.
+                    var shaders = App.Services.GetRequiredService<UpliftService>().ShaderFilesFor(installPath);
+                    paths = paths.Concat(shaders.Select(f => FileHelper.SafeCombine(Path.Combine(installPath, "reshade-shaders"), f.Rel))
+                        .OfType<string>()).ToArray();
+                }
                 backup = await Task.Run(() => NrReplacementBackup.Capture(installPath, new(previous, oldAddon, oldNr, oldCost), addon,
                     paths.Concat(paths.Select(file => file + ".original")))).ConfigureAwait(false);
                 await RemoveNrMethodCoreAsync(card, previous).ConfigureAwait(false);

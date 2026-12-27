@@ -236,7 +236,7 @@ public partial class DetailPanelBuilder
 
             case NrMethodUplift:
                 upliftSvc.Uninstall(installPath);
-                _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops its shaders
+                await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // finish dropping its shaders before recording rollback state
                 break;
 
             case NrMethodNrNexus:
