@@ -471,7 +471,8 @@ internal static partial class NrNexusBridgeInstall
         gate.Wait();
         try
         {
-            var tx = new NrNexusInstallTransaction(log);
+            NrNexusBridgeRecovery.Recover(root);
+            var tx = new NrNexusInstallTransaction(log, root);
             try { apply(tx); }
             catch (Exception failure)
             {
@@ -482,6 +483,15 @@ internal static partial class NrNexusBridgeInstall
             }
             tx.Commit();
         }
+        finally { gate.Release(); }
+    }
+
+    internal static void RecoverPending(string installPath)
+    {
+        string root = GameRoot(installPath);
+        var gate = DgVoodooService.LegacyFolderLock(root);
+        gate.Wait();
+        try { NrNexusBridgeRecovery.Recover(root); }
         finally { gate.Release(); }
     }
 
@@ -706,8 +716,12 @@ internal static partial class NrNexusBridgeInstall
             var record = new Record(kit.Schema, game, kit.Version, kit.Source, hashes, addedBase, edits);
             tx.WriteText(Inside(root, Receipt), JsonSerializer.Serialize(record));
             _ = Load(root);
-            if (!RhiInstallManifest.TrySetComponent(root, Component, planned.Select(s => s.Replace('/', '\\'))))
-                throw new IOException("Failed to record ownership of the NR Nexus Bridge.");
+            RhiInstallManifest.UpdateForBridge(root, tx, manifest =>
+            {
+                manifest ??= new RhiInstallManifest { Component = "RHI" };
+                manifest.Components[Component] = new RhiComponentRecord { Files = planned.Select(s => s.Replace('/', '\\')).ToList() };
+                return manifest;
+            });
         });
     }
 
@@ -753,13 +767,12 @@ internal static partial class NrNexusBridgeInstall
             }
             foreach (var rel in record.Files.Keys.Append(Receipt))
                 tx.Remove(Inside(root, rel));
-            if (!RhiInstallManifest.Update(root, m =>
-                {
-                    if (m == null || !m.Components.Remove(Component))
-                        throw new IOException("NR Nexus ownership changed during removal.");
-                    return m;
-                }, "NrNexusBridgeInstall.Uninstall", deleteIfEmpty: true))
-                throw new IOException("Failed to remove the NR Nexus Bridge record.");
+            RhiInstallManifest.UpdateForBridge(root, tx, m =>
+            {
+                if (m == null || !m.Components.Remove(Component))
+                    throw new IOException("NR Nexus ownership changed during removal.");
+                return m;
+            }, deleteIfEmpty: true);
         });
     }
 }

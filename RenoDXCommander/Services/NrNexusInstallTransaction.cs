@@ -7,18 +7,26 @@ namespace RenoDXCommander.Services;
 /// the destination, so replacement works even when RHI and the game are on different volumes.
 /// Only paths actually touched by this transaction are restored or removed.
 /// </summary>
-internal sealed class NrNexusInstallTransaction(Action<string> log)
+internal sealed class NrNexusInstallTransaction
 {
     private readonly List<(string Destination, string? Backup)> _changes = [];
     private readonly List<string> _prepared = [];
     private readonly List<string> _directories = [];
     private readonly string _suffix = ".rhi-nexus-" + Guid.NewGuid().ToString("N");
+    private readonly NrNexusBridgeRecovery? _journal;
+    private readonly Action<string> log;
+    internal NrNexusInstallTransaction(Action<string> log, string? bridgeRoot = null)
+    {
+        this.log = log;
+        if (bridgeRoot != null) _journal = new(bridgeRoot, _suffix);
+    }
 
     private void EnsureDirectory(string path)
     {
         if (Directory.Exists(path)) return;
         var parent = Path.GetDirectoryName(path);
         if (parent != null) EnsureDirectory(parent);
+        _journal?.DirectoryAdded(path);
         Directory.CreateDirectory(path);
         _directories.Add(path);
     }
@@ -56,7 +64,9 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
         EnsureDirectory(Path.GetDirectoryName(destination)!);
         var temporary = destination + _suffix + ".new";
         _prepared.Add(temporary);
+        _journal?.Begin(destination);
         prepare(temporary); // A failed copy does not touch the previous installed file.
+        _journal?.Prepared(temporary);
         if (Directory.Exists(destination)) throw new IOException($"NR Nexus destination is a directory: {destination}");
         var hadPrevious = File.Exists(destination);
         if (hadPrevious) TakeAside(destination);
@@ -66,7 +76,7 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
 
     public void Remove(string destination)
     {
-        if (File.Exists(destination)) TakeAside(destination);
+        if (File.Exists(destination)) { _journal?.Begin(destination, remove: true); TakeAside(destination); }
     }
 
     private void TakeAside(string destination)
@@ -82,6 +92,7 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
 
     public void Commit()
     {
+        if (_journal != null) { _journal.Commit(); return; }
         foreach (var (_, backup) in _changes)
             if (backup != null) DeleteScratch(backup);
         foreach (var path in _prepared) DeleteScratch(path);
@@ -89,6 +100,7 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
 
     public void Rollback()
     {
+        if (_journal != null) { _journal.Rollback(); return; }
         var failures = new List<Exception>();
         for (int i = _changes.Count - 1; i >= 0; --i)
         {

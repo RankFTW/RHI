@@ -131,6 +131,7 @@ public partial class DetailPanelBuilder
 
     private async Task RecoverNexusDependenciesAsync(GameCardViewModel card, string folder)
     {
+        await Task.Run(() => NrNexusBridgeInstall.RecoverPending(folder)).ConfigureAwait(false);
         var link = GraphicsDependencyLinks.Read(folder).FirstOrDefault(row => row.Plugin == GraphicsDependencyPlanner.Nexus.Id && row.Pending);
         var backup = NrReplacementBackup.Open(card.InstallPath!);
         if (link == null && backup == null) return;
