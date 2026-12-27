@@ -282,6 +282,14 @@ public static partial class ControlCommands
                                            || ControlTargets.Normalize(DetailPanelBuilder.NrMethodLabel(k)) == wanted);
     }
 
+    internal static bool NrInstallIsNoop(NrState before, string method, string addon, string nr, string converter, bool nexusComplete)
+    {
+        if (before.Installed != method || addon.Length != 0 || nr.Length != 0 || converter.Length != 0) return false;
+        if (method != DetailPanelBuilder.NrMethodNrNexus) return true;
+        return nexusComplete && (before.GraphicsDependency == null
+            || before.GraphicsDependency["verified"]?.GetValue<bool>() == true);
+    }
+
     public static JsonObject NrResult(NrState nr, bool? changed = null, string? removedMethod = null)
     {
         var result = new JsonObject { ["id"] = ControlTargets.NameOf(ControlTargets.NeuralRenderingId) };

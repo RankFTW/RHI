@@ -454,7 +454,21 @@ public sealed partial class MainWindow
 
         var addonVersion = Opt(options, "addon-version");
         var nrDllVersion = Opt(options, "nr-dll-version");
-        if (before.Installed == method && addonVersion.Length == 0 && nrDllVersion.Length == 0)
+        var converter = Opt(options, "graphics-route");
+        bool nexusComplete = method != DetailPanelBuilder.NrMethodNrNexus || await Task.Run(() =>
+        {
+            try
+            {
+                string folder = MainViewModel.NexusFolder(card);
+                if (NrNexusBridgeRecovery.HasPending(folder) || NrReplacementBackup.Open(card.InstallPath!) != null) return false;
+                if (NrNexusBridgeInstall.HasLayout(folder)) return NrNexusBridgeInstall.LaunchProfile(folder) != null;
+                return card.IsRsInstalled && NrNexusService.IsInstalledIn(card.InstallPath!)
+                    && File.Exists(NrNexusService.NrDllPath(card.InstallPath!));
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
+            { return false; }
+        });
+        if (ControlCommands.NrInstallIsNoop(before, method, addonVersion, nrDllVersion, converter, nexusComplete))
             return ControlReply.Success(ControlCommands.NrResult(before, changed: false));
 
         if (!force && NeedsVacConfirmation(card))
@@ -465,7 +479,6 @@ public sealed partial class MainWindow
                 "Pass force: true (or --force) only if you play offline or know it is safe.");
         }
 
-        var converter = Opt(options, "graphics-route");
         if (method == DetailPanelBuilder.NrMethodNrNexus)
         {
             try

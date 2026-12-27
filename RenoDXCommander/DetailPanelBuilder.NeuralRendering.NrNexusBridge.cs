@@ -82,6 +82,13 @@ public partial class DetailPanelBuilder
             {
                 _window.ViewModel.RequireNexusCard(card, selectedExe);
                 var bound = NrNexusBridgeInstall.InstalledTarget(folder);
+                if (converterChoice != null)
+                {
+                    var current = GraphicsDependencyLinks.Read(folder).FirstOrDefault(link => link.Plugin == GraphicsDependencyPlanner.Nexus.Id);
+                    string boundRoute = current?.Route ?? (bound.Converters.Count == 0 ? "native" : "");
+                    if (!string.Equals(converterChoice, boundRoute, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Remove the existing graphics wrapper before changing routes.");
+                }
                 return new NexusTarget(Path.Combine(folder, bound.Executable), bound.Original, bound.Bits == 32, dxvk, true);
             }
 

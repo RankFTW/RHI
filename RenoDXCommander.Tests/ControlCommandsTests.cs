@@ -269,6 +269,19 @@ public class ControlCommandsTests
         Assert.Equal("Needs a 64-bit game", (string?)sf["blocked"]);
     }
 
+    [Theory]
+    [InlineData(true, true, "", true)]
+    [InlineData(true, false, "", false)]
+    [InlineData(false, true, "", false)]
+    [InlineData(true, true, "dgvoodoo-dx11", false)]
+    public void NexusNoopRequiresCompleteVerifiedInstallationAndNoRouteRequest(bool complete, bool verified, string route, bool expected)
+    {
+        var state = new ControlCommands.NrState(DetailPanelBuilder.NrMethodNrNexus, "2.3.0", "310.9.16",
+            DetailPanelBuilder.NrMethodNrNexus, DetailPanelBuilder.NrMethodNrNexus, [],
+            GraphicsDependency: new System.Text.Json.Nodes.JsonObject { ["verified"] = verified });
+        Assert.Equal(expected, ControlCommands.NrInstallIsNoop(state, DetailPanelBuilder.NrMethodNrNexus, "", "", route, complete));
+    }
+
     [Fact]
     public void NrResult_NothingInstalled_HasNoMethod()
     {
