@@ -290,24 +290,13 @@ public sealed partial class MainWindow
         _countsRow.Padding = bottom ? new Thickness(0, 0, 24, 8) : new Thickness(0, 8, 24, 0);
     }
 
-    /// <summary>The games list's cog: where the list and the page sit, cover size, and no background (page colour).</summary>
+    /// <summary>The Spotlight layout cog: Edit layout, Cards, Saved layouts, and Spotlight settings.</summary>
     private void ShelfPositionBtn_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var menu = new MenuFlyout();
-            var plain = new ToggleMenuFlyoutItem { Text = L("No background"), IsChecked = ViewModel.Settings.SpotlightShelfPlain };
-            ToolTipService.SetToolTip(plain, L("The game list uses the page colour instead of its own panel colour"));
-            plain.Click += (s, a) =>
-            {
-                ViewModel.Settings.SpotlightShelfPlain = plain.IsChecked;
-                ViewModel.SaveSettingsPublic();
-                CrashReporter.Log($"[MainWindow.ShelfOptions] No background {(plain.IsChecked ? "on" : "off")}");
-                ApplySidebarColours();
-            };
             AddListPositionItems(menu.Items);
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(plain);
             menu.ShowAt(_shelfPositionBtn!, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Auto });
         }
         catch (Exception ex)

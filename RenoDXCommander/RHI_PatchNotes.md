@@ -5,10 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.4 Beta 4
-
-### Special Announcement: Starlit Observatory
-- **Starlit Observatory in the top bar.** Added [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) (by Kronir10 — monitors drive writes with Write Trails, per-app VRAM usage, SSD/drive health, and an optional Stargazer desktop widget) to the top bar beside ZeroHook and Ultra+ Mod Manager. RHI downloads, verifies, launches, and keeps it up to date automatically (reopening it cleanly if it's running in the tray), with management options under **Settings → Tools & Maintenance** and in `RHI.Cli` / MCP.
+## v2.9.7.4 Beta 6
 
 ### New
 - **Play older games with NR Nexus Bridge.** Choose a matching Bridge package for a 32-bit game or a DirectX 9, DirectX 10 or OpenGL renderer. RHI installs the right add-on for the game and keeps the 64-bit Carrier separate. In **Display → Fullscreen mode**, choose **Follow the game** or **Force borderless fullscreen**.
@@ -16,6 +13,16 @@
 - **NR Nexus Bridge follows the selected Source renderer.** Installs use the renderer module and executable selected for the game, keeping the matching local proxy and launch options even when they live in different game folders.
 - **Use an existing official ReShade with NR Nexus Bridge.** Compatible Bridge packages can reuse the matching 32-bit or 64-bit ReShade 6.9.1 full add-on DLL already in a game. RHI checks the exact file, keeps local add-on folders and leaves that DLL in place on removal. For fresh installs it checks the local official cache before using the package's copy. The game and the 64-bit Carrier show their ReShade sources separately. For Vulkan, launch the game EXE directly from RHI to load its local layers without changing other games.
 - **Reduce first-use stutter in DirectX 8 games.** For games using DXVK Stable 3.2.1, open DXVK's ⚙ and change **DirectX 8 pipelines** from **Follow DXVK** to **Reduce first-use stutter**. This can help on supported GPUs but may lower sustained frame rates. The setting applies to that game on its next launch and leaves custom `dxvk.conf` files alone. Also available through `RHI.Cli game graphics` and MCP `rhi_game_graphics`.
+
+### Changes
+- **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
+
+## v2.9.7.4 Beta 5
+
+### Special Announcement: Starlit Observatory
+- **Starlit Observatory in the top bar.** Added [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) (by Kronir10 — monitors drive writes with Write Trails, per-app VRAM usage, SSD/drive health, and an optional Stargazer desktop widget) to the top bar beside ZeroHook and Ultra+ Mod Manager. RHI downloads, verifies, launches, and keeps it up to date automatically (reopening it cleanly if it's running in the tray), with management options under **Settings → Tools & Maintenance** and in `RHI.Cli` / MCP.
+
+### New
 - **In-app Console drawer & Spotlight Console card.** Click **Console** in the bottom status bar (or press **`Ctrl + \``**) — or add **Console** as a card in Spotlight's layout editor — to watch RHI's live log with text and **Errors & warnings** filtering, build commands with clickable dropdowns, and run `RHI.Cli` commands (including bulk install/uninstall and `replace <from> <to>`) directly inside RHI with Up/Down history.
 - **NR Nexus: choose your DLSS Super Resolution DLL.** A new **SR DLL Version** picker under Neural Rendering uses Nexus's bundled DLL by default, or lets you choose **Latest** or pin a specific version per game without touching the game's own DLLs. Also available in RHI.Cli and MCP (thanks to williamstosh).
 
@@ -27,15 +34,14 @@
 - **NR Nexus guide link updated.** **NR Nexus guide →** now opens the dedicated NR Nexus player wiki with setup guides, GPU/game compatibility tables, and troubleshooting (thanks to williamstosh).
 
 #### Spotlight & Overlay
-- **Spotlight custom backgrounds, bleed, and fullscreen artwork.** In Spotlight's layout ⚙ → **Background**, choose **Background bleed** (softly extends the game's art behind the window), **Fullscreen background** (one continuous background image), or **Custom image** (pick any JPG, PNG, WebP, or BMP from your PC, with an option to hide the hero banner art), plus live **Artwork brightness** and **Card opacity** sliders and optional **Transparent top & bottom bars** and **Transparent side panels** (off by default, thanks to Ilithy).
-- **Option to hide scrollbars in the main view, cards, and side panels.** Turn on **Hide scrollbars** under **Settings → General → Appearance** or in Spotlight's layout ⚙ to hide visible scrollbar tracks while keeping mouse-wheel and touch scrolling active (Settings keeps its scrollbar visible, off by default, thanks to Ilithy).
+- **Spotlight custom backgrounds, bleed, and fullscreen artwork.** In Spotlight's layout ⚙ → **Spotlight settings**, choose **Background bleed** (softly extends the game's art behind the window), **Fullscreen background** (one continuous background image), or **Custom image** (pick any JPG, PNG, WebP, or BMP from your PC, with an option to hide the hero banner art), plus live **Artwork brightness** and **Card opacity** sliders and optional **Transparent top & bottom bars** and **Transparent side panels** (off by default, thanks to Ilithy).
+- **Option to hide scrollbars in the main view, cards, and side panels.** Turn on **Hide scrollbars** under **Settings → General → Appearance** or in Spotlight's layout ⚙ → **Spotlight settings** to hide visible scrollbar tracks while keeping mouse-wheel and touch scrolling active (Settings keeps its scrollbar visible, off by default, thanks to Ilithy).
 - **Controller battery indicator in the RHI Overlay.** The overlay top bar now shows your connected gamepad's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported wireless Xbox controllers), colour-coded when low.
 
 #### Interface, Performance & Translations
 - **Instant game switching, less startup work, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup makes fewer network requests, shader checks, and disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
 - **Manifest DLL overrides clearly labelled.** When RHI renames ReShade or Display Commander's DLL based on the community manifest, **(Manifest)** now appears beside the DLL name on the component card and in its ⚙ dropdown so you can tell it apart from manual overrides.
 - **Improved legacy graphics API detection.** Recognises DirectDraw, Glide, DirectX 10 (without DXGI overriding it to DX12), and the configured Unreal Engine 1/2 renderer instead of guessing from optional installed drivers (thanks to williamstosh).
-- **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 - **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
 ### Bug Fixes

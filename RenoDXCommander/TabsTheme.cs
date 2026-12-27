@@ -195,6 +195,16 @@ internal static class TabsTheme
     /// <summary>Alpha applied to wrapped tile backgrounds when Spotlight window background is active (1.0 = opaque).</summary>
     internal static double TileBackdropAlpha { get; set; } = 1.0;
 
+    /// <summary>Returns a card background brush tinted with <see cref="TileBackdropAlpha"/> when Spotlight backdrop is active.</summary>
+    internal static SolidColorBrush BackdropCardBrush(string hex = Card)
+    {
+        var baseBrush = B(hex);
+        double alpha = TileBackdropAlpha;
+        if (alpha >= 0.999) return baseBrush;
+        var c = baseBrush.Color;
+        return new SolidColorBrush(Windows.UI.Color.FromArgb((byte)Math.Clamp(Math.Round(alpha * 255.0), 0, 255), c.R, c.G, c.B));
+    }
+
     internal static Button WrapTile(Border card, Action onClick)
     {
         card.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -237,6 +247,7 @@ internal static class TabsTheme
         button.GotFocus += (s, e) => { focused = button.FocusState == FocusState.Keyboard; Paint(); };
         button.LostFocus += (s, e) => { focused = false; Paint(); };
         button.Click += (s, e) => onClick();
+        Paint();
         return button;
     }
 

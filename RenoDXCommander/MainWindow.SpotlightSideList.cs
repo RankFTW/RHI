@@ -262,51 +262,21 @@ public sealed partial class MainWindow
 
     private void AddListPositionItems(IList<MenuFlyoutItemBase> items)
     {
-        MenuFlyoutSubItem Choice<T>(string text, (string Label, T Value)[] options, Func<T, bool> isOn, Action<T> pick)
-        {
-            var sub = new MenuFlyoutSubItem { Text = text };
-            foreach (var (label, value) in options)
-            {
-                var item = new RadioMenuFlyoutItem { Text = label, GroupName = text, IsChecked = isOn(value) };
-                item.Click += (s, e) => pick(value);
-                sub.Items.Add(item);
-            }
-            items.Add(sub);
-            return sub;
-        }
         var settings = ViewModel.Settings;
-        Choice(L("Games list"), new[]
+
+        if (ViewModel.SelectedGame != null)
         {
-            (L("Above the game page"), SpotlightListPosition.Top),
-            (L("Below the game page"), SpotlightListPosition.Bottom),
-            (L("Left of the game page"), SpotlightListPosition.Left),
-            (L("Right of the game page"), SpotlightListPosition.Right),
-            (L("On the page (movable)"), SpotlightListPosition.Page),
-        }, v => v == settings.SpotlightListPosition, SetListPosition);
-        if (SideList)
-            Choice(L("Game page"), new[]
+            var edit = new MenuFlyoutItem { Text = L("Edit layout") };
+            ToolTipService.SetToolTip(edit, L("Move the sections of the game page, change their size, or hide them"));
+            edit.Click += (s, e) =>
             {
-                (L("Centred"), SpotlightPageAlign.Center),
-                (L("On the left"), SpotlightPageAlign.Left),
-                (L("On the right"), SpotlightPageAlign.Right),
-            }, v => v == settings.SpotlightPageAlign, SetPageAlign);
-        Choice(L("Cover size"), new[]
-        {
-            (L("Small"), CoverScaleSmall),
-            (L("Medium (default)"), 1.0),
-            (L("Large"), CoverScaleLarge),
-        }, v => Math.Abs(v - CoverScale) < 0.005, SetCoverScale);
-        Choice(L("Slide-out panel"), new[]
-        {
-            (L("From the left"), true),
-            (L("From the right"), false),
-        }, v => v == settings.SpotlightPanelLeft, left =>
-        {
-            settings.SpotlightPanelLeft = left;
-            ViewModel.SaveSettingsPublic();
-            CrashReporter.Log($"[MainWindow.PanelSide] Slide-out panel: {(left ? "left" : "right")}");
-            _detailPanelBuilder.Layout.ApplyPanelSide();
-        });
+                bool pad = _padHints?.Visibility == Visibility.Visible;
+                _detailPanelBuilder.Layout.SetEditing(true);
+                if (pad) AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.FocusCover(null)));
+            };
+            items.Add(edit);
+        }
+
         // Cards that stay beside the game page
         var cards = new MenuFlyoutSubItem { Text = L("Cards") };
         foreach (var key in DetailLayoutHost.CardKeys)
@@ -322,120 +292,6 @@ public sealed partial class MainWindow
             cards.Items.Add(item);
         }
         items.Add(cards);
-        // Spotlight window background (Off / Background bleed / Fullscreen background)
-        var bgMenu = new MenuFlyoutSubItem { Text = L("Background") };
-        void AddBgOption(string label, string modeValue)
-        {
-            var opt = new ToggleMenuFlyoutItem
-            {
-                Text = label,
-                IsChecked = string.Equals(settings.SpotlightBackdropMode, modeValue, StringComparison.OrdinalIgnoreCase),
-            };
-            opt.Click += (s, e) =>
-            {
-                ViewModel.Settings.SpotlightBackdropMode = modeValue;
-                ViewModel.SaveSettingsPublic();
-                ApplySpotlightBackdrop();
-            };
-            bgMenu.Items.Add(opt);
-        }
-        AddBgOption(L("Off"), "Off");
-        AddBgOption(L("Background bleed"), "Bleed");
-        AddBgOption(L("Fullscreen background"), "Fullscreen");
-        var bgCustomMode = new ToggleMenuFlyoutItem
-        {
-            Text = L("Custom image"),
-            IsChecked = string.Equals(settings.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase),
-        };
-        bgCustomMode.Click += (s, e) =>
-        {
-            if (string.IsNullOrWhiteSpace(ViewModel.Settings.SpotlightBackdropCustomPath)
-                || !File.Exists(ViewModel.Settings.SpotlightBackdropCustomPath))
-            {
-                _ = PickSpotlightCustomBackgroundAsync();
-                return;
-            }
-            ViewModel.Settings.SpotlightBackdropMode = "Custom";
-            ViewModel.SaveSettingsPublic();
-            ApplySpotlightBackdrop();
-        };
-        bgMenu.Items.Add(bgCustomMode);
-        bgMenu.Items.Add(new MenuFlyoutSeparator());
-        var bgPickFile = new MenuFlyoutItem { Text = L("Choose custom image...") };
-        bgPickFile.Click += (s, e) => _ = PickSpotlightCustomBackgroundAsync();
-        bgMenu.Items.Add(bgPickFile);
-        if (string.Equals(settings.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase))
-        {
-            var bgHideHero = new ToggleMenuFlyoutItem
-            {
-                Text = L("Hide hero banner art"),
-                IsChecked = settings.SpotlightBackdropCustomHideHero,
-            };
-            bgHideHero.Click += (s, e) =>
-            {
-                ViewModel.Settings.SpotlightBackdropCustomHideHero = bgHideHero.IsChecked;
-                ViewModel.SaveSettingsPublic();
-                ApplySpotlightBackdrop();
-            };
-            bgMenu.Items.Add(bgHideHero);
-        }
-        var bgTransparentBars = new ToggleMenuFlyoutItem
-        {
-            Text = L("Transparent top & bottom bars"),
-            IsChecked = settings.SpotlightTransparentBars,
-        };
-        bgTransparentBars.Click += (s, e) =>
-        {
-            ViewModel.Settings.SpotlightTransparentBars = bgTransparentBars.IsChecked;
-            ViewModel.SaveSettingsPublic();
-            ApplySpotlightBackdrop();
-        };
-        bgMenu.Items.Add(bgTransparentBars);
-
-        var bgTransparentPanels = new ToggleMenuFlyoutItem
-        {
-            Text = L("Transparent side panels"),
-            IsChecked = settings.SpotlightTransparentSidePanels,
-        };
-        bgTransparentPanels.Click += (s, e) =>
-        {
-            ViewModel.Settings.SpotlightTransparentSidePanels = bgTransparentPanels.IsChecked;
-            ViewModel.SaveSettingsPublic();
-            ApplySpotlightBackdrop();
-        };
-        bgMenu.Items.Add(bgTransparentPanels);
-
-        var bgCustom = new MenuFlyoutItem { Text = L("Brightness & card opacity...") };
-        bgCustom.Click += (s, e) => _ = ShowSpotlightBackdropDialogAsync();
-        bgMenu.Items.Add(bgCustom);
-        items.Add(bgMenu);
-
-        var hideScrollItem = new ToggleMenuFlyoutItem
-        {
-            Text = L("Hide scrollbars"),
-            IsChecked = settings.HideMainScrollbars,
-        };
-        ToolTipService.SetToolTip(hideScrollItem, L("Hides visible scrollbars in the main view, cards and side panels while keeping mouse-wheel and touch scrolling active."));
-        hideScrollItem.Click += (s, e) =>
-        {
-            ViewModel.Settings.HideMainScrollbars = hideScrollItem.IsChecked;
-            ViewModel.SaveSettingsPublic();
-            ApplyHideScrollbars();
-        };
-        items.Add(hideScrollItem);
-
-        if (ViewModel.SelectedGame != null)
-        {
-            var edit = new MenuFlyoutItem { Text = L("Edit layout") };
-            ToolTipService.SetToolTip(edit, L("Move the sections of the game page, change their size, or hide them"));
-            edit.Click += (s, e) =>
-            {
-                bool pad = _padHints?.Visibility == Visibility.Visible;
-                _detailPanelBuilder.Layout.SetEditing(true);
-                if (pad) AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.FocusCover(null)));
-            };
-            items.Add(edit);
-        }
 
         // Saved Spotlight layouts: save current, load any saved layout, or delete one
         var savedMenu = new MenuFlyoutSubItem { Text = L("Saved layouts") };
@@ -474,6 +330,11 @@ public sealed partial class MainWindow
             savedMenu.Items.Add(deleteMenu);
         }
         items.Add(savedMenu);
+
+        items.Add(new MenuFlyoutSeparator());
+        var settingsItem = new MenuFlyoutItem { Text = L("Spotlight settings...") };
+        settingsItem.Click += (s, e) => _ = ShowSpotlightBackdropDialogAsync();
+        items.Add(settingsItem);
     }
 
     private async Task SaveCurrentSpotlightLayoutAsync()
