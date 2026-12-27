@@ -50,11 +50,12 @@ public sealed partial class MainWindow
                 modeId = def.Id;
             }
             var runningNames = ViewModel.AllCards.Where(c => c.IsRunning && !c.IsHidden).Select(c => c.GameName).Distinct().ToList();
-            var (switched, running) = await ViewModel.SwitchAllDisplayModesAsync(modeId, null, LifetimeToken);
+            var (switched, running, failed) = await ViewModel.SwitchAllDisplayModesAsync(modeId, null, LifetimeToken);
             if (selected != null && !selected.IsRunning) RefreshAfterDisplayModeCommand(selected);
             var msg = off
                 ? $"Turned display modes off in {switched} game{(switched == 1 ? "" : "s")}."
                 : $"Switched {switched} game{(switched == 1 ? "" : "s")} to {store.NameOf(modeId) ?? mode}.";
+            if (failed > 0) return Reply(DisplayModeCommand.Failed, $"{msg} Failed in {failed} game(s). Skipped {running} running game(s).");
             return running > 0
                 ? Reply(DisplayModeCommand.SomeRunning, $"{msg} Skipped because they're running: {string.Join(", ", runningNames)}.")
                 : Reply(DisplayModeCommand.Ok, msg);
@@ -65,7 +66,7 @@ public sealed partial class MainWindow
         if (cards.Count == 0)
             return Reply(DisplayModeCommand.NoSuchGame, $"There's no game called \"{game}\" in RHI (use the name shown in RHI's game list).");
 
-        var done = new List<string>();
+        bool failedSwitch = false;
         var refused = new List<string>();
         foreach (var card in cards)
         {
@@ -83,20 +84,25 @@ public sealed partial class MainWindow
             {
                 var result = await ViewModel.SwitchDisplayModeAsync(card, modeId, r => refusal = r);
                 if (result == null) { refused.Add(refusal ?? $"{card.GameName} couldn't be switched."); continue; }
-                done.Add(card.GameName);
+                if (!result.Completed)
+                {
+                    failedSwitch = true;
+                    refused.Add(result.Summary);
+                }
                 if (ReferenceEquals(card, selected)) RefreshAfterDisplayModeCommand(card);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 CrashReporter.Log($"[MainWindow.RunDisplayModeCommand] '{card.GameName}' — {ex.Message}");
+                failedSwitch = true;
                 refused.Add($"{card.GameName}: {ex.Message}");
             }
         }
 
         if (refused.Count == 0)
             return Reply(DisplayModeCommand.Ok, off ? $"Turned the display mode off in {game}." : $"Switched {game} to {store.NameOf(StoreModeId(cards[0], mode)) ?? mode}.");
-        bool allRunning = cards.All(c => c.IsRunning);
-        return Reply(allRunning || done.Count > 0 ? DisplayModeCommand.SomeRunning : DisplayModeCommand.Failed, string.Join(" ", refused));
+        bool onlyRunning = !failedSwitch && cards.Count(c => c.IsRunning) == refused.Count;
+        return Reply(onlyRunning ? DisplayModeCommand.SomeRunning : DisplayModeCommand.Failed, string.Join(" ", refused));
     }
 
     private string? StoreModeId(GameCardViewModel card, string modeName)

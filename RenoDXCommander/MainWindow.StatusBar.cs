@@ -1,5 +1,5 @@
 // MainWindow.StatusBar.cs — bottom-left status bar text.
-// Priority: short-lived message > loading/refresh progress > running background activity
+// Priority: short-lived message > loading/refresh progress > unsaved settings > running background activity
 // > offline/error notice > idle "Last checked … · next check in …".
 
 using Microsoft.UI.Dispatching;
@@ -72,17 +72,23 @@ public sealed partial class MainWindow
         if (vm.IsLoading)
             return vm.StatusText + (string.IsNullOrEmpty(vm.SubStatusText) ? "" : $"  —  {vm.SubStatusText}");
 
-        var activity = vm.CurrentActivityText;
+        return StatusBarNotice(vm.HasSettingsSaveError, vm.CurrentActivityText, vm.IsOfflineStatus,
+            vm.StatusText, vm.SubStatusText)
+            ?? FormatIdleStatus(vm.Settings.BackgroundUpdateChecks, vm.Settings.LastUpdateCheckUtc,
+                vm.NextUpdateCheckUtc, nowUtc);
+    }
+
+    // Null lets the idle countdown through. A scan cannot clear an outstanding save error.
+    internal static string? StatusBarNotice(bool saveError, string? activity, bool offline,
+        string status, string? subStatus)
+    {
+        if (saveError)
+            return L("Couldn't save settings. Check that settings.json is readable and writable.");
         if (!string.IsNullOrEmpty(activity)) return activity;
-
-        // Problems stay visible until the next successful scan
-        if (vm.IsOfflineStatus
-            || vm.StatusText.StartsWith("Error", StringComparison.OrdinalIgnoreCase)
-            || vm.StatusText.StartsWith(L("Error loading"), StringComparison.OrdinalIgnoreCase))
-            return vm.StatusText + (string.IsNullOrEmpty(vm.SubStatusText) ? "" : $"  —  {vm.SubStatusText}");
-
-        return FormatIdleStatus(vm.Settings.BackgroundUpdateChecks, vm.Settings.LastUpdateCheckUtc,
-            vm.NextUpdateCheckUtc, nowUtc);
+        if (offline || status.StartsWith("Error", StringComparison.OrdinalIgnoreCase)
+            || status.StartsWith(L("Error loading"), StringComparison.OrdinalIgnoreCase))
+            return status + (string.IsNullOrEmpty(subStatus) ? "" : $"  —  {subStatus}");
+        return null;
     }
 
     /// <summary>"Last checked 18m ago · next check in 3h 41m" (Minimal mode: "Last full check … · next data refresh in …").</summary>

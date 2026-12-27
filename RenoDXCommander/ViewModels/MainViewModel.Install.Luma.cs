@@ -278,9 +278,9 @@ public partial class MainViewModel
                     AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
                 VulkanFootprintService.Create(card.InstallPath);
                 var selVk1 = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-                var exclVk1 = selVk1 == null ? null : await Task.Run(() =>
-                    selVk1.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase));
-                _shaderPackService.SyncGameFolder(card.InstallPath, selVk1, exclVk1);
+                var syncVk1 = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selVk1);
+                if (!syncVk1.Completed)
+                    throw new IOException(syncVk1.FormatIncompleteReason());
 
                 var vulkanVersion = AuxInstallService.ReadInstalledVersion(
                     VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
@@ -360,9 +360,9 @@ public partial class MainViewModel
 
             // 5c. Deploy shaders locally to the game folder
             var selVk2 = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-            var exclVk2 = selVk2 == null ? null : await Task.Run(() =>
-                selVk2.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase));
-            _shaderPackService.SyncGameFolder(card.InstallPath, selVk2, exclVk2);
+            var syncVk2 = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selVk2);
+            if (!syncVk2.Completed)
+                throw new IOException(syncVk2.FormatIncompleteReason());
 
             // 6. Mark warning as shown for this session
             _vulkanLayerWarningShownThisSession = true;
@@ -449,9 +449,9 @@ public partial class MainViewModel
 
             // Deploy shaders to the game folder
             var selGac = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-            var exclGac = selGac == null ? null : await Task.Run(() =>
-                selGac.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase));
-            _shaderPackService.SyncGameFolder(card.InstallPath, selGac, exclGac);
+            var syncGac = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selGac);
+            if (!syncGac.Completed)
+                throw new IOException(syncGac.FormatIncompleteReason());
 
             // Read version from the staged DLL in the game folder
             var version = AuxInstallService.ReadInstalledVersion(card.InstallPath, dllFileName);
@@ -1651,14 +1651,14 @@ public partial class MainViewModel
                     try
                     {
                         var sel = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-                        if (sel != null)
-                            await _shaderPackService.EnsurePacksAsync(sel);
-                        var excl = sel == null ? null : await Task.Run(() =>
-                            sel.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
-                                StringComparer.OrdinalIgnoreCase));
                         if (!string.IsNullOrEmpty(card.InstallPath))
-                            _shaderPackService.SyncGameFolder(card.InstallPath, sel, excl);
-                        _crashReporter.Log($"[UninstallLuma] Redeployed shaders for '{card.GameName}'");
+                        {
+                            var syncRes = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, sel);
+                            if (!syncRes.Completed)
+                                _crashReporter.Log($"[UninstallLuma] Shader redeploy incomplete for '{card.GameName}' — {syncRes.FormatIncompleteReason()}");
+                            else
+                                _crashReporter.Log($"[UninstallLuma] Redeployed shaders for '{card.GameName}'");
+                        }
                     }
                     catch (Exception ex)
                     {

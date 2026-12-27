@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56400,
-  "generated": "2026-12-27T00:44:24Z",
+  "generated": "2026-12-27T12:32:29Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -12198,11 +12198,11 @@
     },
     "Assassin 2015": {},
     "Assassin's Creed": {
-      "steam_appid": 15100,
       "dx9": true,
       "dx10": true,
-      "config_path": "%APPDATA%\\Ubisoft\\Assassin's Creed\\",
-      "engine": "Scimitar"
+      "steam_appid": 15100,
+      "engine": "Scimitar",
+      "config_path": "%APPDATA%\\Ubisoft\\Assassin's Creed\\"
     },
     "Assassin's Creed Chronicles: China": {
       "steam_appid": 354380,
@@ -16368,8 +16368,8 @@
     },
     "Baseball Stars Professional": {},
     "Basement": {
-      "steam_appid": 340150,
       "dx11": true,
+      "steam_appid": 340150,
       "engine": "Unity"
     },
     "Bashed.OS": {
@@ -59693,10 +59693,10 @@
       "engine": "Dunia 2"
     },
     "Far Cry Primal": {
-      "steam_appid": 371660,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry Primal\\*.xml",
-      "engine": "Dunia 2"
+      "steam_appid": 371660,
+      "engine": "Dunia 2",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry Primal\\*.xml"
     },
     "Far Far West": {
       "steam_appid": 3124540,
@@ -65763,10 +65763,10 @@
       "steam_appid": 356100
     },
     "Fuel": {
-      "steam_appid": 12800,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\FUEL\\",
-      "engine": "Zouna"
+      "steam_appid": 12800,
+      "engine": "Zouna",
+      "config_path": "HKEY_CURRENT_USER\\Software\\FUEL\\"
     },
     "Fuel Renegades": {
       "steam_appid": 878110
@@ -70197,6 +70197,7 @@
       "steam_appid": 738470
     },
     "God of War": {
+      "dx11": true,
       "steam_appid": 1593500,
       "config_path": "<path-to-game>\\settings.ini"
     },
@@ -73254,8 +73255,8 @@
     },
     "Gunman Chronicles": {
       "opengl": true,
-      "config_path": "<path-to-game>\\Half-Life\\rewolf",
-      "engine": "GoldSrc"
+      "engine": "GoldSrc",
+      "config_path": "<path-to-game>\\Half-Life\\rewolf"
     },
     "Gunman Clive": {
       "steam_appid": 262550,
@@ -95487,11 +95488,11 @@
       "engine": "Unity"
     },
     "Like a Dragon Gaiden: The Man Who Erased His Name": {
-      "steam_appid": 2375550,
       "dx12": true,
-      "config_path": "%APPDATA%\\Sega\\LikeADragonGaiden\\Steam\\",
+      "steam_appid": 2375550,
+      "engine": "Dragon Engine",
       "config_path_xbox": "%APPDATA%\\Sega\\LikeADragonGaiden\\WindowsStore",
-      "engine": "Dragon Engine"
+      "config_path": "%APPDATA%\\Sega\\LikeADragonGaiden\\Steam\\"
     },
     "Like a Dragon: Infinite Wealth": {
       "dx12": true,
@@ -110228,7 +110229,8 @@
       "config_path": "%USERPROFILE%\\Documents\\Electronic Arts\\MySims\\"
     },
     "MySims Kingdom": {
-      "steam_appid": 3328910
+      "steam_appid": 3328910,
+      "config_path": "%LOCALAPPDATA%\\Electronic Arts\\MySimsKingdom\\Steam\\<user-id>\\GameConfig.ini"
     },
     "MyStar": {
       "steam_appid": 1175690
@@ -110907,7 +110909,8 @@
       "steam_appid": 65950
     },
     "NBA 2K12": {
-      "steam_appid": 201020
+      "steam_appid": 201020,
+      "config_path": "%APPDATA%\\2K Sports\\NBA 2K12\\Saves"
     },
     "NBA 2K13": {
       "steam_appid": 219600
@@ -120818,12 +120821,12 @@
       "config_path": "%LOCALAPPDATA%\\PalmyraOrphanage\\Saved"
     },
     "Palworld": {
-      "steam_appid": 1623730,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Pal\\Saved\\Config\\Windows\\",
+      "steam_appid": 1623730,
+      "engine": "Unreal Engine 5",
       "config_path_xbox": "%LOCALAPPDATA%\\Pal\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 5"
+      "config_path": "%LOCALAPPDATA%\\Pal\\Saved\\Config\\Windows\\"
     },
     "Palworld: Palfarm": {
       "steam_appid": 4031890
@@ -140271,7 +140274,9 @@
       "config_path": "%USERPROFILE%\\Saved Games\\STALKER Shadow of Chornobyl - EE\\gog\\user.ltx",
       "engine": "X-Ray Engine"
     },
-    "S.T.O.R.M.": {},
+    "S.T.O.R.M.": {
+      "steam_appid": 3254260
+    },
     "S.T.R.E.T.C.H.": {
       "steam_appid": 859610
     },
@@ -190424,8 +190429,8 @@
       "config_path": "<path-to-game>\\Settings.txt"
     },
     "War and Peace: 1796-1815": {
-      "config_path": "<path-to-game>\\Player\\Config.ini, <path-to-game>\\Player\\Profiles.ini",
-      "engine": "Gamebryo"
+      "engine": "Gamebryo",
+      "config_path": "<path-to-game>\\Player\\Config.ini, <path-to-game>\\Player\\Profiles.ini"
     },
     "War for the Overworld": {
       "steam_appid": 230190,
@@ -196652,8 +196657,8 @@
       "config_path": "%APPDATA%\\Sega\\Yakuza0_DirectorsCut\\Steam\\*.ini"
     },
     "Yakuza 3 Remastered": {
-      "steam_appid": 1088710,
       "dx11": true,
+      "steam_appid": 1088710,
       "config_path": "%APPDATA%\\Sega\\Yakuza3\\"
     },
     "Yakuza 4 Remastered": {

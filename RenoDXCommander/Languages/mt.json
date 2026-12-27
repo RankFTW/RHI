@@ -6271,5 +6271,8 @@
   "Transparent games list": "Lista tal-logħob trasparenti",
   "Where the games cover strip sits relative to the game page.": "Fejn tinsab l-istrixxa tal-qoxriet tal-logħob relattivament għall-paġna tal-logħba.",
   "Which side of the window Spotlight's slide-over panels open from.": "Minn liema naħa tat-tieqa jinfetħu l-pannelli laterali ta' Spotlight.",
-  "Show buttons": "Uri l-buttuni"
+  "Show buttons": "Uri l-buttuni",
+  "Couldn't delete the mode. Close any running games and retry after restoring their settings.": "RHI ma setax iħassar il-mode. Agħlaq il-logħob li qed jaħdem u erġa’ pprova wara li tirrestawra s-settings tiegħu.",
+  "Couldn't save settings. Check that settings.json is readable and writable.": "RHI ma setax isalva s-settings. Iċċekkja li tista’ taqra u tikteb f’settings.json.",
+  "{0}: couldn't restore {1}. Try turning the mode off again.": "{0}: RHI ma setax jirrestawra {1}. Erġa’ pprova itfi l-mode."
 }

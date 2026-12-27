@@ -19,6 +19,7 @@ public sealed partial class MainWindow
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
         if (clear || request.Value != null)
         {
+            _overlayWindow?.SaveNotes();
             _detailPanelBuilder.Layout.SaveNotesCard(); // so what's being typed isn't saved over this a moment later
             var text = clear ? "" : request.Value!;
             await Task.Run(() => GameJournalStore.SetNotes(key, text));

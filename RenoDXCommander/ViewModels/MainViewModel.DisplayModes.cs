@@ -103,7 +103,13 @@ public partial class MainViewModel
         }
         var ctx = BuildDisplayModeContext(card);
         var svc = DisplayModeService;
-        var result = await Task.Run(() => modeId == null ? svc.TurnOff(ctx) : svc.Switch(ctx, modeId));
+        var result = await Task.Run(() => !Directory.Exists(ctx.InstallPath) ? null
+            : modeId == null ? svc.TurnOff(ctx) : svc.Switch(ctx, modeId));
+        if (result == null)
+        {
+            refused?.Invoke(L("This game has no install folder."));
+            return null;
+        }
         SaveNameMappings();
         NotifyDisplayModesChanged();
         return result;
@@ -111,45 +117,22 @@ public partial class MainViewModel
 
     /// <summary>
     /// Switches every game that isn't hidden or running and has a folder (Settings › Display modes › Switch all games).
-    /// A null <paramref name="modeId"/> turns off every game that's in a mode. Returns (switched, skipped because running).
+    /// A null <paramref name="modeId"/> turns off every game that's in a mode. Returns (switched, skipped because running, failed).
     /// </summary>
-    public async Task<(int Switched, int Running)> SwitchAllDisplayModesAsync(string? modeId, IProgress<(string msg, double pct)>? progress, CancellationToken ct)
+    public async Task<(int Switched, int Running, int Failed)> SwitchAllDisplayModesAsync(string? modeId, IProgress<(string msg, double pct)>? progress, CancellationToken ct)
     {
-        if (!DisplayModesOn) return (0, 0);
+        if (!DisplayModesOn) return (0, 0, 0);
         var svc = DisplayModeService;
         var store = DisplayModeStore;
         var cards = _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
                                           && (modeId != null || store.IsManaged(DisplayModeKey(c)))).ToList();
         int running = cards.Count(c => c.IsRunning);
-        var targets = cards.Where(c => !c.IsRunning)
-            .Select(c => (Card: c, Ctx: BuildDisplayModeContext(c))).ToList();
-        string modeName = modeId == null ? "Off" : store.NameOf(modeId) ?? modeId;
-        int done = 0;
-        await Task.Run(() =>
-        {
-            for (int i = 0; i < targets.Count; i++)
-            {
-                if (ct.IsCancellationRequested) break;
-                var (card, ctx) = targets[i];
-                if (store.ItemsFor(ctx.Key).Count == 0) continue;
-                progress?.Report((modeId == null ? L("Turning off: {0}", ctx.GameName) : L("{0} mode: {1}", modeName, ctx.GameName),
-                    (double)i / Math.Max(1, targets.Count) * 100));
-                try
-                {
-                    if (!Directory.Exists(ctx.InstallPath)) continue;
-                    if (modeId == null) svc.TurnOff(ctx); else svc.Switch(ctx, modeId);
-                    done++;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-                {
-                    CrashReporter.Log($"[MainViewModel.SwitchAllDisplayModesAsync] '{ctx.GameName}' — {ex.Message}");
-                }
-            }
-        }, ct);
-        CrashReporter.Log($"[MainViewModel.SwitchAllDisplayModesAsync] {modeName}: {done} game(s) switched, {running} running (skipped)");
+        var targets = cards.Where(c => !c.IsRunning).Select(BuildDisplayModeContext).ToList();
+        var (done, failed) = await Task.Run(() => svc.SwitchMany(targets, modeId, progress, ct), ct);
+        CrashReporter.Log($"[MainViewModel.SwitchAllDisplayModesAsync] {modeId ?? "Off"}: {done} game(s) switched, {running} running (skipped), {failed} failed");
         SaveNameMappings();
         NotifyDisplayModesChanged();
-        return (done, running);
+        return (done, running, failed);
     }
 
     // ── A game's Custom mode (made in its ⚙, shown only for that game) ────────
@@ -163,20 +146,23 @@ public partial class MainViewModel
     }
 
     /// <summary>Deletes the game's Custom mode. If the game is in it, its mode is turned off first (normal values written).</summary>
-    public async Task DeleteCustomDisplayModeAsync(GameCardViewModel card)
+    public async Task<bool> DeleteCustomDisplayModeAsync(GameCardViewModel card)
     {
         var key = DisplayModeKey(card);
         var store = DisplayModeStore;
-        if (DisplayModeStore.IsCustom(store.ActiveModeId(key)) && !card.IsRunning && !string.IsNullOrEmpty(card.InstallPath))
+        bool restored = true;
+        if (DisplayModeStore.IsCustom(store.ActiveModeId(key)))
         {
+            if (card.IsRunning || string.IsNullOrEmpty(card.InstallPath)) return false;
             var ctx = BuildDisplayModeContext(card);
             var svc = DisplayModeService;
-            await Task.Run(() => svc.TurnOff(ctx));
+            restored = await Task.Run(() => Directory.Exists(ctx.InstallPath) && svc.TurnOff(ctx).TurnedOff);
         }
-        store.DeleteCustom(key);
+        bool deleted = restored && store.DeleteCustom(key);
         SaveNameMappings();
-        CrashReporter.Log($"[MainViewModel.DeleteCustomDisplayModeAsync] '{key}'");
+        CrashReporter.Log($"[MainViewModel.DeleteCustomDisplayModeAsync] '{key}' deleted={deleted}");
         NotifyDisplayModesChanged();
+        return deleted;
     }
 
     /// <summary>
@@ -191,7 +177,7 @@ public partial class MainViewModel
         store.SetCustomValue(key, item.Key, value);
         SaveNameMappings();
         NotifyDisplayModesChanged();
-        if (item.AtLaunch || !DisplayModeStore.IsCustom(store.ActiveModeId(key))) return null;
+        if (item.AtLaunch || !DisplayModeStore.IsCustom(store.ActiveModeId(key)) || store.PendingRestore(key) != null) return null;
         if (card.IsRunning) return L("Saved. The game is running, so it's written the next time you switch modes.");
         var ctx = BuildDisplayModeContext(card);
         var svc = DisplayModeService;
@@ -225,7 +211,7 @@ public partial class MainViewModel
         if (!DisplayModesOn) return false;
         var key = DisplayModeKey(card);
         var store = DisplayModeStore;
-        return store.ActiveModeId(key) is { } mode
+        return store.ActiveModeId(key) is { } mode && store.Swaps(key, itemKey)
             && (DisplayModeStore.IsCustom(mode) ? store.InCustom(key, itemKey) : store.ModeDefault(mode, itemKey) != null);
     }
 
@@ -293,25 +279,8 @@ public partial class MainViewModel
         var targets = _allCards.Where(c => !c.IsRunning && !string.IsNullOrEmpty(c.InstallPath) && inMode.Contains(DisplayModeKey(c)))
             .Select(BuildDisplayModeContext).ToList();
         var svc = DisplayModeService;
-        int done = 0;
-        if (targets.Count > 0)
-            await Task.Run(() =>
-            {
-                foreach (var ctx in targets)
-                {
-                    try
-                    {
-                        if (!Directory.Exists(ctx.InstallPath)) continue;
-                        svc.TurnOff(ctx);
-                        done++;
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-                    {
-                        CrashReporter.Log($"[MainViewModel.DeleteDisplayModeAsync] '{ctx.GameName}' — {ex.Message}");
-                    }
-                }
-            });
-        bool ok = store.DeleteMode(id); // anything left in it is set to Off
+        var (done, failed) = await Task.Run(() => svc.SwitchMany(targets, null));
+        bool ok = failed == 0 && store.DeleteMode(id); // never discard an outstanding restore
         CrashReporter.Log($"[MainViewModel.DeleteDisplayModeAsync] '{id}' deleted={ok}, {done} game(s) turned off");
         SaveNameMappings();
         NotifyDisplayModesChanged();

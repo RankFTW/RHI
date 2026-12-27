@@ -577,6 +577,125 @@ public class DisplayModeTests : IDisposable
         Assert.Equal("1000", store.OriginalValue(Key, DisplayModeItemKeys.RdxPeakNits));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TurnOff_RetriesOnlyFailedItemsAfterRestart_AndBlocksDeletion(bool custom)
+    {
+        WriteFiles(peak: 1000, fps: 141);
+        var store = new DisplayModeStore();
+        var mode = custom ? DisplayModeStore.CustomId : "tv";
+        if (custom) store.CreateCustom(Key);
+        void Set(string key, string value)
+        {
+            if (!custom) { store.SetModeDefault(mode, key, value); return; }
+            store.SetInCustom(Key, key, true);
+            store.SetCustomValue(Key, key, value);
+        }
+        Set(DisplayModeItemKeys.RdxPeakNits, "700");
+        Set(DisplayModeItemKeys.UlTargetFps, "117");
+        Set(DisplayModeItemKeys.Hdr, "On");
+        var svc = new DisplayModeService(store);
+        Assert.True(svc.Switch(Ctx(), mode).Completed);
+        Assert.Equal("700", Peak());
+        Assert.Equal("117", Fps());
+        var attrs = File.GetAttributes(ReShadeIni);
+        File.SetAttributes(ReShadeIni, attrs | FileAttributes.ReadOnly);
+        try
+        {
+            var result = svc.TurnOff(Ctx());
+            Assert.False(result.Completed);
+            Assert.False(result.TurnedOff);
+            Assert.Equal(DisplayModeItemKeys.RdxPeakNits, Assert.Single(result.Failures).Item.Key);
+            Assert.Equal("700", Peak());
+            Assert.Equal("141", Fps());
+            Assert.Equal(mode, store.ActiveModeId(Key));
+            Assert.Equal("1000", store.OriginalValue(Key, DisplayModeItemKeys.RdxPeakNits));
+            Assert.Null(store.OriginalValue(Key, DisplayModeItemKeys.UlTargetFps));
+            Assert.False(store.Swaps(Key, DisplayModeItemKeys.UlTargetFps));
+            Assert.Null(store.Effective(Key, mode, DisplayModeItemKeys.UlTargetFps));
+            Assert.Null(store.ActiveValue(Key, DisplayModeItemKeys.Hdr));
+            Assert.Null(svc.Keep(_dir, DisplayModeItemKeys.ReLimiterItems));
+            var saved = JsonSerializer.Serialize(store.Snapshot());
+            store = new DisplayModeStore();
+            store.Load(JsonSerializer.Deserialize<DisplayModeData>(saved));
+            svc = new DisplayModeService(store);
+            Assert.False(custom ? store.DeleteCustom(Key) : store.DeleteMode(mode));
+            Assert.Equal(mode, store.ActiveModeId(Key));
+            AuxInstallService.ApplyUlTargetFps(ReLimiterIni, 85); // user changed an already restored setting
+            Assert.False(svc.Switch(Ctx(), mode).Completed);
+            Assert.Equal("1000", store.OriginalValue(Key, DisplayModeItemKeys.RdxPeakNits));
+        }
+        finally { File.SetAttributes(ReShadeIni, attrs); }
+
+        svc.GlobalValue = (_, item) => item == DisplayModeItemKeys.UlTargetFps ? "60" : null;
+        var retry = svc.TurnOff(Ctx());
+        Assert.True(retry.TurnedOff);
+        Assert.Single(retry.Items);
+        Assert.Equal("1000", Peak());
+        Assert.Equal("85", Fps());
+        Assert.True(custom ? store.DeleteCustom(Key) : store.DeleteMode(mode));
+        Assert.Null(store.ActiveModeId(Key));
+    }
+
+    [Fact]
+    public void SwitchMany_ReportsPartialCompletion_AndSharedDeleteWaitsForRetry()
+    {
+        WriteFiles(peak: 1000, fps: 141);
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "second")).FullName;
+        var second = new DisplayModeContext { GameName = "Second", InstallPath = folder, HasRenoDx = true };
+        var ini = Path.Combine(folder, "reshade.ini");
+        File.Copy(ReShadeIni, ini);
+        var store = new DisplayModeStore();
+        store.SetModeDefault("tv", DisplayModeItemKeys.RdxPeakNits, "700");
+        var svc = new DisplayModeService(store);
+        var games = new[] { Ctx(), second };
+        Assert.Equal((2, 0), svc.SwitchMany(games, "tv"));
+        using (File.Open(ReShadeIni, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Equal((1, 1), svc.SwitchMany(games, null));
+            Assert.False(store.DeleteMode("tv"));
+            Assert.Equal(Key, Assert.Single(store.GamesIn("tv")));
+            Assert.Equal("1000", DisplayModeItems.ReadRdx(ini, "toneMapPeakNits"));
+        }
+        Assert.Equal((1, 0), svc.SwitchMany(new[] { Ctx() }, null));
+        Assert.True(store.DeleteMode("tv"));
+        Assert.Equal("1000", Peak());
+    }
+
+    [Fact]
+    public void TurnOff_RemovedComponentDoesNotPreventCompletion()
+    {
+        WriteFiles(peak: 1000, fps: 141);
+        var store = new DisplayModeStore();
+        store.SetModeDefault("tv", DisplayModeItemKeys.UlTargetFps, "117");
+        var svc = new DisplayModeService(store);
+        svc.Switch(Ctx(), "tv");
+        File.Delete(ReLimiterIni);
+        var result = svc.TurnOff(Ctx());
+        Assert.True(result.TurnedOff);
+        Assert.True(result.Completed);
+        Assert.Single(result.Problems);
+        Assert.False(File.Exists(ReLimiterIni));
+        Assert.Null(store.ActiveModeId(Key));
+    }
+
+    [Fact]
+    public void TurnOff_DriverNotReady_PreservesOriginalUnlessGpuRemoved()
+    {
+        var store = new DisplayModeStore();
+        store.SetModeDefault("tv", DisplayModeItemKeys.DlssSrPreset, "5");
+        store.SetActive(Key, "tv", null);
+        store.SetOriginal(Key, DisplayModeItemKeys.DlssSrPreset, "3");
+        var svc = new DisplayModeService(store);
+        DisplayModeContext Context(bool absent) => new()
+            { GameName = Game, Store = "Steam", InstallPath = _dir, NvidiaAbsent = absent };
+        Assert.False(svc.TurnOff(Context(false)).Completed);
+        Assert.Equal("3", store.OriginalValue(Key, DisplayModeItemKeys.DlssSrPreset));
+        Assert.True(svc.TurnOff(Context(true)).TurnedOff);
+        Assert.Null(store.ActiveModeId(Key));
+    }
+
     [Fact]
     public void TurnOff_WhenAlreadyOff_DoesNothing()
     {

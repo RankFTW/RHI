@@ -458,11 +458,12 @@ public sealed partial class MainWindow
         try
         {
             var sel = ViewModel.ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-            if (sel != null)
-                await _shaderPackService.EnsurePacksAsync(sel);
-            var excl = sel == null ? null : await Task.Run(() =>
-                sel.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase));
-            await Task.Run(() => _shaderPackService.SyncGameFolder(card.InstallPath!, sel, excl));
+            var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath!, sel);
+            if (!syncResult.Completed)
+            {
+                var errorCode = syncResult.HasCopyFailures ? ControlErrorCodes.Failed : ControlErrorCodes.Busy;
+                return ControlReply.Fail(errorCode, syncResult.FormatIncompleteReason());
+            }
             return ControlReply.Success(new JsonObject
             {
                 ["game"] = card.GameName,

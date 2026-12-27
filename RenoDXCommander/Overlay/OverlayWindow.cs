@@ -313,7 +313,7 @@ internal sealed partial class OverlayWindow : Window
     internal void Close(bool returnToGame)
     {
         if (!IsOpen) return;
-        SaveNotes();
+        CloseNotes();
         CancelShotThumbLoads();
         StopShotWatcher();
         _upReopenFor = _upMode ? _game?.Card?.GameName : null;
@@ -341,7 +341,7 @@ internal sealed partial class OverlayWindow : Window
         _openCount++;
         _allowDestroy = true;
         GamePauser.Resume();
-        SaveNotes(); // notes typed just before RHI exits (the caller saves the journal after this)
+        CloseNotes(); // notes typed just before RHI exits (the caller saves the journal after this)
         try { base.Close(); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {

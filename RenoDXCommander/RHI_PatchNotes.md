@@ -45,6 +45,7 @@
 - **Safer "Remove NVIDIA App override limits".** Unrecognized NVIDIA App databases are no longer locked read-only or misreported as already patched, writes are safer, your original backup is kept permanently, and stopped NVIDIA services are no longer started by mistake (thanks to GS).
 
 #### Mods, Files & Overrides
+- **Incomplete or busy shader staging could remove working shaders.** If a shader pack's staged files or metadata were missing, incomplete, or mid-download during a sync, RHI now validates and repairs from the cached archive when complete and preserves each game's already-deployed shaders, textures, and framework headers instead of overwriting or pruning them. Fixed the shader picker's cache check to verify all extracted files against the staging root so it matches `RHI.Cli`.
 - **Manifest ReShade DLL overrides ignored after a background refresh.** After a background manifest refresh, games with a manifest-required DLL name (such as `dinput8.dll` in 007 First Light) could fall back to `dxgi.dll` on install or update. They now keep the manifest's DLL name.
 - **Luma and custom DLL ownership checks.** RHI now checks actual file contents before deciding it owns a DLL, so files replaced by a game update or another mod (even with the same size and timestamp) aren't overwritten or removed by mistake (thanks to williamstosh).
 - **Existing legacy graphics converters preserved during ReShade changes.** ReShade install, update, rename, and stale-record cleanup now preserve manually installed dgVoodoo2, DXVK, and d3d8to9 proxies and their `.original` backups (thanks to williamstosh).
@@ -52,6 +53,9 @@
 - **NR Nexus download and update progress.** Installs, version switches, and automatic updates now report clear download and install progress instead of looking stuck on large packages (thanks to williamstosh).
 
 #### Stability, Spotlight & Quick Switch
+- **Game notes could revert when reopening the overlay or closing RHI.** The overlay and Spotlight now save only edits you made there. Closing the overlay immediately after typing also keeps your last edit.
+- **Settings changes could be lost when another program locked the settings file.** RHI retries the latest changes and makes a final attempt when closing. If retries fail, the status bar warns you until the next successful save.
+- **Display modes could forget the original settings after a failed restore.** RHI now keeps failed changes for another attempt, including after a restart. Turn the mode off again to retry just those settings. Switching all games reports failures separately, and a failed restore keeps the mode available for recovery.
 - **RHI could hang while closing.** Rewrote library save queueing so the last save is never lost and RHI exits cleanly.
 - **Short freeze on Refresh.** Refreshing while RHI was reading an NVIDIA profile no longer stalls the UI or keeps outdated profile matches.
 - **System tray, taskbar jump list, and freeze-logger crashes.** Fixed crashes when exiting RHI from the system tray icon, made taskbar Recent games jump list updates safer, and fixed crashes inside the diagnostic freeze logger (thanks to GS).
@@ -65,6 +69,9 @@
 #### RHI.Cli & MCP
 - **`game suspend` and `game resume` now work.** RHI previously returned "Unknown command" to both.
 - **DLSS Quick Apply follows the button's rules.** Leaves DLSS 1.x alone, applies Custom DLLs, Streamline, Neural Rendering, and NVIDIA Override defaults, reports what failed, and asks for `--force` in games with VAC. `dlss batch-deploy` also leaves 1.x Ray Reconstruction and Streamline alone.
+
+### Manifest Updates
+- **DOOM Eternal** now launches through Steam by default on Steam installations. The Sandbox launch option is unchanged.
 
 ## v2.9.7.3
 
