@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.4 Beta 8
+## Unreleased
 
 ### New
 - **Play older games with NR Nexus Bridge.** Install NR Nexus from Neural Rendering as usual. RHI picks the matching Bridge for 32-bit games and older renderers, and offers to install the required graphics converter for DirectDraw, early Direct3D, DirectX 8 or Glide games in the same operation. It reuses compatible existing converters and keeps the 64-bit Carrier separate. In **Display → Fullscreen mode**, choose **Follow the game** or **Force borderless fullscreen**.
@@ -18,7 +18,7 @@
 - **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip and setup description now explain the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation and Reflex), 32/64-bit game support, and the first full download versus incremental updates.
 - **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 
-## v2.9.7.4 Beta 7
+## v2.9.7.4
 
 ### Special Announcement — Starlit Observatory
 
