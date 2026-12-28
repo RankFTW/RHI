@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56401,
-  "generated": "2026-12-28T12:33:30Z",
+  "game_count": 56402,
+  "generated": "2026-12-28T18:30:19Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -5775,8 +5775,8 @@
     },
     "Age of Pirates 2: City of Abandoned Ships": {
       "steam_appid": 937940,
-      "config_path": "<path-to-game>\\engine.ini",
-      "engine": "Storm"
+      "engine": "Storm",
+      "config_path": "<path-to-game>\\engine.ini"
     },
     "Age of Pirates: Caribbean Tales": {
       "steam_appid": 817460,
@@ -6610,8 +6610,8 @@
     },
     "Aladdin Pinball": {},
     "Aladdin in Nasira's Revenge": {
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Disney Interactive\\Aladdin\\1.0\\",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Disney Interactive\\Aladdin\\1.0\\"
     },
     "Aladdin’s Magic Carpet Racing": {},
     "Aladin & the Enchanted Lamp": {
@@ -20028,8 +20028,8 @@
     },
     "Black Geyser: Couriers of Darkness": {
       "steam_appid": 1374930,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GrapeOcean\\BlackGeyser\\data\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GrapeOcean\\BlackGeyser\\data\\"
     },
     "Black Hangman": {
       "steam_appid": 951810
@@ -25326,10 +25326,10 @@
       "engine": "Unity"
     },
     "Bully: Scholarship Edition": {
-      "steam_appid": 12200,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Rockstar Games\\Bully Scholarship Edition\\A0\\",
-      "engine": "Gamebryo"
+      "steam_appid": 12200,
+      "engine": "Gamebryo",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Rockstar Games\\Bully Scholarship Edition\\A0\\"
     },
     "Bullynoid": {
       "steam_appid": 993650
@@ -27943,8 +27943,8 @@
     },
     "Carnal Instinct": {
       "steam_appid": 1495320,
-      "config_path": "%LOCALAPPDATA%\\Carnal_Instinct_UE5\\Saved\\Config",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Carnal_Instinct_UE5\\Saved\\Config"
     },
     "CarneyVale: Showtime": {
       "config_path": "%APPDATA%\\Gambit\\CarneyVale Showtime\\prefsdb.dat",
@@ -36656,11 +36656,11 @@
       "engine": "Unity"
     },
     "Creepy Tale": {
-      "steam_appid": 1224020,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\DeqafStudio\\CreepyTale",
-      "engine": "Unity"
+      "steam_appid": 1224020,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\DeqafStudio\\CreepyTale"
     },
     "Creepy Tale 2": {
       "dx11": true,
@@ -37076,8 +37076,8 @@
     },
     "Croc 2": {
       "steam_appid": 5349950,
-      "config_path": "<path-to-game>, HKEY_LOCAL_MACHINE\\SOFTWARE\\Argonaut Software\\Croc2\\1.00",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "<path-to-game>, HKEY_LOCAL_MACHINE\\SOFTWARE\\Argonaut Software\\Croc2\\1.00"
     },
     "Croc 2: Kingdom of the Gobbos": {
       "steam_appid": 4198360,
@@ -47883,8 +47883,8 @@
       "engine": "AGI"
     },
     "Donald Duck: Goin' Quackers": {
-      "config_path": "<path-to-game>\\Data\\Options\\current.cfg, %APPDATA%\\Disney\\DonaldDuck\\Data\\Options\\current.cfg, %WINDIR%\\UbiSoft\\Ubi.ini",
-      "engine": "OpenSpace"
+      "engine": "OpenSpace",
+      "config_path": "<path-to-game>\\Data\\Options\\current.cfg, %APPDATA%\\Disney\\DonaldDuck\\Data\\Options\\current.cfg, %WINDIR%\\UbiSoft\\Ubi.ini"
     },
     "Donald Trump's Real Estate Tycoon": {},
     "Donald VS Martians": {
@@ -58533,8 +58533,8 @@
       "engine": "Blazing Renderer"
     },
     "FX Fighter Turbo": {
-      "config_path": "<path-to-game>\\Fight\\",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "<path-to-game>\\Fight\\"
     },
     "FX Football - The Manager for Every Football Fan": {
       "steam_appid": 265400
@@ -76345,8 +76345,8 @@
       "steam_appid": 679030
     },
     "Heli Heroes": {
-      "steam_appid": 259320,
       "opengl": true,
+      "steam_appid": 259320,
       "config_path": "HKEY_CURRENT_USER\\Software\\Reality Pump\\Heli-Heroes\\BaseGame"
     },
     "Heliborne": {
@@ -103560,10 +103560,10 @@
       "config_path": "<path-to-game>"
     },
     "Men of Valor": {
-      "steam_appid": 411330,
       "dx9": true,
-      "config_path": "<path-to-game>\\System\\",
-      "engine": "Unreal Engine 2"
+      "steam_appid": 411330,
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\System\\"
     },
     "Men of War": {
       "steam_appid": 7830,
@@ -108729,8 +108729,8 @@
       "steam_appid": 1148110
     },
     "Mozart Requiem": {
-      "steam_appid": 2116930,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 2116930
     },
     "Mozart: The Conspirators of Prague": {
       "dx9": true,
@@ -116117,10 +116117,10 @@
       "engine": "Unity"
     },
     "OTXO": {
-      "steam_appid": 1608640,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\OTXO_Release\\Settings.ini",
-      "engine": "GameMaker"
+      "steam_appid": 1608640,
+      "engine": "GameMaker",
+      "config_path": "%LOCALAPPDATA%\\OTXO_Release\\Settings.ini"
     },
     "OUTBRK": {
       "steam_appid": 1107320,
@@ -124197,8 +124197,8 @@
       "steam_appid": 1016980
     },
     "Pirates of the Caribbean": {
-      "config_path": "<path-to-game>\\engine.ini, <path-to-game>\\options",
-      "engine": "Storm"
+      "engine": "Storm",
+      "config_path": "<path-to-game>\\engine.ini, <path-to-game>\\options"
     },
     "Pirates of the Caribbean Online": {
       "dx9": true,
@@ -133830,7 +133830,7 @@
     },
     "Red Bow: Strange Dream": {
       "steam_appid": 3856060,
-      "engine": "RPG Maker"
+      "engine": "RPG Maker MZ"
     },
     "Red Bull Doodle Art - Global VR Gallery": {
       "steam_appid": 642840
@@ -134027,8 +134027,8 @@
     },
     "Red Ocean": {
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Red Ocean\\",
-      "engine": "Gamebryo"
+      "engine": "Gamebryo",
+      "config_path": "%USERPROFILE%\\Documents\\Red Ocean\\"
     },
     "Red Orchestra 2: Heroes of Stalingrad": {
       "steam_appid": 35450,
@@ -136106,10 +136106,10 @@
       "steam_appid": 844490
     },
     "Rhome": {
-      "steam_appid": 1062060,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Rhome\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1062060,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Rhome\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini"
     },
     "Rhya's Crusade: The Aradia's Reavers": {
       "steam_appid": 2313570,
@@ -168621,8 +168621,8 @@
       "steam_appid": 2776900
     },
     "The Emperor's New Groove": {
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Disney Interactive\\Emperor's New Groove\\1.0\\",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Disney Interactive\\Emperor's New Groove\\1.0\\"
     },
     "The Emperor's New Groove: Groove Center": {},
     "The Emperor's Own": {
@@ -174733,10 +174733,10 @@
       "engine": "Unreal Engine 4"
     },
     "The Sinking City 2": {
-      "steam_appid": 2825860,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TSC2\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2825860,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\TSC2\\Saved\\Config\\Windows\\"
     },
     "The Sinking City Remastered": {
       "steam_appid": 750130,
@@ -181088,11 +181088,11 @@
       "engine": "Unreal Engine 4"
     },
     "Trail Out": {
-      "steam_appid": 1664220,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TrailOut\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1664220,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\TrailOut\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Trail of Destruction": {
       "steam_appid": 633430
@@ -184696,10 +184696,10 @@
       "steam_appid": 693300
     },
     "Unbeatable": {
-      "steam_appid": 2240620,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\D-CELL GAMES\\UNBEATABLE\\SYSTEM\\",
-      "engine": "Unity"
+      "steam_appid": 2240620,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\D-CELL GAMES\\UNBEATABLE\\SYSTEM\\"
     },
     "Unbeatable (white label)": {
       "steam_appid": 1290490,
@@ -185672,10 +185672,10 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\Acceleroto\\Unpossible"
     },
     "Unrailed!": {
-      "steam_appid": 1016920,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Daedalic Entertainment GmbH\\Unrailed\\GameState\\AllPlayers\\settings.txt, %LOCALAPPDATA%\\Daedalic Entertainment GmbH\\Unrailed\\GameState\\AllPlayers\\language.txt",
-      "engine": "FNA"
+      "steam_appid": 1016920,
+      "engine": "FNA",
+      "config_path": "%LOCALAPPDATA%\\Daedalic Entertainment GmbH\\Unrailed\\GameState\\AllPlayers\\settings.txt, %LOCALAPPDATA%\\Daedalic Entertainment GmbH\\Unrailed\\GameState\\AllPlayers\\language.txt"
     },
     "Unrailed! 2: Back on Track": {
       "steam_appid": 2211170,
@@ -187206,7 +187206,8 @@
       "steam_appid": 1060360
     },
     "Vampire Party": {
-      "steam_appid": 5711280
+      "steam_appid": 5711280,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\poncle\\Vampire Party"
     },
     "Vampire Slave 1: A Yaoi Visual Novel": {
       "steam_appid": 1658830,
@@ -187983,6 +187984,7 @@
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Kinelco & Lone Elk\\Vertiginous Golf",
       "engine": "Unity"
     },
+    "Vertigo (2009)": {},
     "Vertigo (2016)": {
       "steam_appid": 465430
     },
