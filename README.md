@@ -51,7 +51,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **Multi Frame Generation** (2x to 6x, fixed or dynamic) on RTX 50.
 - **HSF** and **RTX Encore**: frame generation on RTX cards in games that don't have it.
-- **Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards.
+- **Universal MFG Unlocker, MFG Unlock, DLSSG for SM86 and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards.
 - **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin.
 
 ### NVIDIA driver settings, without the NVIDIA App
@@ -188,7 +188,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [RTX Encore](https://github.com/SilyNoMeta/rtx-encore) | SilyNoMeta |
 | [Universal MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) | dashdogy |
 | [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) | mavismmg |
-| [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 |
+| [DLSSG for SM86](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox |
 | [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan |
 | [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) | cdozdil |

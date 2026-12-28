@@ -4,10 +4,33 @@ using Xunit;
 namespace RenoDXCommander.Tests;
 
 /// <summary>
-/// 20/30 FG Unlock: ini keys kept across mod updates and the HSF conflict pair.
+/// DLSSG for SM86: ini keys kept across mod updates and the HSF conflict pair.
 /// </summary>
 public class Dlssg2030Tests : IDisposable
 {
+    [Theory]
+    [InlineData(GpuFamily.Rtx20)]
+    [InlineData(GpuFamily.Rtx30)]
+    [InlineData(GpuFamily.Rtx40)]
+    [InlineData(GpuFamily.Rtx50)]
+    public void Requirements_AcceptSupportedGpuAlongsideOlderCard(GpuFamily family)
+        => Assert.Null(DetailPanelBuilder.Sm86Warning([new("GTX", GpuFamily.NotRtx), new("RTX", family)], "580.00", true));
+
+    [Fact]
+    public void Requirements_ReportMissingOldAndUnknownSeparately()
+    {
+        NvidiaGpu[] cards = [new("RTX", GpuFamily.Rtx50)];
+        Assert.NotNull(DetailPanelBuilder.Sm86Warning([], "621.47", true));
+        Assert.NotNull(DetailPanelBuilder.Sm86Warning([new("GTX", GpuFamily.NotRtx)], "621.47", true));
+        Assert.Contains("579.99", DetailPanelBuilder.Sm86Warning(cards, "579.99", true));
+        Assert.NotNull(DetailPanelBuilder.Sm86Warning(cards, "", true));
+        var disabled = DetailPanelBuilder.Sm86Warning(cards, "621.47", false);
+        var unknown = DetailPanelBuilder.Sm86Warning(cards, "621.47", null);
+        Assert.NotNull(disabled);
+        Assert.NotNull(unknown);
+        Assert.NotEqual(disabled, unknown);
+    }
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "rhi-dlssg2030-" + Guid.NewGuid().ToString("N"));
 
     public Dlssg2030Tests() => Directory.CreateDirectory(_root);

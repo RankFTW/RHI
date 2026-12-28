@@ -1,4 +1,4 @@
-// DetailPanelBuilder.Extras.FrameGen.cs — Extras section: DLSSG 20/30 and Universal MFG Unlocker rows with their DLL pickers.
+// DetailPanelBuilder.Extras.FrameGen.cs — Extras section: DLSSG for SM86 and Universal MFG Unlocker rows with their DLL pickers.
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
@@ -105,12 +105,12 @@ public partial class DetailPanelBuilder
         // Col 0 — label
         var label = new TextBlock
         {
-            Text = "20/30 FG Unlock",
+            Text = "DLSSG for SM86",
             FontSize = 12,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, L("20/30 FG Unlock — turns on a game's greyed-out DLSS Frame Generation on RTX 20 and 30 (up to 6x where the game allows it), with NVIDIA's or Intel's XeSS frame generation model.") + "\n"
+        ToolTipService.SetToolTip(label, L("Choose DLSS up to 6X or XeSS on CUDA up to 4X on RTX 20, 30, 40 and 50 cards. The game may limit the multiplier.") + "\n"
             + L("GPU") + ": " + L("RTX 30 and RTX 20 (RTX 20 is less tested). RTX 40 and 50 work too: frame generation then runs the mod's own kernels instead of NVIDIA's. Needs NVIDIA driver R580 or newer and Hardware-accelerated GPU scheduling turned on in Windows.") + "\n"
             + L("Game") + ": " + L("must already have DLSS Frame Generation. Games with an old DLSS Frame Generation (3.8 or older, for example The Witcher 3 next-gen) don't get frame generation; games whose own frame generation stops at 4x stay at 4x.") + "\n"
             + L("API") + ": " + L("DirectX 12 only. No ASI Loader or ReShade needed. Not for online games with anti-cheat. Use one frame generation mod per game (not with OptiScaler's frame generation, DLSS Enabler or HSF)."));
@@ -151,7 +151,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, L("Open 20/30 FG Unlock GitHub page"));
+        ToolTipService.SetToolTip(infoBtn, L("Open DLSSG for SM86 GitHub page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/sdli1995/dlssg_for_sm86"));
         Grid.SetColumn(infoBtn, 2);
@@ -160,7 +160,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         var installBtn = new Button
         {
-            Content = isInstalled ? "↺  " + L("Reinstall") + " 20/30 FG" : "⬇  " + L("Install") + " 20/30 FG",
+            Content = isInstalled ? "↺  " + L("Reinstall") + " DLSSG for SM86" : "⬇  " + L("Install") + " DLSSG for SM86",
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -178,8 +178,8 @@ public partial class DetailPanelBuilder
         else
         {
             ToolTipService.SetToolTip(installBtn, isInstalled
-                ? L("Reinstall 20/30 FG Unlock (currently deployed as {0})", currentDllName)
-                : L("Install 20/30 FG Unlock — deploys the proxy DLL you choose, dlssg_sm86.ini and the dlssg_sm86 folder"));
+                ? L("Reinstall DLSSG for SM86 (currently deployed as {0})", currentDllName)
+                : L("Install DLSSG for SM86 — deploys the proxy DLL you choose, dlssg_sm86.ini and the dlssg_sm86 folder"));
         }
 
         installBtn.Click += (s, e) => UIFactory.Safe(async () => {
@@ -192,7 +192,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog button
-        var cogBtn = CogDialog.MakeCogButton(L("20/30 FG Unlock settings"));
+        var cogBtn = CogDialog.MakeCogButton(L("DLSSG for SM86 settings"));
         cogBtn.Click += async (s, e) =>
         {
             try { await ShowDlssg2030SettingsAsync(installPath, isInstalled); }
@@ -214,7 +214,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, L("Remove 20/30 FG Unlock from this game"));
+        ToolTipService.SetToolTip(removeBtn, L("Remove DLSSG for SM86 from this game"));
         removeBtn.Click += (s, e) => UIFactory.Safe(async () =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -228,7 +228,7 @@ public partial class DetailPanelBuilder
     }
 
     /// <summary>
-    /// The 20/30 FG Unlock install button's work (shared with Tune presets): fresh installs get the anti-cheat,
+    /// The DLSSG for SM86 install button's work (shared with Tune presets): fresh installs get the anti-cheat,
     /// closed-source and OptiScaler prompts, then the name picker unless <paramref name="fixedName"/> is given.
     /// <paramref name="installBtn"/> is the row's button (null from Tune). Returns null on success, "Cancelled", or an error.
     /// </summary>
@@ -245,12 +245,16 @@ public partial class DetailPanelBuilder
             var st = _window.ViewModel.Settings;
             if (!isInstalled)
             {
-                if (!await ConfirmAntiCheatAsync(card, "20/30 FG Unlock", AntiCheatNoticeKey.Dlssg2030, xamlRoot)) return TuneCancelled;
-                if (!await ShowClosedSourceNoticeAsync("20/30 FG Unlock", "sdli1995",
+                if (!await ConfirmAntiCheatAsync(card, "DLSSG for SM86", AntiCheatNoticeKey.Dlssg2030, xamlRoot)) return TuneCancelled;
+                if (!await ShowClosedSourceNoticeAsync("DLSSG for SM86", "sdli1995",
                         () => st.Dlssg2030ClosedSourceDismissed, () => st.Dlssg2030ClosedSourceDismissed = true, xamlRoot))
                     return TuneCancelled;
                 if (card.IsOsInstalled && !await ConfirmDlssg2030WithOptiScalerAsync(xamlRoot)) return TuneCancelled;
             }
+
+            if (await Sm86WarningAsync() is { } warning
+                && !await ConfirmSm86Async(xamlRoot, "DLSSG for SM86", warning))
+                return TuneCancelled;
 
             var chosen = fixedName ?? await ShowDlssg2030DllPickerAsync(card, currentDllName);
             if (chosen == null) return TuneCancelled;
@@ -277,8 +281,8 @@ public partial class DetailPanelBuilder
                 installBtn.IsEnabled = true;
             }
             if (ProxyChangeError(result) is { } error) return error;
-            return staged ? L("20/30 FG Unlock couldn't be installed. See the log for details.")
-                          : L("20/30 FG Unlock couldn't be downloaded. Try again.");
+            return staged ? L("DLSSG for SM86 couldn't be installed. See the log for details.")
+                          : L("DLSSG for SM86 couldn't be downloaded. Try again.");
         }
         catch (Exception ex)
         {
@@ -288,18 +292,18 @@ public partial class DetailPanelBuilder
                 installBtn.Content   = L("Install failed — see the log");
                 installBtn.IsEnabled = true;
             }
-            return L("20/30 FG Unlock couldn't be installed: {0}", ex.Message);
+            return L("DLSSG for SM86 couldn't be installed: {0}", ex.Message);
         }
     }
 
-    /// <summary>The 20/30 FG Unlock remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
+    /// <summary>The DLSSG for SM86 remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
     private async Task<string?> UninstallDlssg2030CoreAsync(GameCardViewModel card, string? currentDllName)
     {
         var svc = App.Services.GetRequiredService<Dlssg20_30Service>();
         var folder = card.InstallPath ?? "";
         var result = await Task.Run(() => svc.Remove(folder, currentDllName));
         if (result != Dlssg20_30Service.ChangeResult.Done)
-            return ProxyChangeError(result) ?? L("Couldn't remove 20/30 FG Unlock. Check the log and try again.");
+            return ProxyChangeError(result) ?? L("Couldn't remove DLSSG for SM86. Check the log and try again.");
         _window.ViewModel.SetDlssg2030InstalledAs(card.GameName, null, card.Source ?? "");
         RequestExtrasRebuild(card);
         return null;
@@ -307,9 +311,9 @@ public partial class DetailPanelBuilder
 
     private string? ProxyChangeError(Dlssg20_30Service.ChangeResult result) => result switch
     {
-        Dlssg20_30Service.ChangeResult.Busy => L("A 20/30 FG Unlock file is in use. Close the game and try again."),
-        Dlssg20_30Service.ChangeResult.Replaced => L("The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup untouched."),
-        Dlssg20_30Service.ChangeResult.Unverified => L("RHI couldn't verify the 20/30 FG Unlock DLL or its backup. Check for a replacement DLL."),
+        Dlssg20_30Service.ChangeResult.Busy => L("A DLSSG for SM86 file is in use. Close the game and try again."),
+        Dlssg20_30Service.ChangeResult.Replaced => L("The DLSSG for SM86 DLL has been replaced. RHI left the replacement and backup untouched."),
+        Dlssg20_30Service.ChangeResult.Unverified => L("RHI couldn't verify the DLSSG for SM86 DLL or its backup. Check for a replacement DLL."),
         Dlssg20_30Service.ChangeResult.Occupied => L("A file or backup is already using this DLL name. Choose another name."),
         _ => null,
     };
@@ -360,7 +364,7 @@ public partial class DetailPanelBuilder
             });
             if (isRecommended)
                 contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
-            AddExtraDllBadges(contentRow, btn, option, "20/30 FG Unlock");
+            AddExtraDllBadges(contentRow, btn, option, "DLSSG for SM86");
             if (isCurrent)
                 contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
 
@@ -381,7 +385,7 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = L("Choose 20/30 FG Unlock DLL name"),
+            Title = L("Choose DLSSG for SM86 DLL name"),
             Content = new StackPanel
             {
                 Spacing = 8,

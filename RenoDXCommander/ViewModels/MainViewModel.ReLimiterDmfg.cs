@@ -37,7 +37,7 @@ public partial class MainViewModel
 
     /// <summary>
     /// The Extras frame generation mods installed in this game that ReLimiter v4 doesn't work as intended with
-    /// (Universal MFG Unlocker, MFG Ada Unlock, 20/30 FG Unlock, DLSS Enabler), by display name. Checks files: call off the UI thread.
+    /// (Universal MFG Unlocker, MFG Ada Unlock, DLSSG for SM86, DLSS Enabler), by display name. Checks files: call off the UI thread.
     /// </summary>
     internal List<string> InstalledMfgModsForUl(GameCardViewModel card)
     {
@@ -49,7 +49,7 @@ public partial class MainViewModel
         {
             if (card.Rtx40MfgInstalled) names.Add("Universal MFG Unlocker");
             if (card.MfgAdaInstalled) names.Add("MFG Ada Unlock");
-            if (_dlssg2030Service.IsInstalledIn(installPath, GetDlssg2030InstalledAs(card.GameName, store))) names.Add("20/30 FG Unlock");
+            if (_dlssg2030Service.IsInstalledIn(installPath, GetDlssg2030InstalledAs(card.GameName, store))) names.Add("DLSSG for SM86");
             var de = App.Services.GetRequiredService<DlssEnablerService>();
             if (de.IsStandaloneInstalledIn(installPath, GetDeInstalledAs(card.GameName, store))) names.Add("DLSS Enabler");
         }
@@ -66,7 +66,7 @@ public partial class MainViewModel
     /// </summary>
     internal static string UlMfgModsNotice => L(
         "There's no guarantee ReLimiter v4 will work with the frame generation mods in Extras (Universal MFG Unlocker, "
-        + "MFG Ada Unlock, 20/30 FG Unlock, DLSS Enabler). Work has gone into making them compatible, and it's ongoing.");
+        + "MFG Ada Unlock, DLSSG for SM86, DLSS Enabler). Work has gone into making them compatible, and it's ongoing.");
 
     /// <summary>
     /// True when installing ReLimiter in this game now would put v4 there: the pinned release, else Automatic / the

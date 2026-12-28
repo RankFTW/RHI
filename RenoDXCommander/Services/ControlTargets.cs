@@ -26,7 +26,9 @@ public static class ControlTargets
         public string Name => Kebab(Label);
 
         /// <summary>Spellings that match, after <see cref="Normalize"/>: the label and RHI's id.</summary>
-        public IReadOnlyList<string> Aliases => new[] { Normalize(Label), Normalize(AppId) }.Distinct().ToArray();
+        public IReadOnlyList<string> Aliases => AppId == TuneExtraIds.Dlssg2030
+            ? [Normalize(Label), Normalize(AppId), Normalize("20/30 FG Unlock")]
+            : new[] { Normalize(Label), Normalize(AppId) }.Distinct().ToArray();
     }
 
     // The components UninstallForTune (MainWindow.Tune.cs) can remove; InstallForTuneAsync installs all of them.

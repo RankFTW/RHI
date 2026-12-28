@@ -235,10 +235,10 @@ public partial class InstallFolderMigrationService
         if (!string.IsNullOrEmpty(req.Rtx40MfgInstalledAs))
             b.Dir(b.Group("Universal MFG Unlocker settings"), Rtx40MfgService.SettingsFolderName);
 
-        // ── 20/30 FG Unlock ──────────────────────────────────────────────────
+        // ── DLSSG for SM86 ──────────────────────────────────────────────────
         if (!string.IsNullOrEmpty(req.Dlssg2030InstalledAs) && req.Dlssg2030InstalledAs.IndexOfAny(new[] { '\\', '/' }) < 0)
         {
-            var g = b.Group("20/30 FG Unlock", HasSentinelCopy(newDir, req.Dlssg2030InstalledAs));
+            var g = b.Group("DLSSG for SM86", HasSentinelCopy(newDir, req.Dlssg2030InstalledAs));
             b.File(g, req.Dlssg2030InstalledAs, requireBackup: false);
             b.File(g, Dlssg20_30Service.IniFileName);
             b.Dir(g, Dlssg20_30Service.ModFolderName);

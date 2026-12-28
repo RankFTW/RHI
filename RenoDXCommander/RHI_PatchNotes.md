@@ -5,6 +5,16 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.5 Beta
+
+### Changes
+
+- **20/30 FG Unlock is now DLSSG for SM86.** Find it in Extras → Games With DLSS Frame Gen on RTX 20, 30, 40 and 50 cards. Choose DLSS up to 6X or XeSS on CUDA up to 4X where the game supports it. RHI checks the GPU, NVIDIA driver and Windows GPU scheduling before installation. Reinstalling in the same game folder restores your supported settings. RHI.Cli and MCP accept both `dlssg-for-sm86` and the old name.
+
+### Bug Fixes
+
+- **Experimental buttons update immediately after installing ReShade.** URTI, CRCGI, FrameWarp and Reflex2Warp no longer show “Install ReShade first” until you refresh.
+
 ## v2.9.7.4
 
 ### Special Announcement — Starlit Observatory

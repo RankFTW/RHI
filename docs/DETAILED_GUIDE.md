@@ -1121,7 +1121,7 @@ For RTX 20, 30 and 40 Series cards, see the [frame generation tools](#frame-gene
 |---|---|
 | (top) | **ASI Loader**, **OptiScaler**, **Unity Bridge** (Unity games) |
 | **Frame Gen for Any Game** | **HSF**, **RTX Encore** |
-| **Games With DLSS Frame Gen** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **20/30 FG Unlock** |
+| **Games With DLSS Frame Gen** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **DLSSG for SM86** |
 | **Motion Clarity** | **BFI Presenter** |
 | **HDR on SDR Monitors** | **HDR Bridge** |
 | **API Upgrades** | **DXVK**, **dgVoodoo2** |
@@ -1140,14 +1140,14 @@ In **Cyberpunk 2077**, `version.dll` and `winmm.dll` are always kept free (Cyber
 **Tools that don't work together** can't be installed in the same game. The install button reads **Remove X first**:
 
 - OptiScaler with DLSS Enabler or RTX Encore.
-- Only one of DLSS Enabler, Universal MFG Unlocker, MFG Unlock and 20/30 FG Unlock.
+- Only one of DLSS Enabler, Universal MFG Unlocker, MFG Unlock and DLSSG for SM86.
 - RTX Encore with any of those four.
-- HSF with DLSS Enabler or 20/30 FG Unlock.
+- HSF with DLSS Enabler or DLSSG for SM86.
 
 **Warnings before installing**
 
-- **Anti-cheat**: Universal MFG Unlocker, MFG Unlock and 20/30 FG Unlock warn first in a game on RHI's anti-cheat list. HSF and DXVK are blocked in those games.
-- **Closed source**: RTX Encore, 20/30 FG Unlock and ANR FG tell you first that their authors publish only the DLL, not the code. You decide whether to go ahead.
+- **Anti-cheat**: Universal MFG Unlocker, MFG Unlock and DLSSG for SM86 warn first in a game on RHI's anti-cheat list. HSF and DXVK are blocked in those games.
+- **Closed source**: RTX Encore, DLSSG for SM86 and ANR FG tell you first that their authors publish only the DLL, not the code. You decide whether to go ahead.
 
 **ASI Loader** ([Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)) loads `.asi` plugins. Click **Install ASI Loader** and pick a name; recommended names are marked. If the chosen name already exists in the game, the existing file is kept as `<name>Hooked.dll` and still loaded.
 
@@ -1261,7 +1261,7 @@ RHI keeps the plugin updated and never replaces your settings. They're also kept
 | RTX 50 and the game has DLSS Frame Generation | Nothing from Extras: use [Multi Frame Gen](#multi-frame-generation-rtx-50-series) |
 | The game has **no** frame generation | **HSF** (RTX cards) or **RTX Encore** |
 | RTX 40 and you want 3x or more | **Universal MFG Unlocker** or **MFG Unlock** |
-| RTX 20 or 30 and the game's DLSS Frame Generation is greyed out | **20/30 FG Unlock**, **Universal MFG Unlocker** or **MFG Unlock** |
+| RTX 20 or 30 and the game's DLSS Frame Generation is greyed out | **DLSSG for SM86**, **Universal MFG Unlocker** or **MFG Unlock** |
 | AMD, Intel or GTX card, DirectX 12 game with DLSS Frame Generation | **DLSS Enabler**, or OptiScaler |
 
 ### HSF
@@ -1324,9 +1324,13 @@ Multi frame generation (2x to 6x) on any DirectX 12 graphics card (NVIDIA GTX an
 - **⚙ → DLSS 5**: runs NVIDIA's DLSS 5 neural rendering in DirectX 12 and Vulkan games. RHI puts `nvngx_dlssnr.dll` beside the game's exe for it. Restart the game once after turning it on; **Ctrl+F8** then turns it on and off in the game.
 - **⚙ → Frame Warp** (experimental): NVIDIA Reflex 2 Frame Warp turns each frame to your latest mouse movement just before it's shown. For DirectX 12 games with DLSS on RTX cards. RHI puts `nvngx_latewarp.dll` next to the mod for it. Edges can smear in quick turns, and not every game works.
 
-### 20/30 FG Unlock
+### DLSSG for SM86
 
-[20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) turns on a game's greyed-out DLSS Frame Generation on RTX 20 and 30 (RTX 40 and 50 work too). DirectX 12 only. It needs NVIDIA driver R580 or newer and Hardware-accelerated GPU scheduling turned on in Windows. It's closed source.
+Previously called **20/30 FG Unlock**. In **Extras → Games With DLSS Frame Gen**, choose **DLSSG for SM86**. Its settings offer DLSS up to 6X or XeSS running on CUDA up to 4X, subject to the game's limit. RHI checks for a supported RTX GPU, the driver version and Windows GPU scheduling before installation. You can continue after a warning.
+
+RHI saves the configuration when you uninstall. Reinstalling in the same game folder restores supported settings onto the latest defaults. An existing game INI takes priority.
+
+[DLSSG for SM86](https://github.com/sdli1995/dlssg_for_sm86) turns on a game's greyed-out DLSS Frame Generation on RTX 20 and 30 (RTX 40 and 50 work too). DirectX 12 only. It needs NVIDIA driver R580 or newer and Hardware-accelerated GPU scheduling turned on in Windows. It's closed source.
 
 - Start with `version.dll`; if frame generation doesn't appear in the game, try the next name.
 - **⚙**: Frame Generation on/off, Engine (DLSS or XeSS), Max Frames (2X to 6X), Preset, Speed Tier, **Super Resolution** (including Auto Performance, Auto Precision, M-PERF and L-PERF), **Ray Reconstruction** (Off, Performance, Mixed) and Log detail. Settings are kept when the mod updates.
@@ -2100,7 +2104,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [RTX Encore](https://github.com/SilyNoMeta/rtx-encore) | SilyNoMeta | Closed source |
 | [Universal MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) | dashdogy | See repository |
 | [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) | mavismmg | See repository |
-| [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Closed source |
+| [DLSSG for SM86](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Closed source |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox | See repository |
 | [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan | MIT |
 | [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) | cdozdil | GPL-3.0 |

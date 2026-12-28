@@ -66,7 +66,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]Multi Frame Generation[/b] (2x to 6x, fixed or dynamic) on RTX 50
 [*][b]HSF[/b] and [b]RTX Encore[/b]: frame generation on RTX cards in games that don't have it
-[*][b]Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler[/b]: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards
+[*][b]Universal MFG Unlocker, MFG Unlock, DLSSG for SM86 and DLSS Enabler[/b]: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards
 [*][b]OptiScaler[/b]: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin
 [/list]
 
