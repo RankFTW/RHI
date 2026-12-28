@@ -67,23 +67,7 @@ public static partial class ShaderPopupHelper
         // in one background pass (single directory scan + single settings snapshot instead of ~200 awaits).
         var (packCacheState, uncachedPackOwnership, cachedPackFiles, customFiles) = await Task.Run(async () =>
         {
-            Dictionary<string, (bool IsCached, HashSet<string> Exclusions)> cacheState;
-            if (shaderPackService is ShaderPackService concreteSvc)
-            {
-                cacheState = await concreteSvc.GetAllPackCacheStatesAsync().ConfigureAwait(false);
-            }
-            else
-            {
-                cacheState = new Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>(StringComparer.OrdinalIgnoreCase);
-                foreach (var (id, _, _) in packs)
-                {
-                    var cached = await shaderPackService.IsPackCachedAsync(id).ConfigureAwait(false);
-                    var excl   = cached
-                        ? await shaderPackService.GetExcludedFilesAsync(id).ConfigureAwait(false)
-                        : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    cacheState[id] = (cached, excl);
-                }
-            }
+            var cacheState = await shaderPackService.GetAllPackCacheStatesAsync().ConfigureAwait(false);
 
             var uncached = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var cachedFiles = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);

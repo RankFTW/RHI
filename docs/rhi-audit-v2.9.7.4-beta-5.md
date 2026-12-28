@@ -21,9 +21,9 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 ## Shared implementation checklist
 
-**Next up is [Phase 7](#phase-7).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
+**Next up is [Phase 8](#phase-8).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
-**Current team · 27 December 2026** — Mark requested solo delivery for Phases 5 and 6 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
+**Current team · 27 December 2026** — Mark requested solo delivery for Phases 5–7 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
 
 ### How to sign off
 
@@ -41,7 +41,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 - [x] [4. Keep the selected store throughout](#phase-4) — Astra
 - [x] [5. Correct bulk deployment](#phase-5) — Astra (solo)
 - [x] [6. Make update results reliable](#phase-6) — Astra (solo)
-- [ ] [7. Measure and optimise](#phase-7) — Neon
+- [x] [7. Measure and optimise](#phase-7) — Astra (solo)
 - [ ] [8. Consolidate proven patterns](#phase-8) — Astra
 
 **Handoff record format** — `Item ID | date | assistant | build or diff | test and result | remaining issue`. Append records below the relevant phase. Use the same item ID in review comments. The suffixes on #17 and #22 separate correctness (a) from performance (b).
@@ -428,20 +428,46 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 7
 
-**Measure and optimise** — Neon implements. Astra reviews and verifies.
+**Measure and optimise** — Astra implements, self-reviews and verifies under the solo arrangement.
 
-- [ ] [#18](#finding-18) Measure Vulkan and GAC dispatcher stalls. Move blocking file work off the UI thread while preserving completion order and shutdown behaviour.
-- [ ] [#19](#finding-19) Measure preset index builds and batch duration. Reuse unchanged requirements only for matching successful preset sets.
-- [ ] [#17b](#finding-17) Batch cache discovery after 17a. Compare enumeration counts, elapsed time and cache results against the corrected checks.
-- [ ] [#22b](#finding-22) Batch baseline persistence after 22a. Count writes and compare every resulting baseline with the corrected version.
-- [ ] [#20](#finding-20) Profile source metadata lookups separately from destination scans. Reuse metadata only if the gain warrants invalidation complexity.
-- [ ] [#21](#finding-21) Measure journal save latency after the notes fix. If needed, verify ordered background writes, failure recovery and shutdown flush.
-- [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Astra** — Record comparable cold and warm Release x64 measurements, library size and output comparisons. Record a decision to retain existing code where the benefit is negligible.
+- [x] [#18](#finding-18) Measure Vulkan and GAC dispatcher stalls. Move blocking file work off the UI thread while preserving completion order and shutdown behaviour.
+- [x] [#19](#finding-19) Measure preset index builds and batch duration. Reuse unchanged requirements only for matching successful preset sets.
+- [x] [#17b](#finding-17) Batch cache discovery after 17a. Compare enumeration counts, elapsed time and cache results against the corrected checks.
+- [x] [#22b](#finding-22) Batch baseline persistence after 22a. Count writes and compare every resulting baseline with the corrected version.
+- [x] [#20](#finding-20) Profile source metadata lookups separately from destination scans. Reuse metadata only if the gain warrants invalidation complexity.
+- [x] [#21](#finding-21) Measure journal save latency after the notes fix. If needed, verify ordered background writes, failure recovery and shutdown flush.
+- [x] **Self-review · Astra** — Record the items reviewed, revision and any unresolved concerns.
+- [x] **Verification · Astra** — Record comparable cold and warm Release x64 measurements, library size and output comparisons. Record a decision to retain existing code where the benefit is negligible.
 
 **Handoff records**
 
-- Pending.
+- **Astra · 27 December 2026** — Solo review of the working tree over Beta 6 (aaf9e7d4). Release x64 comparison of RHI.dll 830E4C93…6ED9C8F9 against the 23:47:48 publish D230B2A6…FFD28ECB. Timings below are milliseconds, first call / warm middle sample, in separate processes with isolated local data. The OS file cache was not flushed. First calls may include JIT and initial file creation. The test used synthetic game folders, offline shader deployment and a temporary XNA directory. No live UI frame timings, real game installs, system GAC changes or slow-volume measurements.
+
+| Operation | Beta 6 | Phase 7 |
+| --- | ---: | ---: |
+| Vulkan time until task returned | 19.818 / 1.820 | 3.343 / 0.004 |
+| Vulkan through completion | 149.46 / 12.96 | 139.17 / 12.99 |
+| GAC time until task returned | 0.099 / 0.002 | 0.102 / 0.003 |
+| GAC through completion | 135.15 / 18.63 | 120.50 / 17.89 |
+| Preset requirements, 1 game | 2.57 / 1.31 | 3.17 / 0.98 |
+| Preset requirements, 10 games | 12.27 / 8.84 | 2.32 / 1.89 |
+| Preset requirements, 100 games | 86.91 / 86.03 | 13.98 / 10.49 |
+| Preset requirements, 116 games | 98.52 / 117.39 | 12.59 / 11.76 |
+| Per-pack discovery → bulk discovery | 65.29 / 58.43 | 56.15 / 50.30 |
+| Discovery with 1,800 extra temporary files | 59.09 / 57.07 | 49.37 / 49.05 |
+| Nexus reset, 116 keys | 2.38 / 1.02 | 1.91 / 0.90 |
+| Source metadata, 116 games | 293.93 / 281.84 | 295.63 / 287.55 |
+| Destination walks, 116 games | 40.32 / 36.03 | 42.04 / 36.77 |
+| Shader mirror, 116 games | 13405.17 / 1233.49 | 12300.27 / 1230.67 |
+| Save one note among 116 × 4 KiB | 9.98 / 3.98 | 12.23 / 5.22 |
+
+- **#18** — Measured synchronous caller time as a proxy for UI blocking. Both Vulkan paths capture settings before dispatch, serialize work by folder and await shader completion. GAC already used a worker. Kept that boundary and propagated shutdown cancellation. Tested same-folder contention, INI preservation, failure and cancellation.
+- **#19** — One preset per destination with ten required effects. For 100 identical successful sets, the code takes one index build instead of 200 (73 inventory decodes instead of 14,600). Each destination is still read. Timings cover requirement resolution only. Partial successes, differing contents and inventory changes invalidate reuse as appropriate. Store-specific selection stays outside the batch.
+- **#17b** — Compared the old per-pack route with the bulk API now used for discovery. One archive enumeration replaces 73 by inspection. Both reported all 73 cached packs with 1,752 staged files. Tests cover missing files, temporary archives and multi-part extensions. The picker already had a bulk path.
+- **#22b retained** — Phase 6 already batches persistence. Observed nine file replacements for nine batches in each build. All persisted update flags cleared. Mixed successful and failed keys were also checked across reload in UpdateReliabilityTests.
+- **#20 deferred** — Four packs of 24 effects per game. Both builds produced 11,136 files with identical SHA-256 tree digest B842D77A…61DDF1CC. Separate metadata reads cost about 2.5 ms per game warm. This is an isolated cost estimate, not a measured saving. Keep fresh reads until a snapshot can handle concurrent staging changes and custom edits and show an end-to-end gain.
+- **#21 retained** — Across 30 warm saves per build the maximum was 6.49 ms. Keep synchronous ordered persistence and shutdown behaviour. Revisit if slow storage shows sustained stalls.
+- **Verification** — Full x64 suite 3,171 passed, 0 failed, 1 optional converter case skipped. All 74 focused tests passed against the published DLL. Publish succeeded with no warnings or errors and RHI reopened. Localization check returned 0 errors and 838 warnings. No independent review.
 
 ### Phase 8
 
