@@ -15,7 +15,7 @@ public partial class MainViewModel
         var s = card.Source ?? "";
         return new()
         {
-            ("20/30 FG Unlock",        GetDlssg2030InstalledAs(g, s), v => SetDlssg2030InstalledAs(g, v, s)),
+            ("DLSSG for SM86",        GetDlssg2030InstalledAs(g, s), v => SetDlssg2030InstalledAs(g, v, s)),
             ("Universal MFG Unlocker", GetRtx40MfgInstalledAs(g, s),  v => SetRtx40MfgInstalledAs(g, v, s)),
             ("RTX Encore",             GetRtxEncoreInstalledAs(g, s), v => SetRtxEncoreInstalledAs(g, v, s)),
             ("DLSS Enabler",           GetDeInstalledAs(g, s),        v => SetDeInstalledAs(g, v, s)),

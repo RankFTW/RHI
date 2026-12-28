@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace RenoDXCommander.Services;
 
 public partial class Dlssg20_30Service
@@ -6,6 +9,15 @@ public partial class Dlssg20_30Service
 
     private readonly object _deployLock = new();
     private readonly SemaphoreSlim _stageLock = new(1, 1);
+
+    // Keep the last removed INI outside the download cache. Two stores can have
+    // different settings for the same game, and a reinstall may change proxy names.
+    private string SavedIniPath(string folder)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder.Replace('/', Path.DirectorySeparatorChar))).ToUpperInvariant();
+        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
+        return Path.Combine(Path.GetDirectoryName(_stagingDir)!, "dlssg2030-settings", id + ".ini");
+    }
 
     private static string? SlotPath(string folder, string name) =>
         Path.GetFileName(name) == name && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
@@ -149,6 +161,7 @@ public partial class Dlssg20_30Service
         if (name == null)
         {
             if (old == null) return ChangeResult.Unverified;
+            if (File.Exists(ini)) tx.Copy(ini, SavedIniPath(folder));
             RestoreSlot(tx, old);
             tx.Remove(ini);
             foreach (var file in files) tx.Remove(file);
@@ -174,7 +187,9 @@ public partial class Dlssg20_30Service
                 tx.Copy(target, backup);
             else tx.Replace(backup, tmp => File.WriteAllBytes(tmp, []));
         }
-        tx.Replace(ini, tmp => DeployIniFrom(Path.Combine(_pkgDir, IniFileName), tmp, ini));
+        // Restore only valid managed settings, using the current release for new keys and runtime paths.
+        var settings = previous == null && !File.Exists(ini) ? SavedIniPath(folder) : ini;
+        tx.Replace(ini, tmp => DeployIniFrom(Path.Combine(_pkgDir, IniFileName), tmp, settings));
         DeployModFolder(folder, tx);
         var hash = HashOf(source);
         tx.Replace(Path.Combine(mod, ProxyHashFile), tmp => File.WriteAllText(tmp, hash));

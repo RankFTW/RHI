@@ -1,4 +1,4 @@
-// DetailPanelBuilder.Extras.FrameGen.Dlssg2030Settings.cs — ⚙ dialog for 20/30 FG Unlock.
+// DetailPanelBuilder.Extras.FrameGen.Dlssg2030Settings.cs — ⚙ dialog for DLSSG for SM86.
 // Edits the game's dlssg_sm86.ini. The mod treats a mistyped value as "turn frame generation
 // off", so every setting is a dropdown of valid values only.
 
@@ -20,12 +20,14 @@ public partial class DetailPanelBuilder
         var logPath = string.IsNullOrEmpty(installPath) ? "" : Path.Combine(installPath, Dlssg20_30Service.LogRelPath);
         bool hasIni = isInstalled && File.Exists(iniPath);
 
-        var cog = new CogDialog("20/30 FG Unlock", _window.Content.XamlRoot);
+        var cog = new CogDialog("DLSSG for SM86", _window.Content.XamlRoot);
+        cog.AddIntro(L("Choose DLSS up to 6X or XeSS on CUDA up to 4X on RTX 20, 30, 40 and 50 cards. The game may limit the multiplier."));
+        if (await Sm86WarningAsync() is { } warning) cog.AddWarning(warning);
         cog.AddIntro(L("These settings are saved in the game's dlssg_sm86.ini. Exit the game completely and start it again for changes to apply. " +
                      "Needs NVIDIA driver R580 or newer; on older drivers the mod turns itself off. " +
                      "Hardware-accelerated GPU scheduling must be on in Windows (Settings › System › Display › Graphics), or the game's frame generation option stays greyed out."));
         if (!hasIni)
-            cog.AddWarning(L("Install 20/30 FG Unlock on this game to change these settings."));
+            cog.AddWarning(L("Install DLSSG for SM86 on this game to change these settings."));
 
         // One labelled dropdown bound to [section] key. Options are (label, ini value).
         ComboBox AddSetting(string label, string help, string section, string key, string fallback,
@@ -65,7 +67,7 @@ public partial class DetailPanelBuilder
             L("DLSS uses NVIDIA's frame generation model. XeSS uses Intel's model: up to 4X, uses about 0.5 GB more video memory, and on RTX 30 is faster at 1440p and below but slower at 4K. " +
             "It doesn't work with HDR (16-bit) output, and a game it can't handle closes instead of falling back to DLSS."),
             "FrameGeneration", "Engine", "DLSS",
-            new[] { (L("DLSS (default)"), "DLSS"), ("XeSS", "XeSS") },
+            new[] { (L("DLSS (default)"), "DLSS"), ("XeSS (CUDA)", "XeSS") },
             beforeWrite: value =>
             {
                 engineIsXess = value == "XeSS";

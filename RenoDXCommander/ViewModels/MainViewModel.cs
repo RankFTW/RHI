@@ -812,7 +812,7 @@ public partial class MainViewModel : ObservableObject
         if (GetDeInstalledAs(name, store) != null) yield return "DLSS Enabler";
         if (GetDgVoodooStandalone(name, store)) { yield return "dgVoodoo2"; yield return "dgVoodoo"; }
         if (GetDlssg2030Installed(name, store) || GetDlssg2030InstalledAs(name, store) != null)
-        { yield return "20/30 FG"; yield return "20/30 FG Unlock"; yield return "DLSSG 20/30"; }
+        { yield return "DLSSG for SM86"; yield return "20/30 FG"; yield return "20/30 FG Unlock"; yield return "DLSSG 20/30"; }
         if (GetUalInstalledAs(name, store) != null) { yield return "ASI Loader"; yield return "Ultimate ASI Loader"; yield return "UAL"; }
         if (TunedStateFor(card) != null) yield return "Tuned";
     }

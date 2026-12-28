@@ -139,7 +139,8 @@ public static class Program
                                                 (global+select = the global ones plus the selected ones)
           component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--sr-version <Bundled|Latest|version>] [--force]
                                                 Read or change the settings file of relimiter, display-commander, optiscaler,
-                                                bfi-presenter, hdr-bridge, unity-upscaler-bridge, 20-30-fg-unlock,
+                                                bfi-presenter, hdr-bridge, unity-upscaler-bridge,
+                                                dlssg-for-sm86 (alias 20-30-fg-unlock),
                                                 mfg-unlock, hsf, reflex2warp or nr-nexus
                                                 --sr-version for nr-nexus only; use separately from --set
                                                 (--dll-name: display-commander only)

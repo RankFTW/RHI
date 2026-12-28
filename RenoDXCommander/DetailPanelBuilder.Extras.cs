@@ -90,7 +90,7 @@ public partial class DetailPanelBuilder
         if (!string.IsNullOrEmpty(ualAs))                                                  exSummaryEntries.Add(("ASI Loader", ualAs));
         if (vm.GetRtx40MfgInstalled(gn, gs))                                               exSummaryEntries.Add(("Universal MFG", L("On")));
         if (card.MfgAdaInstalled)                                                          exSummaryEntries.Add(("MFG Unlock", L("On")));
-        if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("20/30 FG", L("On")));
+        if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("DLSSG for SM86", L("On")));
         if (card.IsOsInstalled)
             exSummaryEntries.Add(("OptiScaler", ComponentOverrideNotes.Line(vm, card, "Os") is { } osNotes
                 ? $"{card.OsInstalledVersion ?? L("Installed")} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));

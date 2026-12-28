@@ -42,7 +42,7 @@ public partial class DetailPanelBuilder
         ExtraKind.DlssEnabler    => "DLSS Enabler",
         ExtraKind.UniversalMfg   => "Universal MFG Unlocker",
         ExtraKind.MfgUnlockAddon => "MFG Unlock",
-        ExtraKind.Dlssg2030      => "20/30 FG Unlock",
+        ExtraKind.Dlssg2030      => "DLSSG for SM86",
         ExtraKind.RtxEncore      => "RTX Encore",
         ExtraKind.Hsf            => "HSF",
         _                        => kind.ToString(),
@@ -52,7 +52,7 @@ public partial class DetailPanelBuilder
     private static string ExtraShortName(ExtraKind kind) => kind switch
     {
         ExtraKind.UniversalMfg => "Universal MFG",
-        ExtraKind.Dlssg2030    => "20/30 FG",
+        ExtraKind.Dlssg2030    => "DLSSG for SM86",
         _                      => ExtraDisplayName(kind),
     };
 

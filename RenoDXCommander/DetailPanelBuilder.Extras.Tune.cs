@@ -55,7 +55,7 @@ public partial class DetailPanelBuilder
         TuneExtraIds.DlssEnabler  => "DLSS Enabler",
         TuneExtraIds.UniversalMfg => "Universal MFG Unlocker",
         TuneExtraIds.MfgUnlock    => "MFG Unlock",
-        TuneExtraIds.Dlssg2030    => "20/30 FG Unlock",
+        TuneExtraIds.Dlssg2030    => "DLSSG for SM86",
         TuneExtraIds.BfiPresenter => "BFI Presenter",
         TuneExtraIds.HdrBridge    => "HDR Bridge",
         TuneExtraIds.UnityBridge  => UnityBridgeService.DisplayName,
@@ -432,7 +432,7 @@ public partial class DetailPanelBuilder
                 var current = vm.GetDlssg2030InstalledAs(gn, gs);
                 bool isInstalled = svc.IsInstalledIn(installPath, current);
                 var name = Name();
-                if (name.Length == 0) return L("No free DLL name for 20/30 FG Unlock in this game.");
+                if (name.Length == 0) return L("No free DLL name for DLSSG for SM86 in this game.");
                 return await InstallDlssg2030CoreAsync(card, isInstalled, current, name, null, xamlRoot);
             }
             case TuneExtraIds.BfiPresenter:

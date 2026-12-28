@@ -647,6 +647,12 @@ public partial class DetailPanelBuilder
             var card = _currentDetailCard;
             UpdateDetailComponentRows(card);
 
+            // Experimental rows evaluate ReShade requirements when built.
+            if (batch.Contains(nameof(GameCardViewModel.IsRsInstalled))
+                || batch.Contains(nameof(GameCardViewModel.RsInstalledVersion))
+                || batch.Contains(nameof(GameCardViewModel.UseNormalReShade)))
+                RequestExperimentalRebuild(card);
+
             // Run OnExtrasCardPropertyChanged once for the burst (with a matching extras trigger if any)
             string? extrasTrigger = null;
             foreach (var p in batch)

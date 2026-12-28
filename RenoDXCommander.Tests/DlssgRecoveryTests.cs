@@ -63,6 +63,46 @@ public sealed class DlssgRecoveryTests : IDisposable
         Assert.False(Directory.Exists(G("dlssg_sm86")));
     }
 
+    [Fact]
+    public void Reinstall_RestoresValidSettingsForSameFolderWithNewProxyAndDefaults()
+    {
+        Assert.True(_service.Install(Game, Old));
+        File.WriteAllText(G(Ini), "[FrameGeneration]\r\nEngine=XeSS\r\nMaxGeneratedFrames=2\r\n[Logging]\r\nLevel=9\r\n");
+        Assert.True(_service.Uninstall(Game, Old));
+        Assert.Empty(Snapshot());
+
+        File.WriteAllText(S(Ini), "[FrameGeneration]\r\nEngine=DLSS\r\n[Logging]\r\nLevel=1\r\nFrameTiming=1\r\n");
+        var other = Directory.CreateDirectory(Path.Combine(_root, "other")).FullName;
+        Assert.True(_service.Install(other, Next));
+        Assert.Equal(File.ReadAllText(S(Ini)), File.ReadAllText(Path.Combine(other, Ini)));
+
+        Assert.True(_service.Install(Game.ToUpperInvariant().Replace('\\', '/') + "/", Next));
+        Assert.Equal("XeSS", Dlssg20_30Service.ReadIniValue(G(Ini), "FrameGeneration", "Engine"));
+        Assert.Equal("2", Dlssg20_30Service.ReadIniValue(G(Ini), "FrameGeneration", "MaxGeneratedFrames"));
+        Assert.Equal("1", Dlssg20_30Service.ReadIniValue(G(Ini), "Logging", "Level"));
+        Assert.Equal("1", Dlssg20_30Service.ReadIniValue(G(Ini), "Logging", "FrameTiming"));
+    }
+
+    [Fact]
+    public void Reinstall_PrefersGameIniAndRolledBackRemovalKeepsPriorSnapshot()
+    {
+        Assert.True(_service.Install(Game, Old));
+        File.WriteAllText(G(Ini), "[FrameGeneration]\r\nEngine=XeSS\r\n");
+        Assert.True(_service.Uninstall(Game, Old));
+        File.WriteAllText(G(Ini), "[FrameGeneration]\r\nEngine=DLSS\r\n");
+        Assert.True(_service.Install(Game, Old));
+        Assert.Equal("DLSS", Dlssg20_30Service.ReadIniValue(G(Ini), "FrameGeneration", "Engine"));
+
+        var tx = new InstallFileTransaction(_ => { }, "fg");
+        Assert.Equal(Result.Done, _service.Apply(tx, Game, Old, null));
+        tx.Rollback();
+        Assert.Equal("DLSS", Dlssg20_30Service.ReadIniValue(G(Ini), "FrameGeneration", "Engine"));
+        File.Delete(G(Ini));
+        Assert.True(_service.Uninstall(Game, Old));
+        Assert.True(_service.Install(Game, Old));
+        Assert.Equal("XeSS", Dlssg20_30Service.ReadIniValue(G(Ini), "FrameGeneration", "Engine"));
+    }
+
     [Theory]
     [InlineData("replacement")]
     [InlineData("missing sentinel")]

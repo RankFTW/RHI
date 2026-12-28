@@ -159,6 +159,7 @@ public class ControlCommandsTests
     [InlineData("universal_mfg", TuneExtraIds.UniversalMfg)]
     [InlineData("UniversalMfg", TuneExtraIds.UniversalMfg)]
     [InlineData("mfg-unlock", TuneExtraIds.MfgUnlock)]
+    [InlineData("dlssg-for-sm86", TuneExtraIds.Dlssg2030)]
     [InlineData("20-30-fg-unlock", TuneExtraIds.Dlssg2030)]
     [InlineData("20/30 FG Unlock", TuneExtraIds.Dlssg2030)]
     [InlineData("asi-loader", TuneExtraIds.AsiLoader)]

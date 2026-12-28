@@ -89,7 +89,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli reshade-write-all` | Write RHI's saved ReShade settings to every game's `reshade.ini` (**Write these to all games**) |
 | `.\RHI.Cli addons <game> [--mode global\|select\|off] [--select "A;B"] [--force]` | Read or set which ReShade add-ons a game gets |
 | `.\RHI.Cli optiscaler-settings <game> [--channel Nightly] [--release latest\|<tag>\|yyyymmdd] [--dll-name <dll>\|default] [--reinstall] [--force]` | Read or set a game's OptiScaler channel, release and DLL name (a version change uninstalls OptiScaler; `--reinstall` puts the new one in) |
-| `.\RHI.Cli component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]` | Read or change the settings file of `relimiter`, `display-commander`, `optiscaler`, `bfi-presenter`, `20-30-fg-unlock` or `hsf` (`--dll-name`: Display Commander only) |
+| `.\RHI.Cli component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]` | Read or change the settings file of `relimiter`, `display-commander`, `optiscaler`, `bfi-presenter`, `dlssg-for-sm86` or `hsf` (`--dll-name`: Display Commander only) |
 
 ### Shaders & Display Modes
 
@@ -194,7 +194,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_reshade_write_all` | Write RHI's saved ReShade settings to every game |
 | `rhi_addons` | Read or set which ReShade add-ons a game gets |
 | `rhi_optiscaler_settings` | Read or set a game's OptiScaler channel, release and DLL name |
-| `rhi_component_config` | Read or change a component's settings file in a game (ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock, HSF, Reflex2Warp) |
+| `rhi_component_config` | Read or change a component's settings file in a game (ReLimiter, Display Commander, OptiScaler, BFI Presenter, DLSSG for SM86, HSF, Reflex2Warp) |
 | `rhi_check_updates` | Check for component and mod updates across the library. Always does a real check, so don't run it in a tight loop (GitHub's hourly limit) |
 | `rhi_update` | Update outdated components on one game or the entire library |
 | `rhi_dlss_versions` | List available DLSS SR/RR/FG/NR and Streamline versions in RHI's manifest |

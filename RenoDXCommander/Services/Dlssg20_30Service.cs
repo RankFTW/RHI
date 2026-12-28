@@ -12,7 +12,7 @@ using static RenoDXCommander.Services.Localization;
 namespace RenoDXCommander.Services;
 
 /// <summary>
-/// Manages the 20/30 FG Unlock component (dlssg_for_sm86, GitHub: sdli1995/dlssg_for_sm86).
+/// Manages the DLSSG for SM86 component (dlssg_for_sm86, GitHub: sdli1995/dlssg_for_sm86).
 ///
 /// Since 0.4.0 the mod is a package, not a single DLL. A game needs, next to its rendering EXE:
 ///   • exactly one proxy DLL — version.dll (first choice) or one of alternatives\*.dll.
@@ -117,6 +117,7 @@ public partial class Dlssg20_30Service
         LatestVersion = tag;
         var current = StagedVersion;
         HasUpdate = !string.Equals(current, tag, StringComparison.OrdinalIgnoreCase)
+            // Retain the key for existing Keep / Roll back decisions.
             && !PulledReleases.Holds("20/30 FG Unlock", current, tag);
         _crashReporter.Log($"[Dlssg20_30Service.CheckForUpdate] Staged={current ?? "(none)"}, Latest={tag}, HasUpdate={HasUpdate}");
     }
@@ -153,7 +154,7 @@ public partial class Dlssg20_30Service
         var newPkg   = Path.Combine(_stagingDir, "pkg.new");
         try
         {
-            progress?.Report((L("Downloading 20/30 FG Unlock..."), 10));
+            progress?.Report((L("Downloading DLSSG for SM86..."), 10));
             using (var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode)
@@ -167,7 +168,7 @@ public partial class Dlssg20_30Service
                 await net.CopyToAsync(file).ConfigureAwait(false);
             }
 
-            progress?.Report((L("Extracting 20/30 FG Unlock..."), 70));
+            progress?.Report((L("Extracting DLSSG for SM86..."), 70));
             if (Directory.Exists(newPkg)) Directory.Delete(newPkg, recursive: true);
             Directory.CreateDirectory(newPkg);
             int extracted = 0;
@@ -208,15 +209,15 @@ public partial class Dlssg20_30Service
                 HasUpdate = false;
             }
             _crashReporter.Log($"[Dlssg20_30Service.EnsureStaging] Staged {tag} ({extracted} files)");
-            progress?.Report((L("20/30 FG Unlock ready"), 100));
+            progress?.Report((L("DLSSG for SM86 ready"), 100));
 
             try
             {
                 App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
                 {
                     Timestamp     = DateTime.UtcNow,
-                    Category      = "20/30 FG Unlock",
-                    ComponentName = "20/30 FG Unlock",
+                    Category      = "DLSSG for SM86",
+                    ComponentName = "DLSSG for SM86",
                     OldVersion    = previous,
                     NewVersion    = tag,
                     SizeBytes     = new FileInfo(zipPath).Length,
