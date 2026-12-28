@@ -20,7 +20,7 @@ public partial class MainViewModel
     /// returns <c>false</c> when the caller should fall back to opening Nexus in the browser
     /// (e.g. Premium CDN link was rejected).
     /// </summary>
-    public async Task<bool> InstallNexusModAsync(GameCardViewModel card, string? overrideNexusUrl = null)
+    public async Task<bool> InstallNexusModAsync(GameCardViewModel card, string? overrideNexusUrl = null, bool offerDlssFix = true)
     {
         if (!FeatureFlags.NexusMods) return false;
 
@@ -50,7 +50,7 @@ public partial class MainViewModel
                 return true;
             }
 
-            return await InstallNexusFileAsync(card, parsed.Value.Domain, parsed.Value.ModId, latestFile).ConfigureAwait(false);
+            return await InstallNexusFileAsync(card, parsed.Value.Domain, parsed.Value.ModId, latestFile, offerDlssFix).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -165,7 +165,7 @@ public partial class MainViewModel
         if (!nexusDl.IsApiKeyConfigured || !nexusDl.IsPremium) return;
 
         // Re-use install path — it fetches latest MAIN file
-        await InstallNexusModAsync(card).ConfigureAwait(false);
+        await InstallNexusModAsync(card, offerDlssFix: false).ConfigureAwait(false);
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ public partial class MainViewModel
     /// Returns <c>false</c> when the CDN link couldn't be resolved (e.g. Premium expired),
     /// so the caller can fall back to opening the file page in the browser.
     /// </summary>
-    private async Task<bool> InstallNexusFileAsync(GameCardViewModel card, string domain, int modId, NexusModFile file)
+    private async Task<bool> InstallNexusFileAsync(GameCardViewModel card, string domain, int modId, NexusModFile file, bool offerDlssFix)
     {
         var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
 
@@ -189,7 +189,7 @@ public partial class MainViewModel
             return false;
         }
 
-        await DownloadAndDeployNexusFileAsync(card, uri, file).ConfigureAwait(false);
+        await DownloadAndDeployNexusFileAsync(card, uri, file, offerDlssFix).ConfigureAwait(false);
         return true;
     }
 
@@ -227,7 +227,7 @@ public partial class MainViewModel
     /// Downloads a file from <paramref name="uri"/>, extracts the addon, deploys it,
     /// saves the tracking record, and updates the card state. Shared by all download paths.
     /// </summary>
-    private async Task DownloadAndDeployNexusFileAsync(GameCardViewModel card, string uri, NexusModFile file)
+    private async Task DownloadAndDeployNexusFileAsync(GameCardViewModel card, string uri, NexusModFile file, bool offerDlssFix = true)
     {
         if (string.IsNullOrEmpty(card.InstallPath))
         {
@@ -423,6 +423,8 @@ public partial class MainViewModel
                 // Access the baselines via SaveBaselines (baselines are internal to NexusUpdateService)
                 // We rely on the next CheckForUpdatesAsync call to update the InstalledVersion.
 
+                var dlssFixWarning = offerDlssFix ? await EnsureAtomicHeartDlssFixAsync(card) : null;
+
                 // ── Update card state on UI thread ────────────────────────────
                 DispatcherQueue?.TryEnqueue(() =>
                 {
@@ -432,7 +434,9 @@ public partial class MainViewModel
                     card.Status                 = GameStatus.Installed;
                     card.IsInstalling           = false;
                     card.InstallProgress        = 0;
-                    if (ReplacedAddonMessage(record) is { } replacedNote)
+                    if (dlssFixWarning != null)
+                        card.FadeMessage(m => card.ActionMessage = m, dlssFixWarning, 12000);
+                    else if (ReplacedAddonMessage(record) is { } replacedNote)
                         card.FadeMessage(m => card.ActionMessage = m, replacedNote, 12000);
                     else
                         card.FadeMessage(m => card.ActionMessage = m, L("✅ Installed!"));

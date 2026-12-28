@@ -428,7 +428,10 @@ public sealed partial class MainWindow
         var bitOpt = ControlCommands.OptValue(request.Options, "bitness");
         var excludeOpt = ControlCommands.OptValue(request.Options, "exclude-updates");
         var includeOpt = ControlCommands.OptValue(request.Options, "include-updates");
-        bool changing = exeOpt != null || apiOpt != null || bitOpt != null || excludeOpt != null || includeOpt != null;
+        var gammaOpt = ControlCommands.OptValue(request.Options, "gamma-override");
+        var gamma = gammaOpt == null ? null : ControlCommands.ParseGammaOverride(gammaOpt);
+        if (gammaOpt != null && gamma == null) return ControlErrors.Usage("Use auto, always or never for gamma-override.");
+        bool changing = gamma != null || exeOpt != null || apiOpt != null || bitOpt != null || excludeOpt != null || includeOpt != null;
         var (card, error) = await FindControlGameAsync(request, needsFolder: apiOpt != null || bitOpt != null);
         if (error != null) return error;
         if (!changing) return ControlReply.Success(OverridesResult(card, changed: false));
@@ -500,6 +503,11 @@ public sealed partial class MainWindow
                                                 + (changed ? " The launch exe and update settings were saved." : ""));
                 changed = true;
             }
+            if (gamma != null && gamma != ViewModel.GetGammaOverride(card.GameName, card.Source ?? ""))
+            {
+                ViewModel.SetGammaOverride(card.GameName, gamma, card.Source ?? "");
+                changed = true;
+            }
             if (api != null) { await _detailPanelBuilder.ApplyApiOverrideAsync(card, card.GameName, api, rebuildNow: false); changed = true; }
             if (changed)
             {
@@ -544,6 +552,7 @@ public sealed partial class MainWindow
             ["effectiveApi"] = card.GraphicsApi.ToString(),
             ["bitness"] = _detailPanelBuilder.GetBitnessDisplay(card),
             ["effectiveBitness"] = card.Is32Bit ? 32 : 64,
+            ["gammaOverride"] = ViewModel.GetGammaOverride(card.GameName, card.Source ?? ""),
             ["excludedFromUpdateAll"] = JsonNames(UpdateAllSwitches(card).Where(s => s.IsExcluded()).Select(s => s.Component).ToList()),
         };
         if (removed is { Count: > 0 }) result["uninstalled"] = JsonNames(removed);

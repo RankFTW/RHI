@@ -321,7 +321,17 @@ public sealed partial class MainWindow
 
     // ── Monitor colour profiles ───────────────────────────────────────────────
 
-    private async Task<ControlReply> RunMonitorsForControlAsync(ControlRequest request)
+    private Task<ControlReply> RunMonitorsForControlAsync(ControlRequest request)
+    {
+        bool gamma = ControlCommands.HasGammaOptions(request.Options);
+        bool profile = ControlCommands.OptValue(request.Options, "color-profile") != null;
+        if (gamma && profile) return Task.FromResult(ControlErrors.Usage("Change the colour profile separately from SDR gamma, desktop EOTF boost or paper white."));
+        return gamma || profile
+            ? RunGatedControlChangeAsync("monitors", () => MonitorRequestAsync(request, gamma))
+            : MonitorRequestAsync(request, false);
+    }
+
+    private async Task<ControlReply> MonitorRequestAsync(ControlRequest request, bool gamma)
     {
         var wanted = ControlCommands.OptValue(request.Options, "monitor");
         var profile = ControlCommands.OptValue(request.Options, "color-profile");
@@ -329,7 +339,7 @@ public sealed partial class MainWindow
         if (monitors.Count == 0) return ControlErrors.Failed("Couldn't read your monitors from Windows.");
 
         HdrToggleService.MonitorTarget? target = null;
-        if (wanted != null || profile != null)
+        if (wanted != null || profile != null || gamma)
         {
             var known = "Monitors: " + string.Join(", ", monitors.Select(m => $"{m.Name} ({ControlCommands.DisplayName(m)})")) + ".";
             if (wanted == null) return ControlErrors.Usage("Which monitor?", known);
@@ -337,8 +347,31 @@ public sealed partial class MainWindow
             if (target == null) return ControlReply.Fail(ControlErrorCodes.NotFound, $"No single monitor called '{wanted}'.", known + " Use the DISPLAY name when two monitors share a name.");
         }
         bool changed = false;
+        if (gamma)
+        {
+            if (!ControlCommands.CanAdjustGamma(target!, monitors))
+                return ControlErrors.Refused("Choose an HDR-capable monitor with its own display and device path.");
+            var path = target!.DevicePath;
+            var current = GammaService.Get(path);
+            if (!ControlCommands.TryParseGammaOptions(request.Options!, current, out var updated, out var error))
+                return ControlErrors.Usage(error);
+            await GammaService.SetAsync(path, updated);
+            _settingsHandler.ReloadMonitorsCard();
+            var status = GammaService.Status(path);
+            if (ControlCommands.HasPaperWhiteOptions(request.Options)
+                && (status.PaperWhiteState == "RestorePending" || (!updated.FollowWindows && status.PaperWhiteState is not ("Manual" or "HdrOff"))))
+                return ControlErrors.Failed($"Windows could not apply the requested SDR paper white ({status.PaperWhiteState}). Check the RHI log.");
+            if (GammaService.Get(path) != updated)
+                return ControlErrors.Failed("RHI couldn't save this monitor's display settings.");
+            if (ControlCommands.HasProfileOptions(request.Options)
+                && status.State is "Failed" or "RestorePending" or "Unavailable" or "Unsupported" or "CalibrationRequired")
+                return ControlErrors.Failed($"Calibration settings saved but the monitor reported {status.State}. Check Windows HDR Calibration and the RHI log.");
+            changed = current != updated;
+        }
         if (profile != null)
         {
+            if (!string.IsNullOrWhiteSpace(target!.DevicePath) && (GammaService.Get(target.DevicePath).AnyEnabled || GammaService.Original(target.DevicePath) != null))
+                return ControlErrors.Refused("Turn off SDR gamma correction and desktop EOTF boost before switching colour profiles.");
             var now = await Task.Run(() => ColorProfileService.GetProfiles(target!));
             if (ControlCommands.FindColorProfile(now.Profiles, profile) is not { } match)
                 return ControlErrors.Usage($"{target!.Name} has no colour profile '{profile}' for its {(now.AdvancedColor ? "HDR" : "SDR")} mode.",
@@ -352,7 +385,9 @@ public sealed partial class MainWindow
             }
         }
 
-        var list = await Task.Run(() => (target == null ? monitors : [target]).Select(m => (Monitor: m, Profiles: ColorProfileService.GetProfiles(m))).ToList());
+        var list = await Task.Run(() => (target == null ? monitors : [target]).Select(m =>
+            (Monitor: m, Profiles: ColorProfileService.GetProfiles(m),
+             White: m.HdrOn ? ColorProfileService.ReadWhiteNits(m) : 0)).ToList());
         return ControlReply.Success(new JsonObject
         {
             ["changed"] = changed,
@@ -366,6 +401,9 @@ public sealed partial class MainWindow
                 ["profileMode"] = x.Profiles.AdvancedColor ? "HDR" : "SDR",
                 ["colorProfile"] = x.Profiles.Current,
                 ["colorProfiles"] = JsonNames(x.Profiles.Profiles),
+                ["sdrGamma"] = ControlCommands.CanAdjustGamma(x.Monitor, monitors)
+                    ? ControlCommands.GammaResult(GammaService.Get(x.Monitor.DevicePath), GammaService.Status(x.Monitor.DevicePath) with { WindowsWhiteNits = x.White })
+                    : null,
             }).ToArray()),
         });
     }

@@ -26,7 +26,7 @@ public partial class SettingsHandler
     private MonPendingChange? _monPending;
 
     private sealed record MonitorView(HdrToggleService.MonitorTarget Target, bool Primary, DisplayResolution? Current, List<DisplayResolution> Modes,
-        ColorProfileService.MonitorProfiles Profiles);
+        ColorProfileService.MonitorProfiles Profiles, double WhiteNits);
 
     private const string HdrCalibrationFamily = "MicrosoftCorporationII.WindowsHDRCalibration_8wekyb3d8bbwe";
 
@@ -94,7 +94,7 @@ public partial class SettingsHandler
             {
                 var (current, primary) = ResolutionToggleService.GetCurrentMode(t.GdiName);
                 return new MonitorView(t, primary, current, ResolutionToggleService.GetSupportedResolutions(t.GdiName),
-                    ColorProfileService.GetProfiles(t));
+                    ColorProfileService.GetProfiles(t), ColorProfileService.ReadWhiteNits(t));
             }).ToList());
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
@@ -120,11 +120,12 @@ public partial class SettingsHandler
         _monBody.Children.Clear();
         _monCountdownText = null;
         if (_monPending is { } pending) _monBody.Children.Add(MakeMonitorKeepBanner(pending));
+        var targets = views.Select(v => v.Target).ToList();
         foreach (var v in views.OrderByDescending(v => v.Primary))
-            _monBody.Children.Add(MakeMonitorBlock(v, enabled: _monPending == null));
+            _monBody.Children.Add(MakeMonitorBlock(v, _monPending == null, ControlCommands.CanAdjustGamma(v.Target, targets)));
     }
 
-    private UIElement MakeMonitorBlock(MonitorView v, bool enabled)
+    private UIElement MakeMonitorBlock(MonitorView v, bool enabled, bool unique)
     {
         var block = new StackPanel { Spacing = 6 };
         block.Children.Add(new TextBlock
@@ -197,7 +198,8 @@ public partial class SettingsHandler
         grid.Children.Add(MonitorCell(L("Resolution"), resCombo, 0));
         grid.Children.Add(MonitorCell(L("Refresh rate"), rateCombo, 1));
         grid.Children.Add(MonitorCell(v.Target.HdrSupported ? "HDR" : L("HDR (not supported)"), hdrCombo, 2));
-        grid.Children.Add(MonitorCell(L("Colour profile"), MakeProfileCombo(v, enabled), 3));
+        var profiles = MakeProfileCombo(v, enabled);
+        grid.Children.Add(MonitorCell(L("Colour profile"), profiles, 3));
 
         string now = v.Current is { } c
             ? (v.Target.HdrOn
@@ -205,6 +207,7 @@ public partial class SettingsHandler
                 : L("Now {0} x {1} at {2} Hz, HDR off.", c.Width, c.Height, FormatMonitorHz(v.Target.RefreshHz, c.RefreshRate)))
             : L("Windows didn't report this monitor's current mode.");
         block.Children.Add(new TextBlock { Text = now, Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap });
+        if (v.Target.HdrSupported) block.Children.Add(MakeGammaSettings(v, profiles, enabled, unique));
         return block;
     }
 

@@ -34,6 +34,10 @@
   - In **Edit layout**, choose **Move background**. Drag to reposition the image, scroll to zoom and double-click to reset. You can adjust each game’s artwork separately.
   - Adjust **Artwork brightness** and **Card opacity** as you go. You can also make the top and bottom bars or side panels transparent, or hide the banner artwork when using a custom image. Thanks to Ilithy.
 - **Choose the DLSS version NR Nexus uses.** Under **Neural Rendering → SR DLL Version**, keep the version bundled with NR Nexus, choose **Latest** or pin a specific version for each game. This changes only NR Nexus’s copy of the DLL. You can also set it through `RHI.Cli` or MCP. Thanks to williamstosh.
+- **SDR paper white in nits.** In **Settings → Display → Monitors**, choose how bright SDR white looks on each HDR display. RHI follows Windows by default. On supported systems, set a value from 80 to 480 nits. Moving the Windows slider gives control back to Windows.
+- **Desktop EOTF Boost (experimental).** Brighten the Windows HDR desktop with a fixed curve under **Settings → Display → Monitors**. Set the strength, use your calibration’s peak brightness or enter your own, and soften the boost near bright highlights. Requires a compatible per-user HDR profile. Boost pauses for detected games and restores your original profile on exit.
+- **SDR gamma correction (experimental).** If SDR apps look washed out with Windows HDR on, try **Settings → Display → Monitors**. Choose gamma 2.2 or 2.4 and adjust the black floor for each monitor. Requires a compatible per-user Windows HDR Calibration profile.
+  - Correction affects the whole display, including HDR video. RHI pauses it for detected HDR games by default. Use **Game settings** to override detection. RHI restores the original calibration on exit by default. Also available through `RHI.Cli` and MCP.
 - **Controller battery in the RHI Overlay.** Check the battery level and charging status beside the clock. The indicator changes colour when the battery runs low. Supported wireless Xbox controllers, DualShock 4, DualSense and DualSense Edge can show an exact percentage.
 - **Built-in Console.** Click **Console** in the status bar, press **Ctrl + backtick** or add the **Console** card in Spotlight’s layout editor. Search the live log or select **Errors & warnings** to narrow it down.
   - Build commands from dropdowns or type `RHI.Cli` commands directly. Use the Up and Down arrow keys to recall previous commands. You can install, remove or replace mods across multiple games.
@@ -51,6 +55,7 @@
 - **NR Nexus HDR brightness.** Choose **Auto** to follow the display the game is running on. Set a global peak brightness or use **Display Modes** to override it per game, including through `RHI.Cli` and MCP. A value set directly in NR Nexus takes priority. RenoDX and Luma continue to use RHI’s detected peak. Thanks to williamstosh.
 - **Better detection for older games.** RHI recognises DirectDraw, Glide and DirectX 10 more reliably. For Unreal Engine 1 and 2 games, it checks which renderer the game is configured to use. Thanks to williamstosh.
 - **Clearer NR Nexus installs and updates.** Follow the download, file checks, extraction and installation as they happen. The status bar also shows automatic downloads. **NR Nexus guide →** opens the player wiki with setup help, compatibility tables and troubleshooting. Thanks to williamstosh.
+- **Atomic Heart.** After installing RenoDX, RHI asks whether you want DLSS Fix. DLSS Fix only works with **FG Preset A**. Choose **Yes** to switch the game to **Global + Select** and configure the add-on automatically.
 
 #### Appearance and languages
 

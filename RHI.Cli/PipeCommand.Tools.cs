@@ -76,7 +76,7 @@ public partial record PipeCommand
                 return (sub, rest.Count) switch
                 {
                     ("" or "list", <= 1) => Make("monitors"),
-                    ("color-profile", 2) => Make("monitors", null, null, ("monitor", rest[1])),
+                    ("color-profile" or "gamma", 2) => Make("monitors", null, null, ("monitor", rest[1])),
                     ("color-profile", 3) => Make("monitors", null, null, ("monitor", rest[1]), ("color-profile", rest[2])),
                     _ => null,
                 };

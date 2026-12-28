@@ -69,6 +69,13 @@ public static class Program
           monitor list                          Monitors with HDR state and colour profiles
           monitor color-profile <monitor> [<profile>]
                                                 Read or switch a monitor's colour profile
+          monitor gamma <monitor> [--sdr-gamma on|off] [--gamma 2.2|2.4] [--black-floor 0..1] [--pause-for-hdr on|off] [--restore-on-exit on|off]
+                                                [--eotf-boost on|off] [--boost-strength 0..100] [--boost-peak 0|80..10000] [--boost-roll-off on|off]
+                                                [--paper-white 80..480] [--follow-windows on|off]
+                                                Read or adjust SDR gamma, static desktop EOTF boost and SDR paper white on one HDR monitor.
+                                                Paper white sets manual nits. Use --follow-windows on alone to restore Windows brightness.
+                                                Peak 0 uses the profile peak. Boost pauses for detected games and stops on exit.
+                                                Turn both effects off to restore the original calibration.
           tune list | tune options              Tune presets and tuned games | every setting a preset can have
           tune game <game> [--preset "RHI Tuned"] [--dry-run] [--force]
                                                 Set a game up with a Tune preset (--dry-run: only show the plan)
@@ -100,8 +107,8 @@ public static class Program
                                                 Uninstall the game itself and clean up after it (--ask-in-steam: let Steam do it)
           game set-folder <game> <path> [--move-mods] [--force] | game reset-folder <game> [--move-mods]
                                                 Change a game's install folder, or go back to the detected one
-          game overrides <game> [--exe <path>|auto] [--api ddraw|glide|dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]
-                                                Read or set the launch executable, graphics API and bitness
+          game overrides <game> [--exe <path>|auto] [--api ddraw|glide|dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--gamma-override auto|always|never] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]
+                                                Read or set the launch executable, graphics API, bitness and SDR gamma
           game graphics <game> [--action status|preview|install|uninstall|recover-uninstall] [--route dgvoodoo11|dgvoodoo12|d3d8to9|dxvk]
             [--api ddraw|glide|dx8|dx9 --exe <filename.exe>] [--borderless on|off] [--variant stable|development|liliumhdr] [--force]
                                                 Status includes game and Carrier ReShade hosts, local add-on path and Vulkan WSI.

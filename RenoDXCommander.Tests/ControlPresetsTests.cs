@@ -263,6 +263,197 @@ public class ControlPresetsTests
     }
 
     [Fact]
+    public async Task Gamma_MonitorCliAndMcpUseTheSameSettings()
+    {
+        var read = Cli("monitor", "gamma", "DISPLAY1");
+        Assert.Equal("monitors", read.Command);
+        Assert.False(HasGammaOptions(read.Options));
+        Assert.NotNull(PipeCommand.Parse(["monitor", "gamma", "--sdr-gamma", "on"]).Error);
+        Assert.NotNull(PipeCommand.Parse(["monitor", "list", "--sdr-gamma", "on"]).Error);
+        var cliOptions = Cli("monitor", "gamma", "DISPLAY1", "--sdr-gamma", "on", "--gamma", "2.4",
+            "--black-floor", "0.1", "--pause-for-hdr", "off", "--restore-on-exit", "off").Options!;
+        var mcp = await Mcp("rhi_monitors", new JsonObject
+        {
+            ["monitor"] = "DISPLAY1", ["sdr-gamma"] = true, ["gamma"] = 2.4, ["black-floor"] = 0.1,
+            ["pause-for-hdr"] = false, ["restore-on-exit"] = false,
+        });
+        foreach (var options in new[] { cliOptions, mcp.Sent!.Options! })
+        {
+            Assert.Equal("DISPLAY1", options["monitor"]);
+            Assert.True(HasGammaOptions(options));
+            Assert.True(TryParseGammaOptions(options, new GammaOptions(), out var parsed, out _));
+            Assert.True(parsed.Enabled);
+            Assert.Equal(2.4, parsed.Gamma);
+            Assert.Equal(0.1, parsed.BlackFloor);
+            Assert.False(parsed.PauseForHdr);
+            Assert.False(parsed.RestoreOnExit);
+            Assert.True(TryParseGammaOptions(new Dictionary<string, string> { ["sdr-gamma"] = "off" }, parsed, out var disabled, out _));
+            Assert.Equal(parsed with { Enabled = false }, disabled);
+        }
+    }
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(203)]
+    [InlineData(480)]
+    public async Task PaperWhite_CliAndMcpSelectManualAndKeepOtherSettings(int nits)
+    {
+        var cli = Cli("monitor", "gamma", "DISPLAY1", "--paper-white", nits.ToString()).Options!;
+        var mcp = await Mcp("rhi_monitors", new JsonObject
+        {
+            ["monitor"] = "DISPLAY1", ["paper-white"] = nits, ["follow-windows"] = false,
+        });
+        var original = new GammaOptions(Gamma: 2.4, BoostStrength: 76);
+        foreach (var options in new[] { cli, mcp.Sent!.Options! })
+        {
+            Assert.True(HasGammaOptions(options));
+            Assert.True(HasPaperWhiteOptions(options));
+            Assert.False(HasProfileOptions(options));
+            Assert.True(TryParseGammaOptions(options, original, out var parsed, out _));
+            Assert.Equal(original with { FollowWindows = false, PaperWhite = nits }, parsed);
+            Assert.False(parsed.AnyEnabled);
+            var follow = Cli("monitor", "gamma", "DISPLAY1", "--follow-windows", "on").Options!;
+            Assert.True(HasGammaOptions(follow));
+            Assert.True(TryParseGammaOptions(follow, parsed, out var automatic, out _));
+            Assert.Equal(parsed with { FollowWindows = true }, automatic);
+            var read = GammaResult(automatic, new GammaStatus("Off", WindowsWhiteNits: 176.08));
+            Assert.True(read["followWindows"]!.GetValue<bool>());
+            Assert.Equal(nits, read["paperWhite"]!.GetValue<int>());
+            Assert.Equal("Windows", read["paperWhiteState"]!.GetValue<string>());
+            Assert.Equal(176.08, read["windowsWhiteNits"]!.GetValue<double>());
+            var reuse = Cli("monitor", "gamma", "DISPLAY1", "--follow-windows", "off", "--sdr-gamma", "on").Options!;
+            Assert.True(HasProfileOptions(reuse));
+            Assert.True(TryParseGammaOptions(reuse, automatic, out var manual, out _));
+            Assert.Equal(parsed with { Enabled = true }, manual);
+        }
+    }
+
+    [Fact]
+    public async Task PaperWhite_RejectsContradictoryInputsAndWrongCommands()
+    {
+        Assert.NotNull(PipeCommand.Parse(["monitor", "list", "--paper-white", "220"]).Error);
+        Assert.NotNull(PipeCommand.Parse(["game", "overrides", "Test", "--follow-windows", "off"]).Error);
+        var mcp = await Mcp("rhi_monitors", new JsonObject
+        {
+            ["monitor"] = "DISPLAY1", ["paper-white"] = 220, ["follow-windows"] = true,
+        });
+        var current = new GammaOptions(Enabled: true);
+        Assert.False(TryParseGammaOptions(mcp.Sent!.Options!, current, out var parsed, out var error));
+        Assert.Equal(current, parsed);
+        Assert.NotEmpty(error);
+    }
+
+    [Fact]
+    public async Task DesktopBoost_CliAndMcpAgreeAndPreserveGammaSettings()
+    {
+        Assert.NotNull(PipeCommand.Parse(["monitor", "list", "--eotf-boost", "on"]).Error);
+        var cliOptions = Cli("monitor", "gamma", "DISPLAY1", "--eotf-boost", "on", "--boost-strength", "70",
+            "--boost-peak", "1300", "--boost-roll-off", "off").Options!;
+        var mcp = await Mcp("rhi_monitors", new JsonObject
+        {
+            ["monitor"] = "DISPLAY1", ["eotf-boost"] = true, ["boost-strength"] = 70,
+            ["boost-peak"] = 1300, ["boost-roll-off"] = false,
+        });
+        var original = new GammaOptions(Gamma: 2.4, PauseForHdr: false, RestoreOnExit: false);
+        Assert.False(original.AnyEnabled);
+        foreach (var options in new[] { cliOptions, mcp.Sent!.Options! })
+        {
+            Assert.True(HasGammaOptions(options));
+            Assert.True(TryParseGammaOptions(options, original, out var parsed, out _));
+            Assert.Equal(original with { EotfBoost = true, BoostStrength = 70, BoostPeak = 1300, BoostRollOff = false }, parsed);
+            Assert.True(parsed.AnyEnabled);
+            var gamma = new Dictionary<string, string> { ["sdr-gamma"] = "on" };
+            Assert.True(TryParseGammaOptions(gamma, parsed, out var both, out _));
+            Assert.Equal(parsed with { Enabled = true }, both);
+            var result = GammaResult(both, new GammaStatus("GammaOnly", 200));
+            Assert.Equal("GammaOnly", result["state"]!.GetValue<string>());
+            Assert.True(result["eotfBoost"]!.GetValue<bool>());
+            Assert.Equal(70, result["boostStrength"]!.GetValue<int>());
+            Assert.Equal(1300, result["boostPeak"]!.GetValue<int>());
+            Assert.False(result["boostRollOff"]!.GetValue<bool>());
+            var off = new Dictionary<string, string> { ["eotf-boost"] = "off" };
+            Assert.True(TryParseGammaOptions(off, both, out var gammaOnly, out _));
+            Assert.Equal(both with { EotfBoost = false }, gammaOnly);
+        }
+    }
+
+    [Theory]
+    [InlineData("boost-strength", "0")]
+    [InlineData("boost-strength", "100")]
+    [InlineData("boost-peak", "0")]
+    [InlineData("boost-peak", "80")]
+    [InlineData("boost-peak", "10000")]
+    [InlineData("boost-roll-off", "off")]
+    [InlineData("eotf-boost", "on")]
+    public void DesktopBoost_RecognisesEachSwitchIndependently(string key, string value)
+    {
+        var request = Cli("monitor", "gamma", "DISPLAY1", "--" + key, value);
+        Assert.True(HasGammaOptions(request.Options));
+        Assert.True(TryParseGammaOptions(request.Options!, new GammaOptions(), out _, out _));
+    }
+
+    [Theory]
+    [InlineData("paper-white", "79")]
+    [InlineData("paper-white", "481")]
+    [InlineData("paper-white", "203.5")]
+    [InlineData("paper-white", "")]
+    [InlineData("follow-windows", "sometimes")]
+    [InlineData("eotf-boost", "sometimes")]
+    [InlineData("boost-roll-off", "maybe")]
+    [InlineData("boost-peak", "79")]
+    [InlineData("boost-peak", "10001")]
+    [InlineData("boost-peak", "900.5")]
+    [InlineData("boost-strength", "-1")]
+    [InlineData("boost-strength", "101")]
+    [InlineData("boost-strength", "50.5")]
+    [InlineData("gamma", "2.3")]
+    [InlineData("gamma", "2,2")]
+    [InlineData("black-floor", "-1")]
+    [InlineData("black-floor", "1.01")]
+    [InlineData("black-floor", "NaN")]
+    [InlineData("pause-for-hdr", "sometimes")]
+    [InlineData("restore-on-exit", "")]
+    public void Gamma_InvalidOptionRejectsEntireChange(string key, string value)
+    {
+        var options = new Dictionary<string, string> { ["sdr-gamma"] = "on", [key] = value };
+        var original = new GammaOptions();
+        Assert.False(TryParseGammaOptions(options, original, out var result, out var error));
+        Assert.NotEmpty(error);
+        Assert.Equal(original, result);
+    }
+
+    [Fact]
+    public void Gamma_RefusesUnidentifiedOrClonedDisplays()
+    {
+        var target = new HdrToggleService.MonitorTarget("DISPLAY1", "LG TV", 1, 0, 1, true, false, 60, 0, "monitor-a");
+        var other = target with { GdiName = "DISPLAY2", DevicePath = "monitor-b", TargetId = 2, SourceId = 1 };
+        Assert.True(CanAdjustGamma(target, [target, other]));
+        Assert.False(CanAdjustGamma(target, [target, other with { GdiName = "DISPLAY1" }]));
+        Assert.False(CanAdjustGamma(target, [target, other with { SourceId = 0 }]));
+        Assert.False(CanAdjustGamma(target, [target, other with { DevicePath = "MONITOR-A" }]));
+        var unidentified = target with { DevicePath = "" };
+        Assert.False(CanAdjustGamma(unidentified, [unidentified]));
+        var sdr = target with { HdrSupported = false };
+        Assert.False(CanAdjustGamma(sdr, [sdr]));
+    }
+
+    [Fact]
+    public async Task Gamma_GameOverridePreservesStoreAndRequiresKnownValue()
+    {
+        var cliGame = Cli("game", "overrides", "Control", "--store", "Steam", "--gamma-override", "never");
+        var mcpGame = (await Mcp("rhi_game_overrides", new JsonObject
+            { ["game"] = "Control", ["store"] = "Steam", ["gamma-override"] = "never" })).Sent!;
+        foreach (var game in new[] { cliGame, mcpGame })
+        {
+            Assert.Equal("Steam", game.Store);
+            Assert.Equal("Never", ParseGammaOverride(game.Options!["gamma-override"]));
+        }
+        Assert.Equal("Always", ParseGammaOverride("ALWAYS"));
+        Assert.Equal("Auto", ParseGammaOverride("auto"));
+        Assert.Null(ParseGammaOverride("on"));
+    }
+
+    [Fact]
     public void Cli_Displays()
     {
         var add = Cli("display-mode", "add", "Desk", "--set", "Hdr=On");

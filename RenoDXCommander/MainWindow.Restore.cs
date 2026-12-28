@@ -324,7 +324,7 @@ public sealed partial class MainWindow
                     CrashReporter.Log($"[MainWindow.InstallForRestoreAsync] '{card.GameName}': no RenoDX mod RHI can download");
                     return;
                 }
-                await ViewModel.InstallModCommand.ExecuteAsync(card);
+                await ViewModel.InstallModCoreAsync(card, offerDlssFix: false);
                 break;
             case BackupComponents.Luma:
                 await ViewModel.InstallLumaAsync(card);

@@ -159,6 +159,7 @@ paths:
 - `skipWarning` parameter: no `[RelayCommand]` (generator doesn't support optional params)
 
 ### DLSS Fix
+- Interactive Atomic Heart RenoDX installs ask first. Only Yes allows a download or selection change. Unattended installs skip this offer. Interactive installs call `EnsureAtomicHeartDlssFixAsync` to add DLSS Fix via Global + Select for that store. Use the existing add-on deployment and INI path. Keep Update All independent so later manual changes stick.
 - `ApplyOrRemoveDlssFixIni`: writes `[ADDON]` LoadFromDllMain + `[RENODX-DLSSFIX]` paths
 - Falls back to `TryFastDetect` when `card.DlssDetection` is null (cached startup)
 - Early return paths in `DeployAddonsForCard` must also call the INI method

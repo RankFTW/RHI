@@ -163,6 +163,7 @@ public static class GameReportEncoder
         {
             var ovLines = new List<string>();
             if (ov["bitnessOverride"] is string bov && bov != "Auto") ovLines.Add($"Bitness: {bov}");
+            if (ov["sdrGammaOverride"] is string gamma && gamma != "Auto") ovLines.Add($"SDR gamma correction: {gamma}");
             if (ov["apiOverride"] is string aov && aov != "Auto") ovLines.Add($"API: {aov}");
             if (ov["reShadeChannelOverride"] is string rcov && rcov != "Global") ovLines.Add($"RS Channel: {rcov}");
             if (ov["folderOverride"] is string fov && !string.IsNullOrEmpty(fov)) ovLines.Add($"Folder: `{fov}`");
@@ -422,6 +423,7 @@ public static class GameReportEncoder
             ["keepRsIniUpdated"] = vm.GetKeepRsIniUpdated(gameName, card.Source ?? ""),
             ["rsLoadAsAsi"] = vm.GetRsAsiMode(gameName, card.Source ?? ""),
             ["rhiOverlayOff"] = vm.IsOverlayDisabled(gameName, card.Source ?? ""),
+            ["sdrGammaOverride"] = vm.GetGammaOverride(card.GameName, card.Source ?? ""),
             ["displayMode"] = vm.DisplayModesOn ? vm.ActiveDisplayModeName(card) : null,
             ["displayModeItems"] = vm.DisplayModesOn ? vm.DisplayModeStore.ItemsFor(ViewModels.MainViewModel.DisplayModeKey(card)).ToList() : null,
             ["tunePreset"] = vm.TunedStateFor(card)?.PresetName,

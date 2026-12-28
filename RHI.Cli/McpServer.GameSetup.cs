@@ -83,7 +83,7 @@ public static partial class McpServer
             }
             case "rhi_game_overrides":
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
-                    : (Request("game-overrides", Options("exe", "api", "bitness", "exclude-updates", "include-updates", "force")), QuickTimeout, null);
+                    : (Request("game-overrides", Options("exe", "api", "bitness", "gamma-override", "exclude-updates", "include-updates", "force")), QuickTimeout, null);
 
             case "rhi_custom_dlls":
                 switch ((Text("action") ?? "list").ToLowerInvariant())
@@ -184,12 +184,13 @@ public static partial class McpServer
             ("variant", "string", "DXVK only: stable, development or liliumhdr", false),
             ("pipeline", "string", "Pipeline action only. DX8 on DXVK Stable 3.2.1: auto (default) or reduce-stutter (may lower sustained FPS). Changes only the game's managed dxvk.conf", false),
             ("force", "boolean", "Only after user confirmation of the reported risks", false)));
-        yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides, and which components Update All leaves alone in it. Without any of them it only reads.", Schema(
+        yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API, bitness and SDR gamma overrides, and which components Update All leaves alone in it. Without any of them it only reads.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("exe", "string", "Full path of the .exe to launch, or 'auto'", false),
             ("api", "string", "'auto', 'ddraw', 'glide', 'dx8' to 'dx12', 'vulkan' or 'opengl'", false),
             ("bitness", "string", "'32', '64' or 'auto'", false),
+            ("gamma-override", "string", "For enabled monitors, 'auto', 'always' apply SDR gamma or 'never' apply it in this game", false),
             ("exclude-updates", "string", "Comma-separated components Update All and automatic updates leave alone in this game: reshade, renodx, relimiter, display-commander, optiscaler, re-framework, dxvk, luma", false),
             ("include-updates", "string", "Comma-separated components to update again", false),
             ("force", "boolean", "Go ahead when the change uninstalls ReShade or other components", false)));

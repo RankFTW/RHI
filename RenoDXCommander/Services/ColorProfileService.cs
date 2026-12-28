@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 namespace RenoDXCommander.Services;
 
-public static class ColorProfileService
+public static partial class ColorProfileService
 {
     /// <summary>The profiles Windows lists for a monitor in its current mode, and the one in use (file names).</summary>
     public sealed record MonitorProfiles(List<string> Profiles, string? Current, bool AdvancedColor);
@@ -42,7 +42,7 @@ public static class ColorProfileService
     private static extern IntPtr LocalFree(IntPtr hMem);
 
     /// <summary>The monitor's profiles for its current mode (HDR / ACM or SDR). Empty list when there are none or on failure.</summary>
-    public static MonitorProfiles GetProfiles(HdrToggleService.MonitorTarget m)
+    public static MonitorProfiles GetProfiles(HdrToggleService.MonitorTarget m, bool includeGenerated = false)
     {
         bool ac = m.AdvancedColor || m.HdrOn;
         var list = new List<string>();
@@ -77,6 +77,11 @@ public static class ColorProfileService
                                        or UnauthorizedAccessException or IOException)
         {
             CrashReporter.Log($"[ColorProfileService.GetProfiles] '{m.Name}' failed — {ex.Message}");
+        }
+        if (!includeGenerated)
+        {
+            list.RemoveAll(Generated);
+            if (current != null && Generated(current)) current = GammaService.Original(m.DevicePath);
         }
         return new MonitorProfiles(list, current, ac);
     }
