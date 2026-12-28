@@ -288,6 +288,7 @@ public partial class DetailPanelBuilder
         }
 
         // Forget the game's display mode state (what it swaps and its values per mode; files are left alone)
+        vm.SetGammaOverride(name, "Auto", store);
         vm.ResetDisplayModeState(card);
         _window.RefreshDisplayModeUi(card);
 

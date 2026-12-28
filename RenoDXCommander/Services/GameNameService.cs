@@ -82,6 +82,7 @@ public partial class GameNameService : IGameNameService
 
     /// <summary>Per-game custom screenshot folder (Spotlight's Screenshots panel, RHI overlay). Key = "GameName|Store", Value = folder path. Absent = ReShade's folder.</summary>
     private Dictionary<string, string> _screenshotFolderOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _gammaOverrides = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Per-game ReLimiter major version choice. Key = "GameName|Store", Value = "3" or "4". Absent = Automatic (v4 where it qualifies).</summary>
     private Dictionary<string, string> _ulMajorChoice = new(StringComparer.OrdinalIgnoreCase);
@@ -268,6 +269,7 @@ public partial class GameNameService : IGameNameService
     public Dictionary<string, string> UlPinnedVersion => _ulPinnedVersion;
     /// <summary>Per-game custom screenshot folder. Key = "GameName|Store", Value = folder path. Absent = ReShade's folder.</summary>
     public Dictionary<string, string> ScreenshotFolderOverrides => _screenshotFolderOverrides;
+    public Dictionary<string, string> GammaOverrides => _gammaOverrides;
     /// <summary>Per-game ReLimiter major version choice ("3" / "4"). Absent = Automatic.</summary>
     public Dictionary<string, string> UlMajorChoice => _ulMajorChoice;
     /// <summary>Per-game NR runtime version override. Key = "GameName|Store", Value e.g. "310.8.2". Absent = default.</summary>
@@ -677,6 +679,11 @@ public partial class GameNameService : IGameNameService
         _screenshotFolderOverrides = new(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in shotFolderDict) _screenshotFolderOverrides[kv.Key] = kv.Value;
 
+        var gammaDict = Load<Dictionary<string, string>>("GammaOverrides",
+            new(StringComparer.OrdinalIgnoreCase));
+        _gammaOverrides = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in gammaDict) if (kv.Value is "Always" or "Never") _gammaOverrides[kv.Key] = kv.Value;
+
         var ulMajorDict = Load<Dictionary<string, string>>("UlMajorChoice",
             new(StringComparer.OrdinalIgnoreCase));
         _ulMajorChoice = new(StringComparer.OrdinalIgnoreCase);
@@ -1052,6 +1059,8 @@ public partial class GameNameService : IGameNameService
                 else s.Remove("UlPinnedVersion");
                 if (_screenshotFolderOverrides.Count > 0) s["ScreenshotFolderOverrides"] = JsonSerializer.Serialize(_screenshotFolderOverrides);
                 else s.Remove("ScreenshotFolderOverrides");
+                if (_gammaOverrides.Count > 0) s["GammaOverrides"] = JsonSerializer.Serialize(_gammaOverrides);
+                else s.Remove("GammaOverrides");
                 if (_ulMajorChoice.Count > 0) s["UlMajorChoice"] = JsonSerializer.Serialize(_ulMajorChoice);
                 else s.Remove("UlMajorChoice");
                 s["NrMethodOverrides"] = JsonSerializer.Serialize(_nrMethodOverrides);
@@ -1319,6 +1328,7 @@ public partial class GameNameService : IGameNameService
         rename.MoveKeys(_osNightlyBuild);
         rename.MoveKeys(_ulPinnedVersion);
         rename.MoveKeys(_screenshotFolderOverrides);
+        rename.MoveKeys(_gammaOverrides);
         rename.MoveKeys(_ulMajorChoice);
         rename.MoveKeys(_rtxEncoreKeepGameIntel);
         rename.MoveKeys(_nrMethodOverrides);

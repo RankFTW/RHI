@@ -65,6 +65,19 @@ internal sealed partial class DetailLayoutHost
         AddInstallFolderRow(launching, card, runAfterClose);
         AddLaunchRows(launching, card);
         AddDisplayLayoutRow(launching, card);
+        var gamma = new ComboBox { MinWidth = 155 };
+        gamma.Items.Add(L("Automatic"));
+        gamma.Items.Add(L("Always apply"));
+        gamma.Items.Add(L("Never apply"));
+        var vm = _window.ViewModel;
+        gamma.SelectedIndex = vm.GetGammaOverride(card.GameName, card.Source ?? "") switch { "Always" => 1, "Never" => 2, _ => 0 };
+        gamma.SelectionChanged += (_, _) =>
+        {
+            if (gamma.SelectedIndex >= 0)
+                vm.SetGammaOverride(card.GameName, gamma.SelectedIndex switch { 1 => "Always", 2 => "Never", _ => "Auto" }, card.Source ?? "");
+        };
+        AddGameSettingRow(launching, L("SDR gamma correction"),
+            L("While this game is in front, override automatic HDR detection on monitors with correction enabled."), gamma);
         AddSteamUpdateBlockRow(launching, card);
 
         var overlay = Group();

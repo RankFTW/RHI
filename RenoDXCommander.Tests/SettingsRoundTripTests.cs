@@ -52,6 +52,22 @@ public class SettingsRoundTripTests : IDisposable
         svc.FlushPendingSave();
     }
 
+    [Fact]
+    public void GammaOverrideSurvivesReloadAndResetByStore()
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        service.GammaOverrides["Control|Steam"] = "Never";
+        service.GammaOverrides["Control|GOG"] = "Always";
+        Save(service, dll);
+        service = Load(dll);
+        Assert.Equal("Never", service.GammaOverrides["control|steam"]);
+        service.GammaOverrides.Remove("Control|Steam");
+        Save(service, dll);
+        service = Load(dll);
+        Assert.Equal("Always", Assert.Single(service.GammaOverrides).Value);
+    }
+
     private static Dictionary<string, string> RawSettings() =>
         JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SettingsPath))!;
 

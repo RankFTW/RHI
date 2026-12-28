@@ -139,6 +139,7 @@ public interface IGameNameService
     /// <summary>Per-game pinned ReLimiter version. Key = "GameName|Store", Value = release tag. Absent = Latest.</summary>
     Dictionary<string, string> UlPinnedVersion { get; }
     /// <summary>Per-game custom screenshot folder. Key = "GameName|Store", Value = folder path. Absent = ReShade's folder.</summary>
+    Dictionary<string, string> GammaOverrides { get; }
     Dictionary<string, string> ScreenshotFolderOverrides { get; }
     /// <summary>Per-game ReLimiter major version choice ("3" / "4"). Absent = Automatic.</summary>
     Dictionary<string, string> UlMajorChoice { get; }

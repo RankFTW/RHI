@@ -111,6 +111,14 @@ RHI.Cli display-layout [list]                # which displays are on while a gam
 RHI.Cli display-layout default extend        # or game "<game>" "only LG TV" / "main LG TV" (all on, TV the main display); save|rename|delete "<name>"
 RHI.Cli monitor list                         # monitors, HDR state, colour profiles
 RHI.Cli monitor color-profile "<monitor>" "<profile>"
+RHI.Cli monitor gamma <monitor> [--sdr-gamma on|off] [--gamma 2.2|2.4] [--black-floor 0..1] [--pause-for-hdr on|off] [--restore-on-exit on|off] [--eotf-boost on|off] [--boost-strength 0..100] [--boost-peak 0|80..10000] [--boost-roll-off on|off] [--paper-white 80..480] [--follow-windows on|off]
+# --paper-white sets manual SDR brightness in whole nits, independent of gamma or boost. No ICC profile required.
+# --follow-windows on restores Windows brightness. Omit --paper-white with on. Use off to reuse the last target.
+# sdrGamma.paperWhite is the target. windowsWhiteNits is the Windows readback (0 when unavailable).
+# Read sdrGamma.state, whiteNits and eotfBoost in the reply. Both effects affect the entire HDR monitor.
+# Desktop boost is static. Strength is a whole percentage. Peak 0 uses the profile peak in nits.
+# Boost always pauses for detected foreground games (GammaOnly if SDR gamma remains active) and forces original calibration on exit.
+# Use --sdr-gamma off --eotf-boost off to restore the original profile.
 RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have ("20-1000" = any number)
 RHI.Cli tune game "<game>" [--preset "RHI Tuned"] [--dry-run]   # one-step setup; always show the dry run first
 RHI.Cli tune game "<game>" --update [--dry-run]   # after editing a preset: apply what changed to a game tuned with it
@@ -130,7 +138,7 @@ RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of 
 RHI.Cli game uninstall "<game>" [--keep-folder] [--ask-in-steam] --force    # uninstall the game itself, often with no further question (only when the user asked for it)
 RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install folder
 RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
-RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
+RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto] [--gamma-override auto|always|never]
 RHI.Cli game overrides "<game>" --exclude-updates dxvk,luma # Update All leaves these alone in this game; --include-updates undoes it
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played

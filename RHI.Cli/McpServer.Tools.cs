@@ -80,7 +80,8 @@ public static partial class McpServer
             }
 
             case "rhi_monitors":
-                return Send("monitors", QuickTimeout, null, "monitor", "color-profile");
+                return Send("monitors", QuickTimeout, null, "monitor", "color-profile", "sdr-gamma", "gamma", "black-floor", "pause-for-hdr", "restore-on-exit",
+                    "eotf-boost", "boost-strength", "boost-peak", "boost-roll-off", "paper-white", "follow-windows");
 
             case "rhi_gyro4all":
                 return Text("game") == null ? Wrong("Missing required argument 'game'.") : Send("gyro4all", InstallTimeout, action ?? "status", "dll-name", "force");
@@ -149,9 +150,20 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("force", "boolean", "Confirm deleting a saved layout", false)));
 
-        yield return Tool("rhi_monitors", "List the monitors with their HDR state and colour profiles, or switch a monitor to one of its profiles.", Schema(
+        yield return Tool("rhi_monitors", "List HDR state, colour profiles, SDR paper white, SDR gamma and static desktop EOTF boost. Change profiles separately from calibration. Both effects affect the entire HDR display. Disable both to restore calibration.", Schema(
             ("monitor", "string", "Monitor name or its display ('DISPLAY1'); leave out to list every monitor", false),
-            ("color-profile", "string", "Profile file name from the monitor's colorProfiles", false)));
+            ("color-profile", "string", "Profile file name from the monitor's colorProfiles", false),
+            ("paper-white", "integer", "Set SDR paper white in whole nits (80 to 480). This selects manual brightness without requiring an ICC profile.", false),
+            ("follow-windows", "boolean", "Follow Windows SDR brightness. False uses the saved manual target. Omit paper-white when true.", false),
+            ("sdr-gamma", "boolean", "Enable experimental SDR gamma correction", false),
+            ("gamma", "number", "Target gamma of 2.2 or 2.4", false),
+            ("black-floor", "number", "Black floor in nits from 0 to 1", false),
+            ("pause-for-hdr", "boolean", "Pause SDR gamma for detected foreground HDR games", false),
+            ("restore-on-exit", "boolean", "Restore calibration on exit. This is automatic when desktop EOTF boost is enabled.", false),
+            ("eotf-boost", "boolean", "Enable experimental static desktop boost. It pauses for detected foreground games and stops on exit.", false),
+            ("boost-strength", "integer", "Boost strength from 0 to 100 percent", false),
+            ("boost-peak", "integer", "Peak brightness in nits from 80 to 10000, or 0 for the profile peak", false),
+            ("boost-roll-off", "boolean", "Gradually reduce boost near peak brightness", false)));
 
         yield return Tool("rhi_gyro4all", "Gyro4All (native gyro aiming for offline single-player games): status with its compatibility list entry, install or update, adopt a copy installed by hand, uninstall, or fix old Visual C++ files that turn gyro off.", Schema(
             ("game", "string", "Game name", true),

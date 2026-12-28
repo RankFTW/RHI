@@ -40,3 +40,8 @@ Shared by Claude and Gemini (see `AGENTS.md`). Decisions RankFTW has made about 
 
 - **Startup speed-ups (review item 6.5)** declined 3 Dec 2026 (precomputed `GetGenericNote` lookups, pre-normalised `MatchesGameSet` sets, reading DXVK records once per scan): background-only gain, real risks. Don't re-suggest unless a user reports slow scans on a big library. RHI's memory use (~890 MB private, 50–210 MB managed) is a separate open question (needs a non-admin run to investigate).
 - **Velopack** planned 14 Nov 2026, on hold. Don't start unless the user brings it back. Blockers to settle first: Velopack needs 3-part SemVer (clashes with the 4th-number hotfix scheme in `docs/beta-channel.md`); the package ID must not be "RHI" (its `%LocalAppData%\<id>` install root would collide with RHI's data folder); per-user install vs Program Files; single-file vs folder publish.
+
+- **SDR gamma correction (28 Dec 2026).** Opt-in experimental toggle in Settings → Display → Monitors, independently implemented with Windows MHC2 profiles. Per-monitor gamma and black floor, game exceptions, automatic pause for detected HDR games and restoration on exit by default.
+- **Desktop EOTF Boost (28 Dec 2026).** Desktop only. Pause on detected games including SDR, independently of SDR gamma overrides. Keep in-game brightness compensation with the user’s ReShade shader.
+- **SDR paper white (28 Dec 2026).** Per-monitor control in nits. Follow Windows by default. Keep brightness independent of gamma correction and desktop boost.
+- **Atomic Heart (28 Dec 2026).** Offer DLSS Fix with a Yes/No popup after RenoDX installation. Only install it on Yes. No and dismissal leave add-on settings alone.

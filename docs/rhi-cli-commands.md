@@ -112,6 +112,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli display-layout save <name>` / `rename <name> <new name>` / `delete <name> [--force]` | Save the current Windows layout, or rename / delete a saved one |
 | `.\RHI.Cli monitor list` | List monitors with HDR state and colour profiles |
 | `.\RHI.Cli monitor color-profile <monitor> [<profile>]` | Read or switch a monitor's colour profile |
+| `.\RHI.Cli monitor gamma <monitor> [--sdr-gamma on\|off] [--gamma 2.2\|2.4] [--black-floor 0..1] [--pause-for-hdr on\|off] [--restore-on-exit on\|off] [--eotf-boost on\|off] [--boost-strength 0..100] [--boost-peak 0\|80..10000] [--boost-roll-off on\|off] [--paper-white 80..480] [--follow-windows on\|off]` | Read or adjust SDR paper white, gamma and static desktop EOTF boost on one HDR monitor. Set paper white in whole nits to select manual brightness without an ICC profile. Use `--follow-windows on` to return to Windows brightness or `--follow-windows off` to reuse the saved target. Boost strength is a whole percentage. Peak 0 uses the profile peak in nits. Boost pauses for detected foreground games and restores the original calibration on exit, even with `--restore-on-exit off`. Disable both effects to restore calibration. |
 
 ### Game Management & Settings
 
@@ -122,7 +123,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli game uninstall <game> [--keep-folder] [--ask-in-steam] [--force]` | Uninstall the game itself. Steam games are uninstalled by RHI (Steam closes and opens again; `--ask-in-steam` lets Steam do it and ask), others by their store or uninstaller. Once it's gone, RHI uninstalls its components, takes it off the list and moves what's left in its folder to the Recycle Bin (`--keep-folder` leaves it). Nothing happens without `--force`; RHI must stay open until it's done |
 | `.\RHI.Cli game set-folder <game> <path> [--move-mods] [--force]` | Change a game's install folder; `--move-mods` takes the installed mods along |
 | `.\RHI.Cli game reset-folder <game> [--move-mods] [--force]` | Go back to the detected install folder |
-| `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]` | Read or set the launch executable, graphics API and bitness, and which components Update All leaves alone |
+| `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--gamma-override auto\|always\|never] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]` | Read or set the launch executable, graphics API, bitness, SDR gamma override and which components Update All leaves alone |
 | `.\RHI.Cli game size <game>` | Size on disk of the whole game folder, mods included |
 | `.\RHI.Cli game times <game>` | How long it takes to beat (main story, with extras, 100%; averages from IGDB) and how long you've played it |
 | `.\RHI.Cli game activity <game>` | When you played it: minutes per day for the last 30 days, and the last sessions |

@@ -12,6 +12,22 @@ namespace RenoDXCommander;
 // Game-specific dialogs: foreign DLL confirmation, game notes, and UE-Extended warning.
 public partial class DialogService
 {
+    internal async Task<bool> ConfirmAtomicHeartDlssFixAsync()
+    {
+        if (_window.IsShuttingDown || _window.Content?.XamlRoot is not { } root) return false;
+        var dialog = new ContentDialog
+        {
+            Title = L("Install DLSS Fix for Atomic Heart?"),
+            Content = L("RenoDX is installed. DLSS Fix helps ReShade run on native frames when DLSS Frame Generation is on.\n\nDLSS Fix only works with FG Preset A.\n\nIf you choose Yes, RHI will switch this game to Global + Select, add DLSS Fix and configure ReShade.ini."),
+            PrimaryButtonText = L("Yes"),
+            CloseButtonText = L("No"),
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = root,
+            RequestedTheme = ElementTheme.Dark,
+        };
+        return await ShowSafeAsync(dialog) == ContentDialogResult.Primary && !_window.IsShuttingDown;
+    }
+
     // ── Foreign DLL Confirmation Dialogs ────────────────────────────────────────
 
     public async Task<bool> ShowForeignDxgiConfirmDialogAsync(GameCardViewModel card, string dxgiPath)

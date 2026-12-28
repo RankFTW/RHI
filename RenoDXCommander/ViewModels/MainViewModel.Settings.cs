@@ -1682,6 +1682,8 @@ public partial class MainViewModel
         SaveNameMappings();
     }
 
+    private readonly object _atomicHeartAddonGate = new();
+
     /// <summary>
     /// Deploys add-ons for this copy of the game (a name alone can match another store's copy).
     /// Called after a ReShade install and after add-on selection changes.
@@ -1691,7 +1693,15 @@ public partial class MainViewModel
         if (string.IsNullOrEmpty(card.InstallPath)) return Task.CompletedTask;
         var gameName = card.GameName;
 
+        // ReShade's prerequisite install can still be syncing the previous selection.
+        // Serialize these two deployments so the old one cannot undo DLSS Fix.
         return Task.Run(() =>
+        {
+            if (IsAtomicHeart(gameName)) { lock (_atomicHeartAddonGate) Deploy(); }
+            else Deploy();
+        });
+
+        void Deploy()
         {
             try
             {
@@ -1838,7 +1848,7 @@ public partial class MainViewModel
             {
                 _crashReporter.Log($"[MainViewModel.DeployAddonsForCard] Failed for '{gameName}' — {ex.Message}");
             }
-        });
+        }
     }
 
     /// <summary>
@@ -1846,6 +1856,10 @@ public partial class MainViewModel
     /// based on whether DLSS Fix is deployed and the game has DLSS/Streamline paths detected.
     /// </summary>
     private void ApplyOrRemoveDlssFixIni(GameCardViewModel card, List<string> selection)
+        => ApplyOrRemoveDlssFixIni(card, selection, _dlssStreamlineService, _crashReporter);
+
+    internal static void ApplyOrRemoveDlssFixIni(GameCardViewModel card, List<string> selection,
+        IDlssStreamlineService detector, ICrashReporter log)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
@@ -1864,12 +1878,14 @@ public partial class MainViewModel
             var detection = card.DlssDetection;
             if (detection == null && !string.IsNullOrEmpty(card.InstallPath))
             {
-                try { detection = _dlssStreamlineService.TryFastDetect(card.GameName, card.InstallPath); }
+                try { detection = detector.TryFastDetect(card.GameName, card.InstallPath); }
                 catch { /* non-critical fallback */ }
             }
-            if ((detection == null || !detection.HasAny) && !string.IsNullOrEmpty(card.InstallPath))
+            bool incompleteFixPaths = dlssFixActive && IsAtomicHeart(card.GameName) &&
+                (!File.Exists(detection?.DlssPath) || !File.Exists(detection?.StreamlineInterposerPath));
+            if ((detection == null || !detection.HasAny || incompleteFixPaths) && !string.IsNullOrEmpty(card.InstallPath))
             {
-                try { detection = _dlssStreamlineService.Detect(card.InstallPath); }
+                try { detection = detector.Detect(card.InstallPath); }
                 catch { /* non-critical fallback */ }
             }
 
@@ -1910,7 +1926,7 @@ public partial class MainViewModel
                     ini["RENODX-DLSSFIX"]["StreamlinePath"] = slInterposerPath;
 
                 AuxInstallService.WriteIni(iniPath, ini);
-                _crashReporter.Log($"[ApplyOrRemoveDlssFixIni] Applied DLSS Fix INI settings for '{card.GameName}' — StreamlinePath={slInterposerPath ?? "(none)"}");
+                log.Log($"[ApplyOrRemoveDlssFixIni] Applied DLSS Fix INI settings for '{card.GameName}' — StreamlinePath={slInterposerPath ?? "(none)"}");
             }
             else
             {
@@ -1930,7 +1946,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            _crashReporter.Log($"[ApplyOrRemoveDlssFixIni] Failed for '{card.GameName}' — {ex.Message}");
+            log.Log($"[ApplyOrRemoveDlssFixIni] Failed for '{card.GameName}' — {ex.Message}");
         }
     }
 
@@ -2306,6 +2322,18 @@ public partial class MainViewModel
 
     /// <summary>Flush any pending debounced saves. Call on app shutdown.</summary>
     public void FlushPendingSaves() => _gameNameService.FlushPendingSave();
+
+    public string GetGammaOverride(string name, string store = "")
+        => GammaOverrides.GetValueOrDefault(GameKey.From(name, store).ToKey(), "Auto");
+
+    public void SetGammaOverride(string name, string value, string store = "")
+    {
+        var key = GameKey.From(name, store).ToKey();
+        if (value == "Auto") GammaOverrides.Remove(key);
+        else if (value is "Always" or "Never") GammaOverrides[key] = value;
+        else throw new ArgumentException(nameof(value));
+        SaveNameMappings();
+    }
 
     private void SaveNameMappings()
     {

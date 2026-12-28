@@ -63,6 +63,9 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps" or "--reshade-banner" or "--check-dxvk" or "--check-luma"
+                    or "--sdr-gamma" or "--gamma" or "--black-floor" or "--pause-for-hdr" or "--restore-on-exit" or "--gamma-override"
+                    or "--eotf-boost" or "--boost-strength" or "--boost-peak" or "--boost-roll-off"
+                    or "--paper-white" or "--follow-windows"
                     or "--as" or "--exe" or "--api" or "--bitness" or "--exclude-updates" or "--include-updates"
                     or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
@@ -93,6 +96,13 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         if (!Commands.Contains(command) && !ToolCommands.Contains(command)) return Invalid($"Unknown command '{words[0]}'.");
 
         var rest = words.Skip(1).ToList();
+        if (extraOpts.Keys.Any(k => k is "sdr-gamma" or "gamma" or "black-floor" or "pause-for-hdr" or "restore-on-exit"
+            or "eotf-boost" or "boost-strength" or "boost-peak" or "boost-roll-off" or "paper-white" or "follow-windows")
+            && (command != "monitor" || !string.Equals(rest.FirstOrDefault(), "gamma", StringComparison.OrdinalIgnoreCase)))
+            return Invalid("Use monitor gamma <monitor> to configure SDR paper white, gamma correction or desktop EOTF boost.");
+        if (extraOpts.ContainsKey("gamma-override")
+            && (command != "game" || !string.Equals(rest.FirstOrDefault(), "overrides", StringComparison.OrdinalIgnoreCase)))
+            return Invalid("Use game overrides <game> to set --gamma-override.");
         ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValues, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
 

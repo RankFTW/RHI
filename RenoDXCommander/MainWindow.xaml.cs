@@ -114,7 +114,9 @@ public sealed partial class MainWindow : Window
         });
 
         _dialogService = new DialogService(this);
+        ViewModel.ConfirmAtomicHeartDlssFix = _dialogService.ConfirmAtomicHeartDlssFixAsync;
         _settingsHandler = new SettingsHandler(this);
+        GammaService.Start(ViewModel, DispatcherQueue);
         _massDeployHandler = new MassDeployHandler(this);
         _installEventHandler = new InstallEventHandler(this, PickFolderAsync);
         SetControlPipeEnabled(ViewModel.Settings.ControlPipeEnabled);
@@ -519,6 +521,7 @@ public sealed partial class MainWindow : Window
             finally { Environment.Exit(0); }
         }, TaskScheduler.Default);
         RunShutdownStep("control pipe", ControlPipeServer.Stop);
+        var gammaCleanup = GammaService.StopAsync();
         // Never auto-thaw all suspended games on RHI exit/restart (thawing multiple heavy DX12 games
         // simultaneously can lock up the GPU driver). suspended_games.json stays on disk so RHI
         // re-attaches to them automatically on next launch.
@@ -545,6 +548,7 @@ public sealed partial class MainWindow : Window
                 RunShutdownStep("library-flush", ViewModel.FlushSaveLibrary);
             RunShutdownStep("window bounds", _windowStateManager.SaveWindowBounds);
         }
+        RunShutdownStep("HDR calibration", () => gammaCleanup.GetAwaiter().GetResult());
         RunShutdownStep("single instance", SingleInstanceService.Stop);
         _crashReporter.Log("[Shutdown] All steps complete — exiting");
         CrashReporter.Shutdown(); // flush async log channel (waits up to 2s for drain)

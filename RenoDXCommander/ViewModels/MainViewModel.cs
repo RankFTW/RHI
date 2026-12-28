@@ -64,6 +64,7 @@ public partial class MainViewModel : ObservableObject
     public UltimateAsiLoaderService UalServiceInstance => _ualService;
     public SettingsViewModel Settings => _settingsViewModel;
     public FilterViewModel Filter => _filterViewModel;
+    internal Dictionary<string, string> GammaOverrides => _gameNameService.GammaOverrides;
     public IGameNameService GameNameServiceInstance => _gameNameService;
     public RemoteManifest? Manifest => _manifest;
 

@@ -642,6 +642,10 @@ public partial class DragDropHandler
                 }
             }
 
+            var dlssFixWarning = incomingIsRenodx
+                ? await _window.ViewModel.EnsureAtomicHeartDlssFixAsync(targetCard)
+                : null;
+
             // Update card status
             if (!keepsRenodxMod)
             {
@@ -670,7 +674,7 @@ public partial class DragDropHandler
             var successDialog = new ContentDialog
             {
                 Title = "✅ " + L("Addon Installed"),
-                Content = L("{0} has been installed for {1}.", addonFileName, gameName),
+                Content = dlssFixWarning ?? L("{0} has been installed for {1}.", addonFileName, gameName),
                 CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,

@@ -864,7 +864,9 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    public async Task InstallModAsync(GameCardViewModel? card)
+    public Task InstallModAsync(GameCardViewModel? card) => InstallModCoreAsync(card, offerDlssFix: true);
+
+    internal async Task InstallModCoreAsync(GameCardViewModel? card, bool offerDlssFix)
     {
         // ── Emulator bundle install ───────────────────────────────────────────
         if (card != null && card.IsEmulator)
@@ -1160,6 +1162,8 @@ public partial class MainViewModel
                 }
             }
 
+            var dlssFixWarning = offerDlssFix ? await EnsureAtomicHeartDlssFixAsync(card) : null;
+
             // Update only this card's observable properties in-place.
             // The card is already in DisplayedGames — WinUI bindings update the
             // card visually the moment each property changes. No collection
@@ -1170,7 +1174,9 @@ public partial class MainViewModel
                 card.InstalledAddonFileName = record.AddonFileName;
                 card.RdxInstalledVersion    = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName);
                 card.Status                 = GameStatus.Installed;
-                if (ReplacedAddonMessage(record) is { } replacedNote)
+                if (dlssFixWarning != null)
+                    card.FadeMessage(m => card.ActionMessage = m, dlssFixWarning, 12000);
+                else if (ReplacedAddonMessage(record) is { } replacedNote)
                     card.FadeMessage(m => card.ActionMessage = m, replacedNote, 12000);
                 else card.FadeMessage(m => card.ActionMessage = m, isSourceInstall
                     ? L("✅ Installed! Set High Dynamic Range to Full in the game's video settings.")
