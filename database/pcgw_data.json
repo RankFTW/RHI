@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56401,
-  "generated": "2026-12-28T06:46:38Z",
+  "generated": "2026-12-28T12:33:30Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -4604,8 +4604,8 @@
     },
     "Adaca": {
       "steam_appid": 1765780,
-      "config_path": "%LOCALAPPDATA%\\ADACA\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\ADACA\\Saved\\Config\\WindowsNoEditor"
     },
     "Adagio": {
       "steam_appid": 1061430
@@ -22006,10 +22006,10 @@
       "steam_appid": 635430
     },
     "Blue Archive": {
-      "steam_appid": 3557620,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Nexon Games\\Blue Archive\\, %USERPROFILE%\\AppData\\LocalLow\\YostarJP\\Blue Archive\\",
-      "engine": "Unity"
+      "steam_appid": 3557620,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Nexon Games\\Blue Archive\\, %USERPROFILE%\\AppData\\LocalLow\\YostarJP\\Blue Archive\\"
     },
     "Blue Bird": {
       "steam_appid": 434600,
@@ -36663,13 +36663,14 @@
       "engine": "Unity"
     },
     "Creepy Tale 2": {
-      "steam_appid": 1550510,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\CreepyBrothers\\CreepyTale2",
-      "engine": "Unity"
+      "steam_appid": 1550510,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\CreepyBrothers\\CreepyTale2"
     },
     "Creepy Tale 3: Ingrid Penance": {
+      "dx11": true,
       "steam_appid": 1761780,
       "engine": "Unity"
     },
@@ -36679,7 +36680,9 @@
       "engine": "Unity"
     },
     "Creepy Tale: Some Other Place": {
-      "steam_appid": 2476100
+      "dx11": true,
+      "steam_appid": 2476100,
+      "engine": "Unity"
     },
     "Creepy Vision": {
       "steam_appid": 1014560
@@ -59708,10 +59711,10 @@
       "engine": "Dunia 2"
     },
     "Far Cry 4": {
-      "steam_appid": 298110,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 4\\<user-id>\\*.xml",
-      "engine": "Dunia 2"
+      "steam_appid": 298110,
+      "engine": "Dunia 2",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 4\\<user-id>\\*.xml"
     },
     "Far Cry 5": {
       "steam_appid": 552520,
@@ -59732,10 +59735,10 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry New Dawn\\*.xml"
     },
     "Far Cry Primal": {
-      "steam_appid": 371660,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry Primal\\*.xml",
-      "engine": "Dunia 2"
+      "steam_appid": 371660,
+      "engine": "Dunia 2",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry Primal\\*.xml"
     },
     "Far Far West": {
       "steam_appid": 3124540,
@@ -127481,10 +127484,10 @@
     },
     "Prince of Persia": {},
     "Prince of Persia (2008)": {
-      "steam_appid": 19980,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Ubisoft\\Prince of Persia\\1.0\\",
-      "engine": "Scimitar"
+      "steam_appid": 19980,
+      "engine": "Scimitar",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Ubisoft\\Prince of Persia\\1.0\\"
     },
     "Prince of Persia 2: The Shadow and the Flame": {},
     "Prince of Persia 3D": {
@@ -137357,8 +137360,8 @@
     },
     "Road Rash": {
       "steam_appid": 2448570,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Electronic Arts\\RoadRash 95\\",
-      "engine": "Papy3D"
+      "engine": "Papy3D",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Electronic Arts\\RoadRash 95\\"
     },
     "Road Redemption": {
       "steam_appid": 300380,
@@ -143323,8 +143326,8 @@
       "engine": "Unity"
     },
     "Sea of Stars": {
-      "steam_appid": 1244090,
       "dx11": true,
+      "steam_appid": 1244090,
       "engine": "Unity"
     },
     "Sea of Thieves": {
@@ -148396,10 +148399,10 @@
       "engine": "XNA"
     },
     "Skully": {
-      "steam_appid": 1249110,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Skully\\Saved\\Config\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1249110,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Skully\\Saved\\Config"
     },
     "Skully Pinball": {
       "steam_appid": 1059190
@@ -167670,10 +167673,10 @@
     },
     "The Costumemaster: Reloaded": {},
     "The Council": {
-      "steam_appid": 287630,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\The Council\\*.conf",
-      "engine": "CyaTech"
+      "steam_appid": 287630,
+      "engine": "CyaTech",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\The Council\\*.conf"
     },
     "The Council of Hanwell": {
       "steam_appid": 816330,
