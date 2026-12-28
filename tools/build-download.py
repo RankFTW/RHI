@@ -411,13 +411,14 @@ def build() -> None:
         <article class="dl-card dl-card-beta" id="beta">
           <div class="dl-card-head">
             <span class="dl-card-label">Early Access · Beta Channel</span>
-            <span class="badge badge-beta">Beta</span>
+            <span class="badge badge-beta" id="beta-badge">Beta</span>
           </div>
           <h2 class="dl-card-version" id="beta-version">{html.escape(beta_label)}</h2>
           <div class="dl-card-meta" id="beta-meta">
             <span>Preview build</span>
             <span>In-app opt-in available</span>
           </div>
+          <div class="beta-older-note" id="beta-older-note" hidden></div>
           <p class="dl-card-desc">
             Try upcoming features and fixes early. You can also switch on <strong>Get beta updates</strong> under <strong>Settings &rsaquo; General</strong> inside RHI.
           </p>

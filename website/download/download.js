@@ -45,11 +45,36 @@
     );
   }
 
+  function parseVersion(str) {
+    if (!str) return null;
+    const m = String(str).match(/(\d+(?:\.\d+)+)/);
+    if (!m) return null;
+    return m[1].split(".").map((n) => parseInt(n, 10));
+  }
+
+  function compareVersions(a, b) {
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+      const av = a[i] || 0;
+      const bv = b[i] || 0;
+      if (av !== bv) return av - bv;
+    }
+    return 0;
+  }
+
+  function formatStableTag(tag) {
+    const cleaned = String(tag || "").replace(/^RHI-/i, "").trim();
+    if (!cleaned) return "";
+    return /^v/i.test(cleaned) ? cleaned : `v${cleaned}`;
+  }
+
   async function hydrateReleases() {
     const [stable, beta] = await Promise.all([
       fetchCachedRelease(STABLE_API, "rhi_dl_stable_v1").catch(() => null),
       fetchCachedRelease(BETA_API, "rhi_dl_beta_v1").catch(() => null),
     ]);
+
+    let stableVerLabel = "";
 
     if (stable && stable.tag_name) {
       const verEl = document.getElementById("stable-version");
@@ -58,7 +83,8 @@
       const ghEl = document.getElementById("stable-gh-link");
       const asset = pickInstallerAsset(stable);
 
-      if (verEl) verEl.textContent = stable.tag_name.replace(/^RHI-/i, "");
+      stableVerLabel = formatStableTag(stable.tag_name);
+      if (verEl && stableVerLabel) verEl.textContent = stableVerLabel;
       if (btnEl && asset && asset.browser_download_url) {
         btnEl.href = asset.browser_download_url;
         const size = formatSize(asset.size);
@@ -76,6 +102,9 @@
     }
 
     if (beta && beta.tag_name) {
+      const cardEl = document.getElementById("beta");
+      const badgeEl = document.getElementById("beta-badge");
+      const noteEl = document.getElementById("beta-older-note");
       const verEl = document.getElementById("beta-version");
       const metaEl = document.getElementById("beta-meta");
       const btnEl = document.getElementById("beta-download-btn");
@@ -90,12 +119,44 @@
         btnEl.textContent = size ? `Download Beta (${size})` : "Download Beta Installer";
       }
       if (ghEl && beta.html_url) ghEl.href = beta.html_url;
+
+      // RHI betas carry the same version number as the release they precede
+      // (e.g. v2.9.7.4 Beta 7 < v2.9.7.4 stable), so beta <= stable means older.
+      let isBetaOlder = false;
+      if (stable && stable.tag_name) {
+        const stableVer = parseVersion(stable.tag_name);
+        const betaVer = parseVersion(beta.tag_name) || parseVersion(beta.name);
+        if (stableVer && betaVer) {
+          isBetaOlder = compareVersions(betaVer, stableVer) <= 0;
+        } else if (stable.published_at && beta.published_at) {
+          isBetaOlder = new Date(beta.published_at).getTime() <= new Date(stable.published_at).getTime();
+        }
+      }
+
       if (metaEl) {
         const parts = [];
         const dt = formatDate(beta.published_at);
         if (dt) parts.push(`Published ${dt}`);
-        parts.push("Early access build");
+        parts.push(isBetaOlder ? "Superseded by Stable" : "Early access build");
         metaEl.innerHTML = parts.map((p) => `<span>${p}</span>`).join("");
+      }
+
+      if (isBetaOlder) {
+        cardEl?.classList.add("is-older");
+        if (badgeEl) {
+          badgeEl.textContent = "Older than Stable";
+          badgeEl.classList.remove("badge-beta");
+          badgeEl.classList.add("badge-muted");
+        }
+        if (noteEl) {
+          const stableRef = stableVerLabel || "the current Stable release";
+          noteEl.innerHTML = `<strong>No newer beta out yet.</strong> Stable (${stableRef}) already includes this beta and newer fixes — use the Stable download instead.`;
+          noteEl.hidden = false;
+        }
+        if (btnEl) {
+          btnEl.classList.remove("btn-beta");
+          btnEl.classList.add("btn-ghost");
+        }
       }
     }
   }

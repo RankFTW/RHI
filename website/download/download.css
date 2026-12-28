@@ -272,6 +272,32 @@
     radial-gradient(420px 200px at 100% 0%, rgba(240, 195, 90, 0.10), transparent 65%),
     var(--card);
 }
+.dl-card-beta.is-older {
+  border-color: var(--border);
+  background: var(--card);
+}
+.dl-card-beta.is-older .dl-card-version {
+  color: var(--text-2);
+}
+
+.badge-muted {
+  color: var(--text-2);
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.beta-older-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(240, 195, 90, 0.30);
+  background: rgba(240, 195, 90, 0.08);
+  color: #f4dfab;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.beta-older-note strong {
+  color: #fff3d1;
+}
 
 .dl-card-head {
   display: flex;
