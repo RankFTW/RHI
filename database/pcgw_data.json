@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56400,
-  "generated": "2026-12-28T00:45:49Z",
+  "game_count": 56401,
+  "generated": "2026-12-28T06:46:38Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -6638,11 +6638,11 @@
       "engine": "MAX-FX"
     },
     "Alan Wake's American Nightmare": {
-      "steam_appid": 202750,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\",
+      "steam_appid": 202750,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\"
     },
     "Alan's Attitude": {
       "steam_appid": 1158990
@@ -8014,10 +8014,10 @@
       "engine": "Ren'Py"
     },
     "Always Sometimes Monsters": {
-      "steam_appid": 274310,
       "opengl": true,
-      "config_path": "<path-to-game>\\Game.ini",
-      "engine": "RPG Maker"
+      "steam_appid": 274310,
+      "engine": "RPG Maker",
+      "config_path": "<path-to-game>\\Game.ini"
     },
     "Always With You": {
       "steam_appid": 3437190,
@@ -21663,10 +21663,10 @@
       "engine": "Infernal Engine"
     },
     "BloodRayne 2: Terminal Cut": {
-      "steam_appid": 1373550,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\BloodRayne2\\settings\\rayne2.ini",
-      "engine": "Infernal Engine"
+      "steam_appid": 1373550,
+      "engine": "Infernal Engine",
+      "config_path": "%USERPROFILE%\\Documents\\BloodRayne2\\settings\\rayne2.ini"
     },
     "BloodRayne Betrayal: Fresh Bites": {
       "steam_appid": 1550260,
@@ -21681,10 +21681,10 @@
       "engine": "WF Engine"
     },
     "BloodRayne: Terminal Cut": {
-      "steam_appid": 1373510,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\BloodRayne1\\settings\\",
-      "engine": "Infernal Engine"
+      "steam_appid": 1373510,
+      "engine": "Infernal Engine",
+      "config_path": "%USERPROFILE%\\Documents\\BloodRayne1\\settings\\"
     },
     "BloodRealm: Battlegrounds": {
       "steam_appid": 311700
@@ -31171,11 +31171,11 @@
       "engine": "Unreal Engine 5"
     },
     "Chronicon": {
-      "steam_appid": 375480,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\Chronicon",
-      "engine": "GameMaker"
+      "steam_appid": 375480,
+      "engine": "GameMaker",
+      "config_path": "%LOCALAPPDATA%\\Chronicon"
     },
     "Chronicon Apocalyptica": {
       "steam_appid": 1001500,
@@ -32134,8 +32134,8 @@
       "steam_appid": 269590
     },
     "Claw": {
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Monolith Productions\\Claw\\",
-      "engine": "Windows Animation Package 32"
+      "engine": "Windows Animation Package 32",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Monolith Productions\\Claw\\"
     },
     "Claw Breaker": {
       "steam_appid": 853290
@@ -36674,7 +36674,9 @@
       "engine": "Unity"
     },
     "Creepy Tale: Snow Child": {
-      "steam_appid": 3529690
+      "dx11": true,
+      "steam_appid": 3529690,
+      "engine": "Unity"
     },
     "Creepy Tale: Some Other Place": {
       "steam_appid": 2476100
@@ -43953,8 +43955,8 @@
       "engine": "Unity"
     },
     "Dementium: The Ward": {
-      "steam_appid": 3909960,
-      "dx12": true
+      "dx12": true,
+      "steam_appid": 3909960
     },
     "Demeo x Dungeons & Dragons: Battlemarked": {
       "steam_appid": 3124340
@@ -65068,8 +65070,8 @@
       "steam_appid": 1005410
     },
     "Freedom Force": {
-      "steam_appid": 8880,
       "opengl": true,
+      "steam_appid": 8880,
       "engine": "Gamebryo"
     },
     "Freedom Force vs. The 3rd Reich": {
@@ -72986,10 +72988,9 @@
       "engine": "Unreal Engine 3"
     },
     "Guilty Gear Xrd -SIGN-": {
-      "steam_appid": 376300,
       "dx9": true,
-      "config_path": "<path-to-game>\\REDGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\REDGame\\Config\\"
     },
     "Guilty Parade": {
       "steam_appid": 1167170
@@ -104369,19 +104370,19 @@
       "steam_appid": 383540
     },
     "Metro: Last Light": {
-      "steam_appid": 43160,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro LL\\<user-id>\\user.cfg",
-      "engine": "4A Engine"
+      "steam_appid": 43160,
+      "engine": "4A Engine",
+      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro LL\\<user-id>\\user.cfg"
     },
     "Metro: Last Light Redux": {
-      "steam_appid": 287390,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro Last Light\\<user-id>\\user.cfg",
-      "engine": "4A Engine"
+      "steam_appid": 287390,
+      "engine": "4A Engine",
+      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro Last Light\\<user-id>\\user.cfg"
     },
     "Metrocide": {
       "steam_appid": 313130,
@@ -112423,8 +112424,8 @@
     },
     "Need for Speed: The Run": {
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\NFSTR\\settings\\*",
-      "engine": "Frostbite 2"
+      "engine": "Frostbite 2",
+      "config_path": "%USERPROFILE%\\Documents\\NFSTR\\settings\\*"
     },
     "Need for Speed: Undercover": {
       "steam_appid": 17430,
@@ -114825,8 +114826,8 @@
       "engine": "Ren'Py"
     },
     "No One Lives Forever 2: A Spy in H.A.R.M.'s Way": {
-      "config_path": "<path-to-game>\\*.cfg",
-      "engine": "Lithtech Jupiter"
+      "engine": "Lithtech Jupiter",
+      "config_path": "<path-to-game>\\*.cfg"
     },
     "No One Lives in Heaven": {
       "steam_appid": 1321030,
@@ -115372,8 +115373,8 @@
       "steam_appid": 1202990
     },
     "Northern Journey": {
-      "steam_appid": 1639790,
       "dx11": true,
+      "steam_appid": 1639790,
       "engine": "Unreal Engine 4"
     },
     "Northern Lights": {
@@ -125298,8 +125299,8 @@
     },
     "Plants vs. Zombies: Replanted": {
       "steam_appid": 3654560,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\PopCap Games\\PvZ Replanted\\<user-id>\\settings.dat",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\PopCap Games\\PvZ Replanted\\<user-id>\\settings.dat"
     },
     "Planty's Residence": {
       "steam_appid": 3181160,
@@ -128835,8 +128836,8 @@
     },
     "Pronoun Palace": {
       "steam_appid": 3618850,
-      "config_path": "%APPDATA%\\Pronoun Palace\\",
-      "engine": "Godot"
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\Pronoun Palace\\"
     },
     "Pronty": {
       "steam_appid": 1286280,
@@ -133917,10 +133918,10 @@
       "engine": "Ren'Py"
     },
     "Red Faction": {
-      "steam_appid": 20530,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Volition\\Red Faction, <path-to-game>\\players.cfg",
-      "engine": "Geo-Mod"
+      "steam_appid": 20530,
+      "engine": "Geo-Mod",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Volition\\Red Faction, <path-to-game>\\players.cfg"
     },
     "Red Faction Guerrilla Re-Mars-tered": {
       "steam_appid": 667720,
@@ -136865,10 +136866,10 @@
       "steam_appid": 485950
     },
     "Rise of the Argonauts": {
-      "steam_appid": 12770,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Rise of the Argonauts\\LiquidGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 12770,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Rise of the Argonauts\\LiquidGame\\Config\\"
     },
     "Rise of the Dragon": {
       "engine": "DGDS"
@@ -155620,10 +155621,10 @@
     "Star Warped": {},
     "Star Wars (1989)": {},
     "Star Wars Battlefront (2015)": {
-      "steam_appid": 1237980,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\STAR WARS Battlefront\\settings\\",
-      "engine": "Frostbite 3"
+      "steam_appid": 1237980,
+      "engine": "Frostbite 3",
+      "config_path": "%USERPROFILE%\\Documents\\STAR WARS Battlefront\\settings\\"
     },
     "Star Wars Battlefront II (2017)": {
       "steam_appid": 1237950,
@@ -171157,8 +171158,8 @@
     },
     "The Last Express": {
       "steam_appid": 252710,
-      "config_path": "<path-to-game>\\, %LOCALAPPDATA%\\TheLastExpressSteam\\",
-      "engine": "Cocos2d"
+      "engine": "Cocos2d",
+      "config_path": "<path-to-game>\\, %LOCALAPPDATA%\\TheLastExpressSteam\\"
     },
     "The Last Exterminator": {
       "steam_appid": 811760
@@ -172987,8 +172988,8 @@
       "steam_appid": 792660
     },
     "The Operative: No One Lives Forever": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "The Operator": {
       "steam_appid": 1771980,
@@ -176198,8 +176199,8 @@
       "engine": "Ren'Py"
     },
     "The Wheel of Time": {
-      "config_path": "<path-to-game>\\System\\WoT.ini",
-      "engine": "Unreal Engine 1"
+      "engine": "Unreal Engine 1",
+      "config_path": "<path-to-game>\\System\\WoT.ini"
     },
     "The Whims of the Gods": {
       "steam_appid": 2642390,
@@ -182640,10 +182641,10 @@
       "engine": "Unity"
     },
     "Tron 2.0": {
-      "steam_appid": 327740,
       "dx9": true,
-      "config_path": "<path-to-game>\\*.cfg",
-      "engine": "Lithtech Jupiter"
+      "steam_appid": 327740,
+      "engine": "Lithtech Jupiter",
+      "config_path": "<path-to-game>\\*.cfg"
     },
     "Tron Hockey": {
       "steam_appid": 670550
@@ -183004,6 +183005,10 @@
       "dx11": true,
       "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BTF\\Truberbrook\\",
       "engine": "Unity"
+    },
+    "Tsarevna. Age of Tales": {
+      "steam_appid": 3348640,
+      "engine": "Unreal Engine 5"
     },
     "Tsioque": {
       "steam_appid": 393190,
@@ -184525,8 +184530,8 @@
     },
     "Ultrakill": {
       "steam_appid": 1229490,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Hakita\\ULTRAKILL",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Hakita\\ULTRAKILL"
     },
     "Ultramegon": {
       "steam_appid": 554610
@@ -189004,8 +189009,8 @@
     },
     "Vivisector: Beast Within": {
       "dx9": true,
-      "config_path": "<path-to-game>\\config.cfg",
-      "engine": "AtmosFear"
+      "engine": "AtmosFear",
+      "config_path": "<path-to-game>\\config.cfg"
     },
     "Vixen 357": {
       "steam_appid": 4365560
@@ -196271,8 +196276,8 @@
     },
     "XIII": {
       "steam_appid": 1170760,
-      "config_path": "<path-to-game>\\System\\",
-      "engine": "Unreal Engine 2"
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\System\\"
     },
     "XIII (2020)": {
       "steam_appid": 1154790,
@@ -197984,10 +197989,10 @@
       "engine": "RPG Maker"
     },
     "Zefyr: A Thief's Melody": {
-      "steam_appid": 1344990,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Oneiric Worlds\\Zefyr",
-      "engine": "Unity"
+      "steam_appid": 1344990,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Oneiric Worlds\\Zefyr"
     },
     "Zeitgeist": {},
     "Zeit²": {
