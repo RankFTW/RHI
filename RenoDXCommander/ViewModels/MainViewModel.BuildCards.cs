@@ -1205,18 +1205,7 @@ public partial class MainViewModel
                     // time) so the displayed version matches what was deployed, not the current staging
                     // version (which may differ after a new download between restarts).
                     var osGameManifest = RhiInstallManifest.Read(installPath);
-                    newCard.OsInstalledVersion = !string.IsNullOrEmpty(osGameManifest?.Version)
-                        ? osGameManifest.Version
-                        : osRec.OsVariant switch {
-                            "Nightly" => !string.IsNullOrEmpty(osRec.OsNightlyBuild)
-                                ? osRec.OsNightlyBuild
-                                : _optiScalerService.StagedVersionNightly,
-                            "DlssNr"  => _optiScalerService.StagedVersionDlssNr,
-                            "F5"      => _optiScalerService.StagedVersionF5,
-                            _ when OsVariants.IsCustom(osRec.OsVariant) => OsCustomBuildService.Get(osRec.OsVariant)?.Name ?? "Custom build",
-                            _ when OsVariants.IsFork(osRec.OsVariant) => OsForkService.Get(osRec.OsVariant)?.StagedTag ?? "Fork",
-                            _         => _optiScalerService.StagedVersion
-                        };
+                    newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(osRec, osGameManifest);
                 }
                 else if (osRec != null)
                 {
@@ -1278,8 +1267,8 @@ public partial class MainViewModel
 
                         newCard.OsStatus = GameStatus.Installed;
                         newCard.OsInstalledFile = detectedDll;
-                        // No tracking record — no manifest either; fall back to staged version
-                        newCard.OsInstalledVersion = _optiScalerService.StagedVersion;
+                        // Binary detection proves presence only. A matching game receipt may still exist.
+                        newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(newOsRec, RhiInstallManifest.Read(installPath));
                     }
                 }
             }

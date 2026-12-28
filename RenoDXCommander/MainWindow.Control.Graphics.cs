@@ -171,8 +171,8 @@ public sealed partial class MainWindow
                     if (pair)
                     {
                         warnings.Add("DXVK can disrupt overlays, blocks exclusive fullscreen and may stutter while compiling shaders. A managed ReShade proxy may move to Vulkan.");
-                        if (ViewModel.Manifest?.InstallWarnings?.TryGetValue(game, out var messages) == true
-                            && messages.TryGetValue("dxvk", out var warning)) warnings.Add(warning);
+                        if (MainViewModel.ResolveInstallWarning(ViewModel.Manifest, card, "dxvk") is { } warning)
+                            warnings.Add(warning);
                     }
                 }
                 else if (recovery) warnings.Add($"Recover the interrupted graphics transaction for {game} and uninstall the restored converter?");

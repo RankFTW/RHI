@@ -93,11 +93,10 @@ public partial class DetailPanelBuilder
         if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("20/30 FG", L("On")));
         if (card.IsOsInstalled)
             exSummaryEntries.Add(("OptiScaler", ComponentOverrideNotes.Line(vm, card, "Os") is { } osNotes
-                ? $"{card.OsInstalledVersion} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));
+                ? $"{card.OsInstalledVersion ?? L("Installed")} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));
         if (unityBridgeInstalled)                                                          exSummaryEntries.Add(("Unity Bridge", L("On")));
         if (hsfInstalled)                                                                  exSummaryEntries.Add(("HSF", L("On")));
-        var encoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
-        if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
+        if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", L("On")));
         if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", L("On")));
         if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
         if (legacyInstalled) exSummaryEntries.Add((L("API conversion"), DgVoodooService.HasPendingLegacy(installPath) ? L("Interrupted") : L("Installed")));

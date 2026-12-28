@@ -80,4 +80,57 @@ public class StoreIsolationTests
         }
         finally { root.Delete(true); }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RetryAfterRefreshUsesSelectedCopyAndItsLumaWarning(bool reverse)
+    {
+        var target = Copy("Steam");
+        var sibling = Copy("GOG");
+        target.InstallPath = @"C:\Games\Steam\Control";
+        sibling.InstallPath = @"C:\Games\GOG\Control";
+        target.LumaMod = new() { Status = "🚧", DownloadUrl = "target" };
+        sibling.LumaMod = new() { DownloadUrl = "other" };
+        target.LumaStatus = sibling.LumaStatus = GameStatus.UpdateAvailable;
+        var cards = reverse ? new[] { sibling, target } : new[] { target, sibling };
+        var retry = new AutoUpdateService.RetryEntry(GameKey.From("CONTROL", "steam"), "Luma");
+        var selected = AutoUpdateService.FindWanted(cards, retry);
+        Assert.Same(target, selected);
+        Assert.False(string.IsNullOrEmpty(MainViewModel.ResolveInstallWarning(null, selected!, "luma")));
+        Assert.Null(MainViewModel.ResolveInstallWarning(null, sibling, "luma"));
+        Assert.Null(MainViewModel.ResolveInstallWarning(null, target, "reshade"));
+        var manifest = new RemoteManifest { InstallWarnings = new() { ["Control"] = new() { ["luma"] = "special" } } };
+        foreach (var card in cards)
+            Assert.Equal("special", MainViewModel.ResolveInstallWarning(manifest, card, "luma"));
+
+        target.ExcludeFromUpdateAllLuma = true;
+        Assert.Null(AutoUpdateService.FindWanted(cards, retry));
+        Assert.Null(AutoUpdateService.FindWanted([sibling], retry));
+        Assert.True(AutoUpdateService.IsWanted(sibling, "Luma"));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Nightly", "20261201")]
+    [InlineData(null, "v0.9.4")]
+    [InlineData("F5", null)]
+    [InlineData("DlssNr", null)]
+    public void OptiScalerVersionRequiresPerGameEvidence(string? variant, string? build)
+    {
+        var record = new AuxInstalledRecord { InstalledAs = "dxgi.dll", OsVariant = variant, OsNightlyBuild = build };
+        Assert.Equal(build, RhiInstallManifest.OptiScalerVersion(record, null));
+        var receipt = new RhiInstallManifest
+        {
+            Component = "OptiScaler", Variant = variant ?? "Stable", InstalledAs = "DXGI.dll", Version = "deployed"
+        };
+        Assert.Equal("deployed", RhiInstallManifest.OptiScalerVersion(record, receipt));
+        receipt.InstalledAs = "winmm.dll";
+        Assert.Null(RhiInstallManifest.OptiScalerVersion(record, receipt));
+        receipt.InstalledAs = record.InstalledAs;
+        receipt.Variant = "other";
+        Assert.Null(RhiInstallManifest.OptiScalerVersion(record, receipt));
+        receipt.Component = "RHI";
+        Assert.Equal(build, RhiInstallManifest.OptiScalerVersion(record, receipt));
+    }
 }

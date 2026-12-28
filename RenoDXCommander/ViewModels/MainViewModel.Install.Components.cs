@@ -348,7 +348,7 @@ public partial class MainViewModel
         if (card.IsDcInstalled) return (L("Display Commander is installed on this game."), false);
 
         // Check for manifest-driven install warning
-        if (!binaryOnly && !await CheckInstallWarningAsync(card.GameName, "relimiter")) return (L("Cancelled."), false);
+        if (!binaryOnly && !await CheckInstallWarningAsync(card, "relimiter")) return (L("Cancelled."), false);
 
         // Auto-install ReShade (and RE Framework on RE Engine games) if missing
         if (!binaryOnly && !await EnsureReShadePrerequisiteAsync(card, m => card.UlActionMessage = m))
@@ -912,7 +912,7 @@ public partial class MainViewModel
         }
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "dc")) return;
+        if (!await CheckInstallWarningAsync(card, "dc")) return;
 
         // Auto-install ReShade (and RE Framework on RE Engine games) if missing
         if (!await EnsureReShadePrerequisiteAsync(card, m => card.DcActionMessage = m)) return;

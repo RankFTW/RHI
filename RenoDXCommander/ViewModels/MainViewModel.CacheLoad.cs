@@ -792,18 +792,7 @@ public partial class MainViewModel
                 newCard.OsInstalledFile = osRec.InstalledAs;
                 // Prefer the version recorded in rhi_install.txt — prefetched off UI thread.
                 var osGameManifest = prefetch.InstallManifest(installPath);
-                newCard.OsInstalledVersion = !string.IsNullOrEmpty(osGameManifest?.Version)
-                    ? osGameManifest.Version
-                    : osRec.OsVariant switch {
-                        "Nightly" => !string.IsNullOrEmpty(osRec.OsNightlyBuild)
-                            ? osRec.OsNightlyBuild
-                            : _optiScalerService.StagedVersionNightly,
-                        "DlssNr"  => _optiScalerService.StagedVersionDlssNr,
-                        "F5"      => _optiScalerService.StagedVersionF5,
-                        _ when OsVariants.IsCustom(osRec.OsVariant) => OsCustomBuildService.Get(osRec.OsVariant)?.Name ?? "Custom build",
-                        _ when OsVariants.IsFork(osRec.OsVariant) => OsForkService.Get(osRec.OsVariant)?.StagedTag ?? "Fork",
-                        _         => _optiScalerService.StagedVersion
-                    };
+                newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(osRec, osGameManifest);
             }
 
             // RE Framework from pre-indexed records: prefer Name+Store match, fallback to Name+InstallPath
