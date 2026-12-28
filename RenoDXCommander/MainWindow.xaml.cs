@@ -116,7 +116,7 @@ public sealed partial class MainWindow : Window
         _dialogService = new DialogService(this);
         ViewModel.ConfirmAtomicHeartDlssFix = _dialogService.ConfirmAtomicHeartDlssFixAsync;
         _settingsHandler = new SettingsHandler(this);
-        GammaService.Start(ViewModel, DispatcherQueue);
+        GammaService.Start(ViewModel, DispatcherQueue, hwnd => _overlayWindow?.GameBehind(hwnd));
         _massDeployHandler = new MassDeployHandler(this);
         _installEventHandler = new InstallEventHandler(this, PickFolderAsync);
         SetControlPipeEnabled(ViewModel.Settings.ControlPipeEnabled);

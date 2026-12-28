@@ -162,6 +162,39 @@ public class GammaTests
     }
 
     [Fact]
+    public void OverlayKeepsGameCalibrationUntilFocusLeavesTheGame()
+    {
+        const int gamePid = 12345;
+        var game = new RenoDXCommander.Overlay.ForegroundGame(10, gamePid, null, null);
+        bool open = true;
+        uint currentOwner = gamePid;
+        (IntPtr Window, uint Pid) Focus(int window) => GammaService.ResolveFocus(window,
+            h => open && h == 20 ? game : null,
+            h => h == 10 ? currentOwner : h == 40 ? 999u : (uint)Environment.ProcessId);
+
+        var d = new Display { Saved = new(new(true, EotfBoost: true)) };
+        Assert.Equal("Active", d.Run());
+        foreach (int window in new[] { 10, 20, 20, 10 })
+        {
+            var focus = Focus(window);
+            Assert.Equal(((IntPtr)10, (uint)gamePid), focus);
+            bool focused = focus.Window == game.Hwnd;
+            Assert.Equal("Paused", d.Run(pause: focused, game: focused));
+            Assert.Equal("My calibration.icc", d.Profile);
+        }
+        Assert.Equal(((IntPtr)40, 999u), Focus(40)); // Alt+Tab to another app
+        Assert.Equal(default, Focus(30)); // RHI main window
+        Assert.Equal("Active", d.Run());
+        currentOwner = 0;
+        Assert.Equal(default, Focus(20)); // Game exited
+        currentOwner = 999;
+        Assert.Equal(default, Focus(20)); // Reused HWND
+        currentOwner = gamePid;
+        open = false;
+        Assert.Equal(default, Focus(20));
+    }
+
+    [Fact]
     public void DesktopOnlyBoostYieldsToAllGamesEvenWithAlwaysGammaOverride()
     {
         var d = new Display { Saved = new(new(EotfBoost: true, RestoreOnExit: false)) };
