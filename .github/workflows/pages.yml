@@ -7,7 +7,10 @@ on:
       - "website/**"
       - "docs/DETAILED_GUIDE.md"
       - "docs/images/**"
+      - "RenoDXCommander/RHI_PatchNotes.md"
+      - "RenoDXCommander/RenoDXCommander.csproj"
       - "tools/build-guide.py"
+      - "tools/build-download.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -35,6 +38,9 @@ jobs:
 
       - name: Build Detailed Guide
         run: python3 tools/build-guide.py
+
+      - name: Build Download & Patch Notes
+        run: python3 tools/build-download.py
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
