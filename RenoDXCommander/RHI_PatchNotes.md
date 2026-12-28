@@ -22,88 +22,101 @@
 
 ### Special Announcement — Starlit Observatory
 
-- **Monitor your PC while you play.** Open [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) by Kronir (Kronir10) from the top bar to see which apps use the most VRAM, track drive writes with **Write Trails** and check SSD health. You can also add the **Stargazer** widget to your desktop.
-  - RHI downloads, verifies and updates Starlit Observatory for you. Manage it under **Settings → Tools & Maintenance**, or use `RHI.Cli` or MCP.
+- **See which apps are using your VRAM and drives.** Open [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) by Kronir (Kronir10) from RHI’s top bar. Check SSD health, track drive writes with **Write Trails** or add the **Stargazer** widget to your desktop.
+  - RHI downloads Starlit Observatory when you open it if needed. Manage automatic updates under **Settings → Tools & Maintenance**. Write Trails and SATA drive health ask for administrator permission.
+
+### New — Windows HDR desktop controls
+
+**Keep Windows HDR on and tune the desktop to suit each monitor.** If your desktop looks dim or SDR apps look washed out, open **Settings → Display → Monitors** to adjust brightness and contrast for each display.
+
+- **Desktop EOTF Boost (experimental).** Brighten the desktop and use **Highlight roll-off** to ease the boost near peak brightness. Adjust the strength and use the peak brightness from your profile or enter your own. Boost pauses for detected games, including SDR games, and restores your original profile on exit.
+- **SDR gamma correction (experimental).** Give washed-out shadows more depth. Choose gamma 2.2 or 2.4 and adjust the black floor. By default, RHI pauses correction for detected HDR games and restores your original calibration on exit. You can change when correction pauses in **Game settings**.
+- **SDR paper white in nits.** Set how bright white looks in SDR apps. RHI follows Windows by default. On supported systems you can choose 80–480 nits without a calibration profile. Exiting RHI restores the previous level. Moving the Windows slider hands control back to Windows.
+
+**Before you enable Boost or gamma correction**, select a compatible Windows HDR Calibration profile for your user account. Both options are off by default and affect the whole display, including HDR video.
 
 ### New
 
-- **MFG Unlock without ReShade.** On 64-bit games, RHI installs the standalone version if the game doesn’t have ReShade. Games that already use ReShade keep the add-on. You can switch between the two or rename the standalone DLL in MFG Unlock’s settings.
-  - For games without built-in DLSS Frame Generation, RHI sets up the required NVIDIA Streamline and DLSS files automatically.
-  - **32-bit DirectX 9 and 11 games** now have a one-click MFG Unlock setup that includes DXVK, Streamline and XeSS. You’ll also find **Sub-pixel jitter** in MFG Unlock’s settings.
+#### Games and graphics
+
+- **MFG Unlock without ReShade.** In supported 64-bit games, RHI installs the standalone DLL if ReShade is absent and the add-on if ReShade is already installed. In MFG Unlock’s settings, you can switch between them, rename the standalone DLL or adjust **Sub-pixel jitter**.
+  - **Add frame generation** is experimental in games without built-in DLSS Frame Generation. RHI sets up the required NVIDIA Streamline and DLSS files for you.
+  - **32-bit DirectX 9 and 11 support** is also experimental. The one-click setup includes DXVK, Streamline and XeSS. Avoid using MFG Unlock in games with anti-cheat.
+- **Choose the DLSS Super Resolution version for NR Nexus.** Under **Neural Rendering → SR DLL Version**, use the bundled version, choose **Latest** or pin a version for each game. This changes only NR Nexus’s copy of the DLL. Thanks to williamstosh.
+
+#### Spotlight, overlay and Console
+
 - **Custom Spotlight backgrounds.** Open **Spotlight settings** from the layout menu. Choose **Background bleed** to extend the game’s artwork behind the window, **Fullscreen background** for one continuous image, or **Custom image** to use a JPG, PNG, WebP or BMP from your PC.
   - In **Edit layout**, choose **Move background**. Drag to reposition the image, scroll to zoom and double-click to reset. You can adjust each game’s artwork separately.
   - Adjust **Artwork brightness** and **Card opacity** as you go. You can also make the top and bottom bars or side panels transparent, or hide the banner artwork when using a custom image. Thanks to Ilithy.
-- **Choose the DLSS version NR Nexus uses.** Under **Neural Rendering → SR DLL Version**, keep the version bundled with NR Nexus, choose **Latest** or pin a specific version for each game. This changes only NR Nexus’s copy of the DLL. You can also set it through `RHI.Cli` or MCP. Thanks to williamstosh.
-- **SDR paper white in nits.** In **Settings → Display → Monitors**, choose how bright SDR white looks on each HDR display. RHI follows Windows by default. On supported systems, set a value from 80 to 480 nits. Moving the Windows slider gives control back to Windows.
-- **Desktop EOTF Boost (experimental).** Brighten the Windows HDR desktop with a fixed curve under **Settings → Display → Monitors**. Set the strength, use your calibration’s peak brightness or enter your own, and soften the boost near bright highlights. Requires a compatible per-user HDR profile. Boost pauses for detected games and restores your original profile on exit.
-- **SDR gamma correction (experimental).** If SDR apps look washed out with Windows HDR on, try **Settings → Display → Monitors**. Choose gamma 2.2 or 2.4 and adjust the black floor for each monitor. Requires a compatible per-user Windows HDR Calibration profile.
-  - Correction affects the whole display, including HDR video. RHI pauses it for detected HDR games by default. Use **Game settings** to override detection. RHI restores the original calibration on exit by default. Also available through `RHI.Cli` and MCP.
-- **Controller battery in the RHI Overlay.** Check the battery level and charging status beside the clock. The indicator changes colour when the battery runs low. Supported wireless Xbox controllers, DualShock 4, DualSense and DualSense Edge can show an exact percentage.
-- **Built-in Console.** Click **Console** in the status bar, press **Ctrl + backtick** or add the **Console** card in Spotlight’s layout editor. Search the live log or select **Errors & warnings** to narrow it down.
+- **Controller battery in the RHI Overlay.** See battery level and charging status beside the clock, with a colour change when the battery runs low. Depending on the controller and connection, RHI shows a percentage, a battery level or wired status.
+- **Built-in Console.** Click **Console** in the status bar, press **Ctrl + backtick** or add the **Console** card in Spotlight. Search the last 2,000 log lines or select **Errors & warnings** to narrow the list.
   - Build commands from dropdowns or type `RHI.Cli` commands directly. Use the Up and Down arrow keys to recall previous commands. You can install, remove or replace mods across multiple games.
 
 ### Changes
 
 #### Speed and responsiveness
 
-- **Faster game switching and startup.** Selecting a game in the sidebar opens it immediately. RHI makes fewer network requests and NVIDIA profile checks, scans the shader download folder once per batch and limits screenshot thumbnails to 48 MB of memory. Thanks to GS.
-- **Faster preset deployment.** When several games use the same presets, RHI reuses the shader pack lookup and keeps each game’s shader selection separate.
+- **Faster startup and game switching.** RHI makes fewer network requests and makes fewer NVIDIA profile checks at startup. Selecting a game in the sidebar opens its details sooner. It also limits the screenshot thumbnail cache to 48 MB. Thanks to GS.
 - **Smoother Vulkan installs.** RHI prepares ReShade files in the background and waits for shader deployment to finish before reporting success.
+- **Faster shader checks and preset installs.** RHI scans the shader download folder once per batch and reuses shader pack lookups when games share presets. Each game keeps its own shader selection.
 
 #### Games and graphics
 
-- **NR Nexus HDR brightness.** Choose **Auto** to follow the display the game is running on. Set a global peak brightness or use **Display Modes** to override it per game, including through `RHI.Cli` and MCP. A value set directly in NR Nexus takes priority. RenoDX and Luma continue to use RHI’s detected peak. Thanks to williamstosh.
+- **NR Nexus HDR brightness.** Choose **Auto** to follow the display the game is running on. Set a global peak brightness or use **Display Modes** to override it per game. A value set directly in NR Nexus takes priority. RenoDX and Luma continue to use RHI’s detected peak. Thanks to williamstosh.
+- **Optional DLSS Fix for Atomic Heart.** After you install RenoDX from the game card, RHI offers DLSS Fix if ReShade supports add-ons and RHI can manage `ReShade.ini`. Choose **Yes** to switch this game’s add-ons to **Global + Select**, install DLSS Fix and configure `ReShade.ini`. **DLSS Fix only works with FG Preset A.** RHI leaves your FG preset unchanged.
 - **Better detection for older games.** RHI recognises DirectDraw, Glide and DirectX 10 more reliably. For Unreal Engine 1 and 2 games, it checks which renderer the game is configured to use. Thanks to williamstosh.
 - **Clearer NR Nexus installs and updates.** Follow the download, file checks, extraction and installation as they happen. The status bar also shows automatic downloads. **NR Nexus guide →** opens the player wiki with setup help, compatibility tables and troubleshooting. Thanks to williamstosh.
-- **Atomic Heart.** After installing RenoDX, RHI asks whether you want DLSS Fix. DLSS Fix only works with **FG Preset A**. Choose **Yes** to switch the game to **Global + Select** and configure the add-on automatically.
 
 #### Appearance and languages
 
 - **Spotlight component controls.** Choose **Show buttons** to put Install, Info and Settings directly on the page. Choose **Compact view** to return to the smaller tiles.
 - **Hide scrollbars.** Turn this on under **Settings → General → Appearance** or **Spotlight settings**. Mouse-wheel and touch scrolling still work, and Settings keeps its scrollbar. Thanks to Ilithy.
 - **Recommended DLL names.** The **(Manifest)** label on ReShade and Display Commander cards and in their settings tells you when RHI’s game-specific recommendations supplied the filename.
-- **Polish, Arabic and French.** Added a full Polish translation by GS and a partial Arabic translation of the main interface by ds1s1s1. Ilithy updated the French translation, glossary and Detailed Guide.
+- **New and updated translations.** Added Polish by GS and a partial Arabic translation by ds1s1s1. Ilithy updated the French translation, glossary and Detailed Guide. Thanks to juij-fun for updating Simplified Chinese.
 
 ### Bug Fixes
 
 #### Game files and installations
 
 - **DLSS Quick Apply.** Fixed a mix-up that could replace Ray Reconstruction with the Super Resolution DLL. Quick Apply now installs the correct file and keeps the window responsive, including in Spotlight.
-- **ReShade shaders and textures.** An incomplete download or a missing shader pack file could remove working effects from your games. RHI now keeps working copies, repairs missing files from a complete cached download when possible and checks every file before marking a pack as downloaded.
-- **DirectX ReShade installs.** If a shader fails to copy, RHI keeps the previous DLL in place. If RHI can’t save the installation record, it rolls back changes to the DLL, settings and shaders.
-- **Shader deployment and removal.** If a file is in use when you turn shaders off, close the game and select **Off** again. RHI can now finish removing its files and restore your original shader folder. It also reports blocked deployments and failed removals, and handles duplicate pack selections.
-- **Other mods and graphics converters.** Before replacing or removing a Luma or custom DLL, RHI checks whether another mod or a game update has changed it. ReShade changes also preserve manually installed dgVoodoo2, DXVK and d3d8to9 files and their backups. Thanks to williamstosh.
+- **ReShade shaders and textures.** Missing or incomplete shader packs could remove working effects from your games. RHI now preserves working copies, repairs missing files from a complete cached download when possible and checks every listed file before showing a pack as downloaded.
+- **DirectX ReShade installs.** RHI restores the previous DLL if a shader fails to copy. If saving the installation record fails, RHI rolls back changes to the DLL, settings and shaders.
+- **Luma and custom DLLs.** RHI checks whether another mod or a game update has changed a DLL before replacing or removing it. Thanks to williamstosh.
+- **NR Nexus runtime files.** Updating a game’s DLSS or Streamline files no longer changes the copies bundled with NR Nexus. Thanks to williamstosh.
 - **20/30 FG Unlock.** Failed downloads and DLL changes now leave the previous installation usable. If a file is locked or has been replaced, RHI keeps the installation record so you can retry removal.
 - **Terraria.** ReShade checks the game files and both XNA links before installation. A failed link setup rolls back the changes. Uninstalling preserves your edits or restores your original INI if you haven’t changed the installed copy.
-- **NR Nexus runtime files.** Updating a game’s DLSS or Streamline files no longer changes the copies bundled with NR Nexus. Thanks to williamstosh.
+- **Older graphics converters.** ReShade changes now preserve recognised copies of dgVoodoo2, DXVK and d3d8to9 installed by hand, along with their backups. Thanks to williamstosh.
+- **Removing shaders.** If a file is in use when you turn shaders off, close the game and select **Off** again. RHI can finish removing its files and restore your original shader folder. It also reports failed copies and removals.
 
 #### Settings, notes and stability
 
 - **Unsaved settings.** If another program locks the settings file, RHI retries your latest changes and tries again when you close it. If saving still fails, a warning stays in the status bar until the next successful save.
-- **Game notes.** Closing the overlay immediately after typing now keeps your last edit. Reopening the overlay or closing RHI no longer brings back an older note.
-- **Display Modes.** If some settings fail to restore, RHI remembers them across restarts. Turn the mode off again to retry just those settings. You can’t delete the mode while recovery is pending, and switching all games reports failures separately.
+- **Game notes.** Closing the overlay immediately after typing now keeps your last edit. Opening the overlay or closing RHI no longer replaces a newer note from Spotlight with an older copy.
+- **Display Modes.** If some settings fail to restore, RHI remembers them across restarts. Turn the mode off again to retry just those settings. RHI prevents deletion while a restore is pending and lists failures separately when you switch all games.
 - **Quick Switch and overlay pause.** If suspending a game fails partway through, RHI restores its video memory so the game can resume. RHI also blocks suspension when it detects Easy Anti-Cheat, BattlEye, VAC or another anti-cheat flag. Thanks to GS.
-- **Closing RHI.** RHI finishes saving your library without hanging on exit. Fixed a crash when closing RHI from the system tray. Thanks to GS.
-- **Refresh and crash reports.** Refresh no longer stalls during NVIDIA profile checks. Fixed crashes involving the taskbar’s Recent games list and diagnostic logging. Waking the PC or a brief delay no longer triggers a false freeze report. Thanks to GS.
+- **Closing RHI.** Fixed a hang while saving the game library on exit and a crash when quitting from the system tray. Thanks to GS.
+- **Refresh and crash reports.** Fixed a pause during NVIDIA profile checks on Refresh and crashes involving the taskbar’s Recent games list and diagnostic logging. RHI is less likely to report a freeze after the PC wakes up. Thanks to GS.
 
 #### Updates and multiple installations
 
-- **Games owned on multiple stores.** Presets, shaders, recommended ReShade versions and **Update All** exclusions now follow the selected copy. Choosing **Stable** sticks after a restart or Refresh. Update indicators and unreleased Luma warnings also stay with the right copy.
-- **DOF Fix.** RHI checks the build installed in each game. Updating one copy leaves the others marked for update. A failed download keeps the working file and the pending update. You can still install a cached build offline.
+- **Games owned on multiple stores.** Presets, shaders, recommended ReShade versions and **Update All** exclusions now apply to the selected copy. Choosing **Stable** sticks after a restart or Refresh. Update indicators and warnings about unreleased Luma mods also stay with the right copy.
 - **Update indicators.** **Update All** clears Nexus alerts only for successful installations. When an automatic update succeeds after you close a game, its update alert stays cleared after restarting RHI.
-- **Installed versions.** OptiScaler now shows the version recorded for that game, including when RHI recovers a matching Nightly, F5 or DLSS NR installation. The RTX Encore summary no longer shows a downloaded version as installed.
-- **Bulk presets and INI files.** Games with pending updates remain selectable. The preset picker identifies duplicate titles by store, reports how many games received all, some or none of the files, and offers shaders only for presets that copied successfully.
+- **DOF Fix.** RHI checks the build installed in each game. Updating one copy leaves the others marked for update. A failed download keeps the working file and the pending update. You can still install a cached build offline.
+- **Bulk presets and INI files.** Installed games stay selectable while updates are pending. The preset picker identifies duplicate titles by store and reports how many installs succeeded, partially succeeded or failed. It offers shaders only for presets that copied successfully.
+- **Installed versions.** OptiScaler now shows the version installed in each game, including recovered Nightly, F5 and DLSS NR installations. The RTX Encore summary no longer shows a downloaded version as installed.
 - **Red Dead Redemption 2 and Max Payne 3.** Reapplying ReShade settings uses the correct template and keeps **End** as the overlay key, even if you set a different global shortcut.
 - **ReShade DLL names after Refresh.** Games that require a specific filename, such as `dinput8.dll` for 007 First Light, keep it during installs and updates.
 
 #### NVIDIA driver settings and DLSS
 
-- **NVIDIA profile backups.** Exports now include DLSS and Streamline overrides and FPS caps without copying global settings into every game. Importing no longer creates an extra display-colour profile. Restoring or resetting global settings keeps them intact when Resizable BAR reloads. Thanks to GS.
+- **NVIDIA profile backups.** Exports include DLSS and Streamline overrides and FPS caps without copying global settings into each game. Importing no longer creates an extra display-colour profile. Restored or reset global settings now survive a Resizable BAR reload. Thanks to GS.
+- **NVIDIA Override and frame generation.** RHI waits for the driver to save your override and restores the previous setting if a DLL swap fails. Setting **MFG Dynamic Target FPS** to **Off** uses your global setting. Thanks to GS.
+- **NVIDIA game profiles.** RHI now finds the correct driver profile for games with executables in subfolders, including Final Fantasy VII Rebirth. Thanks to GS.
 - **Remove NVIDIA App override limits.** RHI leaves unrecognised databases alone, keeps your original backup and respects NVIDIA services you had stopped. Thanks to GS.
-- **NVIDIA Override and frame generation.** RHI waits for the driver to save your override and restores the previous setting if a DLL swap fails. Setting **MFG Dynamic Target FPS** to **Off** uses your global setting. Games with executables in subfolders, including Final Fantasy VII Rebirth, now match the correct driver profile. Thanks to GS.
 - **Original DLSS and Streamline versions.** The first game you open now shows the correct **Default** version, including when RHI stored the original files in a backup archive. Thanks to GS.
 - **Custom DLSS render scale.** You can change the value repeatedly without switching games.
-- **Driver settings and updates.** Corrected Resizable BAR limits, disabled shader cache and output colour depth readings. The driver update banner now appears on the first game as soon as the check finishes. Thanks to GS.
+- **Driver settings and updates.** Fixed incorrect readings for Resizable BAR limits, shader cache when disabled and output colour depth. The driver update banner now appears on the first game as soon as the check finishes. Thanks to GS.
 
 #### Interface and Spotlight
 
@@ -111,14 +124,15 @@
 - **Spotlight screenshots.** If the folder in `ReShade.ini` is empty, Spotlight checks the game’s RHI screenshot folder. The card also refreshes after installs and updates.
 - **Changing languages.** RHI downloads the latest translation before restarting. Returning to Games after a restart into Settings no longer leaves the list stuck on loading placeholders. Thanks to GS.
 
-#### RHI.Cli and MCP
-
-- **Suspend and resume.** `game suspend` and `game resume` now work from the command line and MCP.
-- **DLSS commands.** `dlss quick-apply` uses the same defaults and safety checks as the button in RHI, reports failures and requires `--force` for VAC games. Quick Apply skips DLSS 1.x. For those games, `dlss batch-deploy` also leaves Ray Reconstruction and Streamline alone.
-
 ### Manifest Updates
 
 - **DOOM Eternal.** Steam copies now launch through Steam by default. The Sandbox launch option is unchanged.
+
+### RHI.Cli and MCP
+
+- **New commands.** Use `monitor gamma` for SDR gamma, Desktop EOTF Boost and SDR paper white. Use `component-config nr-nexus` with `--sr-version` for NR Nexus and `starlit-observatory` to manage Starlit Observatory. These controls are also available through MCP.
+- **DLSS commands.** `dlss quick-apply` uses the same defaults and safety checks as the button in RHI, reports failures and requires `--force` for VAC games. Quick Apply skips DLSS 1.x. For those games, `dlss batch-deploy` also leaves Ray Reconstruction and Streamline alone.
+- **Suspend and resume.** `game suspend` and `game resume` now work from the command line and MCP.
 
 ## v2.9.7.3
 
