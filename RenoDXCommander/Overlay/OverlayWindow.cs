@@ -55,6 +55,8 @@ internal sealed partial class OverlayWindow : Window
 
     /// <summary>True while the overlay is shown.</summary>
     internal bool IsOpen { get; private set; }
+    internal ForegroundGame? GameBehind(IntPtr foreground) =>
+        IsOpen && foreground == _hwnd ? _game : null;
 
     internal OverlayWindow(Func<string> hotkeyText, Func<RemoteManifest?> manifest,
         Func<RenoDXCommander.ViewModels.SettingsViewModel> settings, Action saveSettings, Func<string, string?> screenshotFolder,

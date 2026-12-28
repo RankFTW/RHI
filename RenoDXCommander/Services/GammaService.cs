@@ -53,8 +53,11 @@ internal static class GammaService
     internal static GammaStatus Status(string path) => States.GetValueOrDefault(path) ?? new(_loaded ? "Off" : "Unavailable");
     private static bool Needed => Entries.Values.Any(e => e.NeedsWork);
 
-    internal static void Start(MainViewModel vm, DispatcherQueue queue)
+    private static Func<IntPtr, ForegroundGame?>? _overlayGame;
+
+    internal static void Start(MainViewModel vm, DispatcherQueue queue, Func<IntPtr, ForegroundGame?> overlayGame)
     {
+        _overlayGame = overlayGame;
         _vm = vm;
         _queue = queue;
         _file = RhiPaths.Combine("gamma-displays.json");
@@ -177,11 +180,27 @@ internal static class GammaService
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
 
+    // Only the active overlay represents the game. Validate its captured HWND before
+    // using the normal game and monitor lookup, as Windows can reuse window handles.
+    internal static (IntPtr Window, uint Pid) ResolveFocus(IntPtr hwnd,
+        Func<IntPtr, ForegroundGame?>? overlayGame, Func<IntPtr, uint> owner)
+    {
+        uint pid = owner(hwnd);
+        if (pid != Environment.ProcessId) return (hwnd, pid);
+        var game = overlayGame?.Invoke(hwnd);
+        if (game == null || game.ProcessId <= 0 || game.ProcessId == Environment.ProcessId ||
+            owner(game.Hwnd) != game.ProcessId) return default;
+        return (game.Hwnd, (uint)game.ProcessId);
+    }
+
     private static Game? Foreground(MainViewModel vm)
     {
-        var hwnd = NativeInterop.GetForegroundWindow();
-        NativeInterop.GetWindowThreadProcessId(hwnd, out uint pid);
-        if (pid == 0 || pid == Environment.ProcessId || MainWindow.GetProcessImagePath((int)pid) is not { } exe) return null;
+        var (hwnd, pid) = ResolveFocus(NativeInterop.GetForegroundWindow(), _overlayGame, window =>
+        {
+            NativeInterop.GetWindowThreadProcessId(window, out uint owner);
+            return owner;
+        });
+        if (pid == 0 || MainWindow.GetProcessImagePath((int)pid) is not { } exe) return null;
         GameCardViewModel? match = null;
         int best = 0;
         foreach (var card in vm.AllCards)
@@ -306,6 +325,7 @@ internal static class GammaService
     internal static Task StopAsync()
     {
         _closing = true;
+        _overlayGame = null;
         WatchFocus(false);
         _timer?.Stop();
         return Task.Run(() => { lock (Gate) { if (_loaded && Needed) Refresh(true); } });
