@@ -35,7 +35,7 @@ public partial class MainViewModel
             return false;
         }
 
-        if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return true;
+        if (!await CheckInstallWarningAsync(card, "renodx")) return true;
 
         card.IsInstalling = true;
         card.ActionMessage = L("Fetching mod info...");
@@ -96,7 +96,7 @@ public partial class MainViewModel
             return;
         }
 
-        if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return;
+        if (!await CheckInstallWarningAsync(card, "renodx")) return;
 
         card.IsInstalling = true;
         card.ActionMessage = L("Resolving download link...");

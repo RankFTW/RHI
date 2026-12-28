@@ -897,7 +897,7 @@ public partial class MainViewModel
         }
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "renodx"))
+        if (!await CheckInstallWarningAsync(card, "renodx"))
         {
             if (swappedTo32 && originalSnapshotUrl != null) card.Mod.SnapshotUrl = originalSnapshotUrl;
             return;

@@ -14,6 +14,22 @@ namespace RenoDXCommander.Models;
 /// </summary>
 public class RhiInstallManifest
 {
+    // Staging is shared across games and can advance before this installation does.
+    internal static string? OptiScalerVersion(AuxInstalledRecord record, RhiInstallManifest? receipt)
+    {
+        if (receipt != null && string.Equals(receipt.Component, OptiScalerService.AddonType, StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(record.InstalledAs)
+                || !string.Equals(receipt.InstalledAs, record.InstalledAs, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(receipt.Variant, record.OsVariant ?? "Stable", StringComparison.OrdinalIgnoreCase))
+                return null;
+            if (!string.IsNullOrWhiteSpace(receipt.Version)) return receipt.Version;
+        }
+
+        // The auxiliary record also stores the deployed tag for explicit release pins.
+        return string.IsNullOrWhiteSpace(record.OsNightlyBuild) ? null : record.OsNightlyBuild;
+    }
+
     /// <summary>Human-readable component name, e.g. "OptiScaler".</summary>
     [JsonPropertyName("component")]
     public string Component { get; set; } = "";

@@ -93,7 +93,7 @@ public partial class MainViewModel
         }
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "reshade")) return;
+        if (!await CheckInstallWarningAsync(card, "reshade")) return;
 
         // ── Vulkan ReShade install flow ───────────────────────────────────────────
         if (card.RequiresVulkanInstall)
@@ -640,7 +640,7 @@ public partial class MainViewModel
         }
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "reframework")) return;
+        if (!await CheckInstallWarningAsync(card, "reframework")) return;
 
         card.RefIsInstalling = true;
         card.RefActionMessage = L("Starting RE Framework download...");
@@ -1185,7 +1185,7 @@ public partial class MainViewModel
         }
 
         // Check for manifest-driven install warning (skip during Update All)
-        if (!skipWarning && !await CheckInstallWarningAsync(card.GameName, "luma")) return;
+        if (!skipWarning && !await CheckInstallWarningAsync(card, "luma")) return;
 
         card.IsLumaInstalling = true;
         card.LumaActionMessage = L("Installing Luma...");
@@ -1704,28 +1704,27 @@ public partial class MainViewModel
 
     // ── Install warning helper ───────────────────────────────────────────────────
 
+    internal static string? ResolveInstallWarning(RemoteManifest? manifest, GameCardViewModel card, string component)
+    {
+        if (manifest?.InstallWarnings != null
+            && manifest.InstallWarnings.TryGetValue(card.GameName, out var warnings)
+            && warnings.TryGetValue(component, out var message)
+            && !string.IsNullOrEmpty(message))
+            return message;
+
+        if (component.Equals("luma", StringComparison.OrdinalIgnoreCase) && card.LumaMod?.Status == "🚧")
+            return L("This is an unreleased WIP Luma mod and may have bugs or incomplete features. Please don't report issues to HDR Den or RHI unless you've been asked to test this mod. Continue with installation?");
+        return null;
+    }
+
     /// <summary>
     /// Checks the manifest for a per-game, per-component install warning.
     /// If one exists, shows a dialog. Returns true if install should proceed, false if cancelled.
     /// </summary>
-    public async Task<bool> CheckInstallWarningAsync(string gameName, string component)
+    public async Task<bool> CheckInstallWarningAsync(GameCardViewModel card, string component)
     {
-        string? message = null;
-        if (_manifest?.InstallWarnings != null
-            && _manifest.InstallWarnings.TryGetValue(gameName, out var warnings)
-            && warnings.TryGetValue(component, out var manifestMsg)
-            && !string.IsNullOrEmpty(manifestMsg))
-        {
-            message = manifestMsg;
-        }
-        else if (component.Equals("luma", StringComparison.OrdinalIgnoreCase))
-        {
-            // Derive the standard warning for unreleased WIP Luma mods automatically
-            var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-            if (card?.LumaMod?.Status == "🚧")
-                message = L("This is an unreleased WIP Luma mod and may have bugs or incomplete features. Please don't report issues to HDR Den or RHI unless you've been asked to test this mod. Continue with installation?");
-        }
-
+        var gameName = card.GameName;
+        var message = ResolveInstallWarning(_manifest, card, component);
         if (string.IsNullOrEmpty(message)) return true;
 
         try

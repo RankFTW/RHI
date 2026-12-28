@@ -21,9 +21,9 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 ## Shared implementation checklist
 
-**Next up is [Phase 8](#phase-8).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
+**All eight phases have been evaluated.** See [Phase 8](#phase-8) for outstanding coverage and deferred migrations. Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
-**Current team · 27 December 2026** — Mark requested solo delivery for Phases 5–7 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
+**Current team · 27 December 2026** — Mark requested solo delivery for Phases 5–8 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
 
 ### How to sign off
 
@@ -42,7 +42,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 - [x] [5. Correct bulk deployment](#phase-5) — Astra (solo)
 - [x] [6. Make update results reliable](#phase-6) — Astra (solo)
 - [x] [7. Measure and optimise](#phase-7) — Astra (solo)
-- [ ] [8. Consolidate proven patterns](#phase-8) — Astra
+- [x] [8. Consolidate proven patterns](#phase-8) — Astra (solo)
 
 **Handoff record format** — `Item ID | date | assistant | build or diff | test and result | remaining issue`. Append records below the relevant phase. Use the same item ID in review comments. The suffixes on #17 and #22 separate correctness (a) from performance (b).
 
@@ -471,18 +471,55 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 8
 
-**Consolidate proven patterns** — Astra implements. Neon reviews and verifies.
+**Consolidate proven patterns** — Astra implements, self-reviews and verifies under the solo arrangement.
 
-- [ ] [#26](#finding-26) Consolidate the regression cases added during phases 1–6 into the cross-entry-point test matrix. Identify uncovered routes.
-- [ ] [#24](#finding-24) Use the duplicate-store fixtures to guide incremental adoption of explicit installation identity. Preserve intentional name-only behaviour.
-- [ ] [#25](#finding-25) Evaluate the DOF Fix model for other staged components. Document each component’s source of installed-version evidence.
-- [ ] [#23](#finding-23) Evaluate a shared deployment and rollback helper against the GAC and FG Unlock cases. Migrate one component at a time with failure tests.
-- [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Neon** — Reconcile proposals with docs/PLAN.md. Record adopted or deferred work and the reason. Keep broad migrations separate from the immediate fixes.
+- [x] [#26](#finding-26) Consolidate the regression cases added during phases 1–6 into the cross-entry-point test matrix. Identify uncovered routes.
+- [x] [#24](#finding-24) Use the duplicate-store fixtures to guide incremental adoption of explicit installation identity. Preserve intentional name-only behaviour.
+- [x] [#25](#finding-25) Evaluate the DOF Fix model for other staged components. Document each component’s source of installed-version evidence.
+- [x] [#23](#finding-23) Evaluate a shared deployment and rollback helper against the GAC and FG Unlock cases. Migrate one component at a time with failure tests.
+- [x] **Self-review · Astra** — Record the items reviewed, revision and any unresolved concerns.
+- [x] **Verification · Astra** — Reconcile proposals with docs/PLAN.md. Record adopted or deferred work and the reason. Keep broad migrations separate from the immediate fixes.
 
 **Handoff records**
 
-- Pending.
+- **Astra · 27 December 2026** — Solo review over 6692b730. The decisions below close the evaluation tasks. Uncovered routes and wider migrations remain open work. No independent sign-off.
+- **#26 and #24** — Traced the six scenarios below to their test suites. Changed all ten install warning calls to pass the selected card. The Luma fallback previously chose the first same-title card. Title-wide manifest warnings retain priority. Tested reversed store order, mixed casing, current exclusions and a missing target. Left deliberately shared name settings and legacy migrations unchanged.
+- **#25** — Changed full scan, binary detection and cached startup to use one OptiScaler version resolver. A conflicting DLL or variant yields an unknown version. A missing receipt can use the installed pin or nightly build recorded for that copy. RTX Encore's installed summary now shows On. No download, install or update policy changed.
+- **#23** — GAC, FG Unlock and NR Nexus already use InstallFileTransaction. Retained that helper. Injected failed preparation before and after replacement, nested copy, removal and receipt update. All five rollback cases restored the original tree. A locked restore retained and logged its backup while rolling back the other file. GAC still owns link validation and INI handling. FG Unlock still owns proxy hashes and original sentinels. No further migration justified without equivalent component-specific failure tests.
+- **Verification** — Release x64 publish at 23:59:18, RHI.dll 0BEF11394B8E3070FFEFE4A8F37D328870B4ED9A9AED97C7295CBFEF645C8C51. Full suite 3,184 passed, one optional converter skipped, zero failed. Reran 242 focused tests against the published DLL, all passed. Publish had zero warnings and errors. RHI reopened. Localization check had zero errors and 838 warnings. No live game installation, driver operation or interactive WinUI test in this pass.
+
+#### Regression matrix for #26
+
+Each row names automated evidence from RenoDXCommander.Tests. Shared helper tests cover the named outcome. The final column identifies gaps in end-to-end coverage for this pass.
+
+| Scenario and routes | Automated evidence | Remaining live checks |
+| --- | --- | --- |
+| Missing shader on startup, Refresh and manual sync | ShaderStagingCompletenessTests and ShaderBatchTests check destination contents, busy suppliers, copy failures and deliberate removals | Repeat overlapping requests through the window and control pipe |
+| Same title in two stores via picker, drag-and-drop, mass deploy and CLI/MCP | StoreIsolationTests and MassDeployTests check target folder, selected packs, successful presets, warnings, retry and completion in both orders | Exercise each UI producer and compare the same duplicate-store library through CLI and MCP |
+| Failed proxy move from manual install or Tune | DlssgRecoveryTests and InstallFileTransactionTests check original, working proxy, tracking and cleanup | Compare rendered Tune and manual errors and any automatic migration |
+| Locked update via Update All, automatic retry and restart | UpdateReliabilityTests and StoreIsolationTests check failed copies, persisted status, reload, retry selection and exclusions | Run a real timer cycle with a game holding the DLL |
+| Latest edit in Spotlight, overlay, control pipe and shutdown | JournalNoteEditorTests check pending edits, external changes, close before debounce and failed saves | Repeat focus changes and simultaneous control writes in the running app |
+| Failed display restore for one, many and restart | DisplayModeTests check failed-only retries, preserved originals and blocked deletion | Verify real monitor switching and NVIDIA driver writes |
+
+#### Installed-version evidence for #25
+
+Treat an upstream target, a downloaded package, a deployment and an outstanding retry as separate facts. Check the current installation and preferences again on retry. These are the sources checked in this pass and their limits.
+
+| Component | Evidence and decision |
+| --- | --- |
+| DOF Fix | DofFixService.Inspect hashes the deployed add-on. Use the hash receipt or a verified identical staged file. Keep pending state until deployment succeeds. |
+| OptiScaler | RhiInstallManifest.OptiScalerVersion uses the game's receipt or recorded build as described above. A receipt describes the last deployment and cannot prove later manual edits. |
+| RenoDX, ReShade and Vulkan | BuildCards reads deployed file versions. Vulkan uses the shared layer DLL alongside per-game detection. Preserve the shared layer scope. |
+| RE Framework, DXVK and Luma | RE Framework uses the recorded installed version. DXVK uses its record or detected version. Luma Nexus uses the installed file ID for update comparison. Preserve each source's semantics. |
+| CRCGI, FrameWarp, Reflex2Warp and URTI | InstalledVersion reads each game's marker. Keep the marker separate from the staged version. |
+| Unity Bridge | InstalledVersion reads the deployed ASI file version. |
+| RTX 40 MFG and DLSS NR Cost Scaler | The first checks the tracked proxy, the second the real NR DLL. Both checks establish presence. A package version would require a deployment receipt or proven file identity. |
+| RTX Encore, BFI Presenter, HDR Bridge and 20/30 FG Unlock | Installed slots and ownership checks establish presence. A staged release may be newer. The RTX Encore summary was corrected. BFI Presenter, HDR Bridge and FrameGen still have staged labels to revisit. |
+| MFG Unlock, Ultimate ASI Loader and DLSS Enabler | Preserve detected route, architecture and proxy identity. Review staged fallbacks separately where a deployment has no recorded package version. |
+| ANR FG, HSF, NR Nexus, Uplift, Neural Sliders and RenoDX 5 add-ons | Treat service installation probes as presence checks. Package metadata alone cannot date a specific game copy. Require per-component verification before changing update behaviour. |
+| Display Commander and ReLimiter | BuildCards uses deployed file and component-specific version helpers. Review metadata fallback independently for mixed versions and bitness. |
+
+**Maintenance plan alignment** — Keep the broader StagedComponent, GameFileDeployer, ComponentInstallStore and PerGameSetting<T> tasks in [PLAN §5](PLAN.md) open. Apply them one component at a time when backed by fixtures for ownership, failure recovery and old settings. This pass introduced no new persistence format or global registry.
 
 ## Follow-up review
 

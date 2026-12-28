@@ -24,7 +24,7 @@ public partial class MainViewModel
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "dxvk")) return;
+        if (!await CheckInstallWarningAsync(card, "dxvk")) return;
 
         // ── DXVK warning (shown unless user has opted out via checkbox) ─────────
         if (xamlRoot != null && !_settingsViewModel.DxvkWarningDismissed)

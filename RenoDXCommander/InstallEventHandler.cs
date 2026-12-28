@@ -334,7 +334,7 @@ public class InstallEventHandler
                 if (!await EnsureGameFolderAsync(card, sender)) return;
 
                 // ── First-time OptiScaler warning ──────────────────────────────
-                if (!await ViewModel.CheckInstallWarningAsync(card.GameName, "optiscaler")) return;
+                if (!await ViewModel.CheckInstallWarningAsync(card, "optiscaler")) return;
 
                 if (!ViewModel.Settings.OsFirstTimeWarningDismissed)
                 {
