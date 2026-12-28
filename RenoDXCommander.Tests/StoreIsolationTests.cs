@@ -133,4 +133,22 @@ public class StoreIsolationTests
         receipt.Component = "RHI";
         Assert.Equal(build, RhiInstallManifest.OptiScalerVersion(record, receipt));
     }
+
+    [Theory]
+    [InlineData("Nightly")]
+    [InlineData("DlssNr")]
+    [InlineData("F5")]
+    public void DetectedOptiScalerRecoversVariantOnlyWithMatchingReceipt(string variant)
+    {
+        var record = new AuxInstalledRecord { InstalledAs = "dxgi.dll" };
+        var receipt = new RhiInstallManifest { Component = "OptiScaler", InstalledAs = "other.dll", Variant = variant, Version = "v1" };
+        RhiInstallManifest.RecoverDetectedOptiScaler(record, receipt);
+        Assert.Null(record.OsVariant);
+        receipt.InstalledAs = "DXGI.dll";
+        RhiInstallManifest.RecoverDetectedOptiScaler(record, receipt);
+        var json = System.Text.Json.JsonSerializer.Serialize(record);
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<AuxInstalledRecord>(json)!;
+        Assert.Equal(variant, loaded.OsVariant);
+        Assert.Equal("v1", RhiInstallManifest.OptiScalerVersion(loaded, receipt));
+    }
 }

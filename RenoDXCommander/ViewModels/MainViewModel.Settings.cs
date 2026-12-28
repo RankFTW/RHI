@@ -2252,12 +2252,12 @@ public partial class MainViewModel
     /// switches the game to Per_Game_Shader_Mode "Select", merges resolved packs with
     /// existing selection (union), persists, and calls SyncGameFolder.
     /// </summary>
-    public Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths) =>
+    public Task<ShaderSyncResult> ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths) =>
         ApplyPresetShadersAsync(card, presetFilePaths, NewPresetBatch());
 
     internal PresetShaderBatch NewPresetBatch() => new(_shaderPackService, _crashReporter);
 
-    internal async Task ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths,
+    internal async Task<ShaderSyncResult> ApplyPresetShadersAsync(GameCardViewModel card, IEnumerable<string> presetFilePaths,
         PresetShaderBatch batch)
     {
         var gameName = card.GameName;
@@ -2265,7 +2265,9 @@ public partial class MainViewModel
         try
         {
             var resolved = await batch.ResolveAsync(presetFilePaths.ToArray());
-            if (resolved.Count == 0) return;
+            if (batch.Problems.Count > 0)
+                return ReportShaderProblem(card, string.Join(", ", batch.Problems.Take(5)));
+            if (resolved.Count == 0) return new ShaderSyncResult();
             var expandedPackIds = resolved.ToList();
 
             // 5. Set per-game mode to "Select" ("Global + Select" stays: the packs join the game's extras)
@@ -2274,14 +2276,17 @@ public partial class MainViewModel
             else expandedPackIds = ReShadeModes.Extras(expandedPackIds, _settingsViewModel.GlobalShadersOff || _settingsViewModel.UseCustomShaders
                 ? Array.Empty<string>() : _settingsViewModel.SelectedShaderPacks);
 
+            ShaderSyncResult result = new();
             await MergeAndDeployPresetAsync(card, expandedPackIds, _gameNameService.PerGameShaderSelection,
-                SaveNameMappings, DeployShadersForCardAsync);
+                SaveNameMappings, async target => { result = await DeployShadersForCardAsync(target); });
+            if (!result.Completed) return result;
 
             _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Applied {resolved.Count} shader pack(s) for '{gameName}'");
+            return result;
         }
         catch (Exception ex)
         {
-            _crashReporter.Log($"[MainViewModel.ApplyPresetShaders] Failed for '{gameName}' — {ex.Message}");
+            return ReportShaderProblem(card, ex.Message);
         }
     }
 

@@ -66,12 +66,13 @@ public partial class ShaderPackService
     /// </summary>
     private sealed class ShaderFolderPlan : Dictionary<string, (string Source, long Length, DateTime WriteUtc)>
     {
+        public List<string> Problems { get; } = new();
         public ShaderFolderPlan() : base(StringComparer.OrdinalIgnoreCase) { }
 
         public void Add(string subFolder, string rel, string source)
         {
             var fi = new FileInfo(source);
-            if (!fi.Exists) return;
+            if (!fi.Exists) { Problems.Add($"Missing source: {rel}"); return; }
             this[Path.Combine(subFolder, rel.Replace('/', '\\'))] = (source, fi.Length, fi.LastWriteTimeUtc);
         }
     }
@@ -101,6 +102,7 @@ public partial class ShaderPackService
         {
             if (!resolvedIds.Contains(requestedId))
             {
+                plan.Problems.Add($"Unknown shader pack: {requestedId}");
                 deferPruning = true;
                 CrashReporter.Log($"[ShaderPackService.AddPackFiles] Selected pack or dependency '{requestedId}' is absent from the catalogue — deferring pruning for '{gameDir}'");
             }
@@ -141,6 +143,7 @@ public partial class ShaderPackService
 
             if (!metadataOk)
             {
+                if (!busy) plan.Problems.Add($"Unavailable shader pack: {pack.Id}");
                 deferPruning = true;
                 CrashReporter.Log($"[ShaderPackService.AddPackFiles] Pack '{pack.Id}' has missing or malformed metadata — deferring pruning for '{gameDir}'");
                 continue;
@@ -252,7 +255,7 @@ public partial class ShaderPackService
         }
 
         var stagedPath = FileHelper.SafeCombine(stagedRootDir, relSub);
-        if (stagedPath == null) return false;
+        if (stagedPath == null) { plan.Problems.Add($"Invalid shader path: {relSub}"); return false; }
 
         if (!File.Exists(stagedPath) && repairedPacks.Add(packId))
             TryRepairPackFromCache(packId);
@@ -272,6 +275,7 @@ public partial class ShaderPackService
             return true;
         }
 
+        plan.Problems.Add($"Missing {packId} file: {relSub}");
         return false;
     }
 
@@ -308,7 +312,7 @@ public partial class ShaderPackService
     /// deletes anything else (the folder is RHI-managed, so everything in it is ours), keeps the marker.
     /// Uses a single WIN32_FIND_DATA enumeration pass — no per-file File.Exists / FileInfo stats when unchanged.
     /// </summary>
-    private List<string> MirrorManagedFolder(string gameDir, ShaderFolderPlan plan, bool deferPruning = false)
+    private List<string> MirrorManagedFolder(string gameDir, ShaderFolderPlan plan, bool deferPruning, InstallFileTransaction? tx)
     {
         var root = Path.Combine(gameDir, GameReShadeShaders);
         int copied = 0, removed = 0, failed = 0;
@@ -352,6 +356,12 @@ public partial class ShaderPackService
                 if (existingFiles.TryGetValue(rel, out var ex)
                     && !IsFileStaleWithMetadata(src.Source, src.Length, src.WriteUtc, dest, ex.Length, ex.WriteUtc, throwOnIoError: true))
                     continue;
+                if (tx != null)
+                {
+                    tx.Copy(src.Source, dest);
+                    copied++;
+                    continue;
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 // Stage via a sibling temp file so a failed read/write never truncates an existing destination file.
                 tmpDest = dest + ".rhi_tmp." + Environment.CurrentManagedThreadId;
@@ -379,10 +389,11 @@ public partial class ShaderPackService
             foreach (var (rel, ex) in existingFiles)
             {
                 if (plan.ContainsKey(rel)) continue;
-                try { File.Delete(ex.FullPath); removed++; }
+                try { if (tx == null) File.Delete(ex.FullPath); else tx.Remove(ex.FullPath); removed++; }
                 catch (Exception err) when (err is IOException or UnauthorizedAccessException)
                 {
                     failed++;
+                    plan.Problems.Add($"Could not remove {rel}: {err.Message}");
                     CrashReporter.Log($"[ShaderPackService.Mirror] Remove '{rel}' from '{gameDir}' failed — {err.Message}");
                 }
             }
@@ -397,7 +408,12 @@ public partial class ShaderPackService
 
         if (!hasShadersDir) Directory.CreateDirectory(Path.Combine(root, "Shaders"));
         if (!hasTexturesDir) Directory.CreateDirectory(Path.Combine(root, "Textures"));
-        if (!sawMarker) WriteMarker(gameDir);
+        if (!sawMarker)
+        {
+            if (tx != null) tx.ProtectInPlace(Path.Combine(root, ManagedMarkerFileName));
+            WriteMarker(gameDir);
+            if (!IsManagedByRdxc(gameDir)) plan.Problems.Add("Could not mark the managed shader folder.");
+        }
 
         if (copied > 0 || removed > 0 || failed > 0)
             CrashReporter.Log($"[ShaderPackService.Mirror] '{gameDir}': {copied} copied, {removed} removed, {failed} failed ({plan.Count} files wanted)");

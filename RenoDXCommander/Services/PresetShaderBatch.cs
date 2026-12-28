@@ -5,6 +5,7 @@ namespace RenoDXCommander.Services;
 /// <summary>Shared only by the sequential targets of one preset deployment.</summary>
 internal sealed class PresetShaderBatch(IShaderPackService service, ICrashReporter log)
 {
+    internal List<string> Problems { get; } = new();
     private object? _catalogue;
     private readonly Dictionary<string, string?> _inventory = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<string>> _files = new(StringComparer.Ordinal);
@@ -15,6 +16,7 @@ internal sealed class PresetShaderBatch(IShaderPackService service, ICrashReport
     internal Task<IReadOnlyList<string>> ResolveAsync(string[] paths) =>
         Task.Run(async () =>
         {
+            Problems.Clear();
             var effects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var names = new List<string>();
             foreach (var path in paths)
@@ -33,6 +35,7 @@ internal sealed class PresetShaderBatch(IShaderPackService service, ICrashReport
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
                 {
+                    Problems.Add($"{Path.GetFileName(path)}: {ex.Message}");
                     log.Log($"[PresetShaderBatch] Could not read '{path}' — {ex.Message}");
                 }
             }
@@ -51,6 +54,8 @@ internal sealed class PresetShaderBatch(IShaderPackService service, ICrashReport
             var (matches, unresolved) = ShaderResolver.Resolve(effects, _files);
             foreach (var file in unresolved)
                 log.Log($"[PresetShaderBatch] Unresolved shader: {file}");
+            Problems.AddRange(unresolved);
+            if (Problems.Count > 0) return Array.Empty<string>();
             return _resolved[key] = matches.Count == 0
                 ? Array.Empty<string>() : service.ExpandPackDependencies(matches).ToArray();
         });

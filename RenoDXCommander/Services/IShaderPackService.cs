@@ -11,14 +11,17 @@ public sealed class ShaderSyncResult
     public IReadOnlyList<string> SkippedBusyPacks { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> SkippedBusyHeaderSuppliers { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> FailedCopies { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
     public int Attempts { get; init; } = 1;
     public bool HasBusySkips => SkippedBusyPacks.Count > 0 || SkippedBusyHeaderSuppliers.Count > 0;
     public bool HasCopyFailures => FailedCopies.Count > 0;
-    public bool Completed => !HasBusySkips && !HasCopyFailures;
+    public bool Completed => !HasBusySkips && !HasCopyFailures && Problems.Count == 0;
+
+    public static ShaderSyncResult Failed(string reason) => new() { Problems = [reason] };
 
     public string FormatIncompleteReason()
     {
-        var parts = new List<string>();
+        var parts = Problems.Take(5).ToList();
         var busy = SkippedBusyPacks
             .Concat(SkippedBusyHeaderSuppliers)
             .Distinct(StringComparer.OrdinalIgnoreCase)

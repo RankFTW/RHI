@@ -6427,5 +6427,6 @@
   "Zoom out background": "Hintergrund verkleinern",
   "Games with all presets copied: {0}\nGames with some presets copied: {1}\nGames with no presets copied: {2}": "Spiele mit allen kopierten Presets: {0}\nSpiele mit teilweise kopierten Presets: {1}\nSpiele ohne kopierte Presets: {2}",
   "Install shaders for the presets that were copied?": "Shader für die kopierten Presets installieren?",
-  "Preset deployment failed": "Kopieren der Presets fehlgeschlagen"
+  "Preset deployment failed": "Kopieren der Presets fehlgeschlagen",
+  "Shader deployment failed: {0}": "Shader-Bereitstellung fehlgeschlagen: {0}"
 }

@@ -11,7 +11,8 @@ namespace RenoDXCommander.Tests;
 /// delete working game shaders, textures or headers) and #17a (shader picker and CLI cache
 /// checks must agree on staging root, missing timestamp, texture-first lists and missing later files).
 /// </summary>
-public class ShaderStagingCompletenessTests : IDisposable
+[Collection("ReShade staging and auxiliary records")]
+public partial class ShaderStagingCompletenessTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "rhi-p1-shaders-" + Guid.NewGuid().ToString("N"));
     private readonly string _packId = "Phase1Test_" + Guid.NewGuid().ToString("N")[..8];

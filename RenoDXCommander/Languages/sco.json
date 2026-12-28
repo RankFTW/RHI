@@ -6395,5 +6395,6 @@
   "Zoom out background": "Zoom out background",
   "Games with all presets copied: {0}\nGames with some presets copied: {1}\nGames with no presets copied: {2}": "Games wi’ aw presets copied: {0}\nGames wi’ some presets copied: {1}\nGames wi’ nae presets copied: {2}",
   "Install shaders for the presets that were copied?": "Install shaders for the presets that were copied?",
-  "Preset deployment failed": "Cuidnae copy the presets"
+  "Preset deployment failed": "Cuidnae copy the presets",
+  "Shader deployment failed: {0}": "Shader deployment failed: {0}"
 }

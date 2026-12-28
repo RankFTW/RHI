@@ -225,7 +225,7 @@ public partial class ShaderPackService
 
         if (IsManagedByRdxc(gameDir))
         {
-            try { Directory.Delete(rsDir, recursive: true); }
+            try { DeleteManagedContents(rsDir); }
             catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.RemoveFromGameFolder] Failed to remove managed reshade-shaders — {ex.Message}"); }
         }
         else
@@ -316,10 +316,10 @@ public partial class ShaderPackService
         IProgress<string>? progress,
         int maxAttempts,
         Func<Task>? afterEnsureBeforeSync,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Action? finishInstall = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var packList = selectedPackIds?.ToList();
+        var packList = selectedPackIds?.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         if (ensurePacks && packList is { Count: > 0 })
             await EnsurePacksAsync(packList, progress, cancellationToken).ConfigureAwait(false);
@@ -343,7 +343,7 @@ public partial class ShaderPackService
             cancellationToken.ThrowIfCancellationRequested();
 
             var result = await Task.Run(
-                () => SyncGameFolderWithResult(gameDir, packList, effectiveExclusions),
+                () => SyncGameFolderWithResult(gameDir, packList, effectiveExclusions, finishInstall),
                 cancellationToken).ConfigureAwait(false);
 
             lastResult = new ShaderSyncResult
@@ -351,6 +351,7 @@ public partial class ShaderPackService
                 SkippedBusyPacks = result.SkippedBusyPacks,
                 SkippedBusyHeaderSuppliers = result.SkippedBusyHeaderSuppliers,
                 FailedCopies = result.FailedCopies,
+                Problems = result.Problems,
                 Attempts = attempt,
             };
 
@@ -377,39 +378,76 @@ public partial class ShaderPackService
         }
 
         CrashReporter.Log(
-            $"[ShaderPackService.SyncGameFolderAndAwaitAsync] Exhausted {maxAttempts} attempt(s) for '{gameDir}' — {lastResult.FormatIncompleteReason()}");
+            $"[ShaderPackService.SyncGameFolderAndAwaitAsync] Stopped after {lastResult.Attempts} attempt(s) for '{gameDir}' — {lastResult.FormatIncompleteReason()}");
         return lastResult;
     }
 
     internal ShaderSyncResult SyncGameFolderWithResult(string gameDir, IEnumerable<string>? selectedPackIds = null,
-        Dictionary<string, HashSet<string>>? fileExclusions = null)
+        Dictionary<string, HashSet<string>>? fileExclusions = null, Action? finishInstall = null)
     {
-        if (!GameFolderExists(gameDir, "SyncGameFolder") || SafeModeService.ShouldSkip(gameDir, "Shader sync"))
-            return new ShaderSyncResult();
+        if (!GameFolderExists(gameDir, "SyncGameFolder"))
+            return ShaderSyncResult.Failed("Game folder is missing.");
+        lock (FolderGate(gameDir))
+        {
+            if (SafeModeService.ShouldSkip(gameDir, "Shader sync"))
+                return ShaderSyncResult.Failed("Shader deployment deferred by Safe Mode.");
+            return SyncLocked(gameDir, selectedPackIds, fileExclusions, finishInstall);
+        }
+    }
+
+    private ShaderSyncResult SyncLocked(string gameDir, IEnumerable<string>? selectedPackIds,
+        Dictionary<string, HashSet<string>>? fileExclusions, Action? finishInstall)
+    {
         // Shaders a component needs in this game whatever the shader selection (GITC Uplift)
         IReadOnlyList<(string Rel, string Source)> extras = Array.Empty<(string, string)>();
         try { extras = ExtraGameFiles?.Invoke(gameDir) ?? extras; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { CrashReporter.Log($"[ShaderPackService.SyncGameFolder] Extra files lookup failed for {gameDir} — {ex.Message}"); }
+        { return ShaderSyncResult.Failed($"Extra files lookup failed: {ex.Message}"); }
 
         // Null/empty selection → remove managed shaders and restore originals (unless a component needs some)
         if ((selectedPackIds == null || !selectedPackIds.Any()) && extras.Count == 0)
         {
             CrashReporter.Log($"[ShaderPackService.SyncGameFolder] No packs selected → removing managed shaders for {gameDir}");
-            if (IsManagedByRdxc(gameDir))
-                RemoveFromGameFolder(gameDir);
-            RestoreOriginalIfPresent(gameDir);
-            return new ShaderSyncResult();
+            return TurnShadersOff(gameDir, finishInstall);
         }
 
         var rsDir = Path.Combine(gameDir, GameReShadeShaders);
+        var original = Path.Combine(gameDir, GameReShadeOriginal);
+        bool hadOriginal = Directory.Exists(original);
+        if (!PreserveUnmanagedFolder(gameDir, "SyncGameFolder"))
+            return ShaderSyncResult.Failed("Cannot move the existing reshade-shaders folder aside. Check reshade-shaders-original and folder permissions.");
 
-        // First time RHI manages this folder: preserve a user's own reshade-shaders as
-        // reshade-shaders-original (checked BEFORE the marker is written — WriteMarker creates
-        // the directory, which would otherwise make a clean install look like a user folder).
-        // If it can't be moved aside, stop: the mirror deletes every file not in its plan.
-        if (!PreserveUnmanagedFolder(gameDir, "SyncGameFolder")) return new ShaderSyncResult();
+        bool moved = !hadOriginal && Directory.Exists(original);
+        var tx = finishInstall != null || moved ? new InstallFileTransaction(CrashReporter.Log, "shader") : null;
+        bool committed = false;
+        try
+        {
+            var result = SyncPlan(gameDir, rsDir, selectedPackIds, fileExclusions, extras, tx);
+            if (!result.Completed) return result;
+            finishInstall?.Invoke();
+            committed = true;
+            tx?.Commit();
+            return result;
+        }
+        finally
+        {
+            if (!committed && tx != null)
+            {
+                tx.Rollback();
+                // Only empty directories may remain. Never remove an untracked file on rollback.
+                if (moved || !IsManagedByRdxc(gameDir))
+                {
+                    RemoveEmptyShaderDirs(rsDir);
+                    if (moved) Directory.Move(original, rsDir);
+                }
+            }
+        }
+    }
 
+    private ShaderSyncResult SyncPlan(string gameDir, string rsDir, IEnumerable<string>? selectedPackIds,
+        Dictionary<string, HashSet<string>>? fileExclusions,
+        IReadOnlyList<(string Rel, string Source)> extras, InstallFileTransaction? tx)
+    {
         // Work out exactly which files the folder should hold, then mirror it (copy missing or
         // changed files, delete the rest). Same result as the old wipe-and-redeploy, but no
         // writes when nothing changed.
@@ -463,13 +501,16 @@ public partial class ShaderPackService
         if (CrashReporter.VerboseLogging)
             CrashReporter.Log($"[ShaderPackService.SyncGameFolder] gameDir={gameDir}, {plan.Count} files planned, deferPruning={deferPruning}, skippedBusy=[{string.Join(",", skippedBusyPacks)}], skippedHeaderSuppliers=[{string.Join(",", skippedBusyHeaderSuppliers)}]");
 
-        var failedCopies = MirrorManagedFolder(gameDir, plan, deferPruning);
+        var failedCopies = tx != null && (plan.Problems.Count > 0 || skippedBusyPacks.Count > 0 || skippedBusyHeaderSuppliers.Count > 0)
+            ? new List<string>()
+            : MirrorManagedFolder(gameDir, plan, deferPruning || plan.Problems.Count > 0, tx);
 
         return new ShaderSyncResult
         {
             SkippedBusyPacks = skippedBusyPacks.ToList(),
             SkippedBusyHeaderSuppliers = skippedBusyHeaderSuppliers.ToList(),
             FailedCopies = failedCopies,
+            Problems = plan.Problems,
             Attempts = 1,
         };
     }

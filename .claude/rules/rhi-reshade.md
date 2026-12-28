@@ -168,3 +168,8 @@ paths:
 - Both Vulkan install routes capture card settings before dispatching file work through MainViewModel.DeployVulkanFilesAsync. Keep the per-folder gate through awaited shader deployment and pass InstallLifetime for shutdown.
 - Use one PresetShaderBatch per sequential mass deployment. Read successful destination files for each game. Matching names can have different techniques. Catalogue and inventory changes invalidate cached requirements. Resolve each card's own selection separately.
 - Use GetAllPackCacheStatesAsync for a catalogue-wide query. A single archive listing still requires checking every recorded staged file.
+
+## DirectX install and shader recovery (28 December 2026)
+
+- Keep the shader folder gate through the final DirectX proxy, INI and record write. Only commit the mirror after persistence succeeds. Do not delete a managed shader marker until its contents have been removed. An early recursive delete can strand a locked effect and block restoration of the user's original folder.
+- Check ShaderSyncResult.Completed at on-demand call sites. Problems includes blocked folders, unavailable content and removal failures. Only busy skips justify waiting on pack locks. Normalize selected IDs case-insensitively before constructing exclusion dictionaries.

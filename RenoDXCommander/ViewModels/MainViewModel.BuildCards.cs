@@ -1227,12 +1227,14 @@ public partial class MainViewModel
                             InstalledAs = detectedDll,
                             InstalledAt = File.GetLastWriteTimeUtc(Path.Combine(installPath, detectedDll)),
                         };
+                        var detectedReceipt = RhiInstallManifest.Read(installPath);
+                        RhiInstallManifest.RecoverDetectedOptiScaler(newOsRec, detectedReceipt);
                         _auxInstaller.SaveAuxRecord(newOsRec);
 
                         newCard.OsStatus = GameStatus.Installed;
                         newCard.OsInstalledFile = detectedDll;
                         // Binary detection proves presence only. A matching game receipt may still exist.
-                        newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(newOsRec, RhiInstallManifest.Read(installPath));
+                        newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(newOsRec, detectedReceipt);
                     }
                 }
             }

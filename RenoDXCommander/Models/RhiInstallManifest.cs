@@ -14,6 +14,19 @@ namespace RenoDXCommander.Models;
 /// </summary>
 public class RhiInstallManifest
 {
+    // Only for a freshly detected OptiScaler binary with no auxiliary record. A known
+    // record with a different variant is a conflict, not an invitation to change it.
+    internal static void RecoverDetectedOptiScaler(AuxInstalledRecord detected, RhiInstallManifest? receipt)
+    {
+        if (detected.OsVariant != null || receipt == null ||
+            !string.Equals(receipt.Component, OptiScalerService.AddonType, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(receipt.InstalledAs, detected.InstalledAs, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(receipt.Version) || string.IsNullOrWhiteSpace(receipt.Variant)) return;
+        var variant = OsVariants.All().FirstOrDefault(v =>
+            v.Value.Equals(receipt.Variant, StringComparison.OrdinalIgnoreCase)).Value;
+        if (variant != null && variant != OsVariants.Stable) detected.OsVariant = variant;
+    }
+
     // Staging is shared across games and can advance before this installation does.
     internal static string? OptiScalerVersion(AuxInstalledRecord record, RhiInstallManifest? receipt)
     {

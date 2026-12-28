@@ -6290,5 +6290,6 @@
   "Zoom out background": "Ċekken l-isfond",
   "Games with all presets copied: {0}\nGames with some presets copied: {1}\nGames with no presets copied: {2}": "Logħob fejn ġew ikkupjati l-presets kollha: {0}\nLogħob fejn ġew ikkupjati xi presets: {1}\nLogħob fejn ma ġie kkupjat l-ebda preset: {2}",
   "Install shaders for the presets that were copied?": "Trid tinstalla x-shaders għall-presets li ġew ikkupjati?",
-  "Preset deployment failed": "Il-presets ma setgħux jiġu kkupjati"
+  "Preset deployment failed": "Il-presets ma setgħux jiġu kkupjati",
+  "Shader deployment failed: {0}": "L-installazzjoni tax-shaders falliet: {0}"
 }

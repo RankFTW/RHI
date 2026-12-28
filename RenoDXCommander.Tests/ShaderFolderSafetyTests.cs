@@ -50,7 +50,7 @@ public class ShaderFolderSafetyTests : IDisposable
     [Fact]
     public void Sync_UnmanagedFolder_IsMovedToOriginal_ThenManaged()
     {
-        _svc.SyncGameFolder(_dir, UnknownPack);
+        _svc.SyncGameFolder(_dir, [ShaderPackService.CustomShaderSentinel]);
         Assert.True(File.Exists(Path.Combine(OrigDir, "Shaders", "MyOwn.fx")));
         Assert.True(_svc.IsManagedByRdxc(_dir));
     }
@@ -71,5 +71,19 @@ public class ShaderFolderSafetyTests : IDisposable
         File.Delete(UserFile);
         Directory.CreateDirectory(OrigDir);
         Assert.True(_svc.PreserveUnmanagedFolder(_dir, "Test"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnknownOrBlockedPackReportsFailureAndKeepsUserFolder(bool conflict)
+    {
+        if (conflict) Directory.CreateDirectory(OrigDir);
+        var result = await _svc.SyncGameFolderAndAwaitAsync(_dir, UnknownPack, ensurePacks: false);
+        Assert.False(result.Completed);
+        Assert.Contains(conflict ? "original" : "Unknown", result.FormatIncompleteReason());
+        Assert.Equal("user shader", File.ReadAllText(UserFile));
+        Assert.False(_svc.IsManagedByRdxc(_dir));
+        Assert.False((await _svc.SyncGameFolderAndAwaitAsync(Path.Combine(_dir, "absent"), null)).Completed);
     }
 }
