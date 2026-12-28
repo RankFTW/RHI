@@ -447,7 +447,7 @@ def build() -> None:
     </nav>
     <div class="guide-nav-right">
       <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-expanded="false" aria-controls="guide-sidebar">Contents</button>
-      <a class="btn btn-small" href="https://github.com/RankFTW/RHI/releases/latest">Download</a>
+      <a class="btn btn-small" href="../download/">Download</a>
     </div>
   </div>
 </header>
@@ -492,7 +492,7 @@ def build() -> None:
 
       <footer class="guide-footer">
         <span>Generated automatically from <a href="{GITHUB_REPO}/blob/main/docs/DETAILED_GUIDE.md" target="_blank" rel="noopener">docs/DETAILED_GUIDE.md</a>.</span>
-        <span><a href="../">Back to RHI Home</a> · <a href="https://discord.gg/ultraplace" target="_blank" rel="noopener">Discord</a> · <a href="{GITHUB_REPO}" target="_blank" rel="noopener">GitHub</a></span>
+        <span><a href="../">Back to RHI Home</a> · <a href="../download/">Download</a> · <a href="https://discord.gg/ultraplace" target="_blank" rel="noopener">Discord</a> · <a href="{GITHUB_REPO}" target="_blank" rel="noopener">GitHub</a></span>
       </footer>
     </article>
   </main>
