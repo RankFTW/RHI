@@ -463,7 +463,7 @@ public sealed partial class MainWindow
             var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath!, sel);
             if (!syncResult.Completed)
             {
-                var errorCode = syncResult.HasCopyFailures ? ControlErrorCodes.Failed : ControlErrorCodes.Busy;
+                var errorCode = syncResult.HasCopyFailures || syncResult.Problems.Count > 0 ? ControlErrorCodes.Failed : ControlErrorCodes.Busy;
                 return ControlReply.Fail(errorCode, syncResult.FormatIncompleteReason());
             }
             return ControlReply.Success(new JsonObject

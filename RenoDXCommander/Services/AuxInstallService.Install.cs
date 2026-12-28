@@ -145,59 +145,64 @@ public partial class AuxInstallService
         }
 
         // ── Back up foreign DLL at destination ──────────────────────────────────
-        // Never overwrite a file that isn't ReShade unless it's safely kept as .original.
-        if (HasBridgeReShade(installPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
-        if (IsLegacyProxy(installPath, destName)) throw new ReShadeInstallRefusedException(L("Choose another DLL name for ReShade."));
-        switch (BackupForeignDllChecked(destPath))
+        // Keep the proxy and INI untouched until the shader pass succeeds. The real mirror
+        // holds its undo files until the installation record has been persisted.
+        void Finish()
         {
-            case ForeignBackupResult.Blocked:
-                throw new ReShadeInstallRefusedException(
-                    L("{0} in the game folder isn't ReShade, and {0}.original already holds a backup of an earlier file. " +
-                    "RHI won't overwrite either. Move one of them out of the game folder and try again.", destName));
-            case ForeignBackupResult.Failed:
-                throw new ReShadeInstallRefusedException(
-                    L("Couldn't back up the existing {0} in the game folder (is the game running?). Nothing was changed.", destName));
-        }
-
-        // ── Record-aware cleanup: remove old non-standard DLL if InstalledAs differs ─
-        // After the backup above, so a refused or failed backup leaves the old ReShade in place.
-        var existingRecord = FindRecord(gameName, installPath, TypeReShade)
-                          ?? FindRecord(gameName, installPath, TypeReShadeNormal);
-        if (existingRecord != null &&
-            !string.Equals(existingRecord.InstalledAs, destName, StringComparison.OrdinalIgnoreCase))
-        {
-            var oldPath = Path.Combine(installPath, existingRecord.InstalledAs);
-            // Only ReShade is deleted: another mod can hold the old name by now (standalone Luma's dxgi.dll)
-            if (File.Exists(oldPath) && (IsLegacyProxy(installPath, existingRecord.InstalledAs) || !IsReShadeFileStrict(oldPath)))
-                CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Old RS name '{existingRecord.InstalledAs}' now holds another file — left alone");
-            else
+            var tx = new InstallFileTransaction(CrashReporter.Log, "reshade");
+            try
             {
-                if (File.Exists(oldPath))
-                    try { File.Delete(oldPath); } catch (Exception ex) { CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Failed to delete old RS file '{oldPath}' — {ex.Message}"); }
-                RestoreForeignDll(oldPath);
+                var blocked = ReShadeTargetBlockedReason(gameName, installPath, destName);
+                if (blocked != null) throw new ReShadeInstallRefusedException(blocked);
+                if (IsForeignForReShade(destPath))
+                {
+                    if (HasRealBackup(destPath)) throw new IOException($"Backup already exists for {destName}");
+                    tx.Copy(destPath, destPath + ".original");
+                }
+
+                var previous = FindRecord(gameName, installPath, TypeReShade)
+                            ?? FindRecord(gameName, installPath, TypeReShadeNormal);
+                tx.Copy(rsStagedPath, destPath);
+                if (previous != null && !string.Equals(previous.InstalledAs, destName, StringComparison.OrdinalIgnoreCase))
+                {
+                    var old = FileHelper.SafeCombine(installPath, previous.InstalledAs)
+                        ?? throw new IOException("Invalid previous ReShade path.");
+                    if (string.Equals(old, Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Conflicting ReShade paths.");
+                    if (!File.Exists(old) || (!IsLegacyProxy(installPath, previous.InstalledAs) && IsReShadeFileStrict(old)))
+                    {
+                        if (HasRealBackup(old))
+                        {
+                            tx.Copy(old + ".original", old);
+                            tx.Remove(old + ".original");
+                        }
+                        else tx.Remove(old);
+                    }
+                }
+                if (mergeIni && File.Exists(RsIniPath))
+                {
+                    tx.ProtectInPlace(Path.Combine(installPath, "ReShade.ini"));
+                    MergeRsIni(installPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
+                }
+                SaveRecord(record, requireWrite: true);
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
             }
         }
 
-        // ── Copy staged DLL to game folder ────────────────────────────────────────
         progress?.Report((L("Installing ReShade..."), 80));
-        File.Copy(rsStagedPath, destPath, overwrite: true);
-
-        // Deploy reshade.ini alongside the DLL (skip if caller has locked ini updates for this game).
-        if (mergeIni && File.Exists(RsIniPath))
-            MergeRsIni(installPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
-
-        // ── Shader deployment ─────────────────────────────────────────────────────
-        // Awaited sync retries if a concurrent pack or header-supplier lock is acquired between
-        // EnsurePacksAsync and SyncGameFolder. Never save the install record if shader sync
-        // could not complete.
-        var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(
-            installPath, selectedPackIds, ensurePacks: false).ConfigureAwait(false);
-        if (!syncResult.Completed)
-            throw new IOException(syncResult.FormatIncompleteReason());
-
+        var selected = selectedPackIds?.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var syncResult = _shaderPackService is ShaderPackService mirror
+            ? await mirror.SyncGameFolderAndAwaitCoreAsync(installPath, selected, null, false, null,
+                ShaderPackService.DefaultMaxBusySyncAttempts, null, default, Finish).ConfigureAwait(false)
+            : await _shaderPackService.SyncGameFolderAndAwaitAsync(installPath, selected, ensurePacks: false).ConfigureAwait(false);
+        if (!syncResult.Completed) throw new IOException(syncResult.FormatIncompleteReason());
+        if (_shaderPackService is not ShaderPackService) Finish();
         progress?.Report((L("ReShade installed!"), 100));
-
-        SaveRecord(record);
         return record;
     }
 
@@ -606,7 +611,7 @@ public partial class AuxInstallService
             r.AddonType.Equals(addonType, StringComparison.OrdinalIgnoreCase));
     }
 
-    private void SaveRecord(AuxInstalledRecord record)
+    private void SaveRecord(AuxInstalledRecord record, bool requireWrite = false)
     {
         lock (SafeJsonFile.LockFor(DbPath))
         {
@@ -616,7 +621,8 @@ public partial class AuxInstallService
                 r.InstallPath.Equals(record.InstallPath, StringComparison.OrdinalIgnoreCase) &&
                 r.AddonType.Equals(record.AddonType, StringComparison.OrdinalIgnoreCase));
             if (i >= 0) db[i] = record; else db.Add(record);
-            SaveDb(db);
+            if (!SaveDb(db) && requireWrite)
+                throw new IOException($"Could not save the installation record for {record.GameName}.");
         }
     }
 
@@ -727,7 +733,7 @@ public partial class AuxInstallService
     // SafeJsonFile: atomic write + .bak, corrupt-file recovery, no save over an unreadable file.
     private List<AuxInstalledRecord> LoadDb() => SafeJsonFile.ReadList<AuxInstalledRecord>(DbPath);
 
-    private void SaveDb(List<AuxInstalledRecord> db) =>
+    private bool SaveDb(List<AuxInstalledRecord> db) =>
         SafeJsonFile.Write(DbPath, db, "AuxInstallService.SaveDb", SafeJsonFile.Indented);
 }
 

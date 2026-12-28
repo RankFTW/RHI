@@ -49,6 +49,9 @@
 - **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
 ### Bug Fixes
+- **DirectX ReShade installation recovery.** A failed shader copy no longer leaves a replacement ReShade DLL in the game. If saving the install record fails, RHI rolls back the proxy, INI and shader changes.
+- **Shader cleanup and deployment.** Turning shaders Off can now be retried after unlocking a file. RHI reports blocked deployments and failed removals, keeps the original shader folder safe, and accepts duplicate pack selections.
+- **OptiScaler detection.** When rebuilding a missing installation record, RHI recovers the variant from a matching game receipt so Nightly, F5 and DLSS NR versions remain visible.
 - **Installed versions.** Startup and Refresh now use per-game records for OptiScaler versions. The Extras summary no longer shows the downloaded RTX Encore version as installed.
 
 #### DLSS, Streamline & NVIDIA Driver Settings

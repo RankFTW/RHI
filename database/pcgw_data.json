@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56400,
-  "generated": "2026-12-27T18:28:18Z",
+  "generated": "2026-12-28T00:45:49Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -143,8 +143,8 @@
       "steam_appid": 1087950
     },
     ".hack//G.U. Last Recode": {
-      "steam_appid": 525480,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 525480
     },
     ".kkrieger": {
       "engine": "werkkzeug3"
@@ -3603,7 +3603,7 @@
     },
     "AaaaaAAaaaAAAaaAAAAaAAAAA!!! Remastered": {
       "steam_appid": 1372460,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Dejobaan Games\\Aaaaa!\\"
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dejobaan Games\\Aaaaa!\\Aaaaa! Remastered Save.es3, HKEY_CURRENT_USER\\Software\\Dejobaan Games\\Aaaaa!\\"
     },
     "AaaaaAAaaaAAAaaAAAAaAAAAA!!! for the Awesome": {
       "steam_appid": 15560,
@@ -6621,11 +6621,11 @@
       "steam_appid": 919360
     },
     "Alan Wake": {
-      "steam_appid": 108710,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\",
+      "steam_appid": 108710,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AlanWake_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\"
     },
     "Alan Wake II": {
       "dx12": true,
@@ -7182,10 +7182,10 @@
       "steam_appid": 740450
     },
     "Alien Rage - Unlimited": {
-      "steam_appid": 217920,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\AlienRage\\SinglePlayer\\AFEARGame\\Config\\*.ini, %USERPROFILE%\\Documents\\My Games\\AlienRage\\Multiplayer\\ARageMPGame\\Config\\*.ini",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 217920,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\AlienRage\\SinglePlayer\\AFEARGame\\Config\\*.ini, %USERPROFILE%\\Documents\\My Games\\AlienRage\\Multiplayer\\ARageMPGame\\Config\\*.ini"
     },
     "Alien Rampage": {
       "steam_appid": 516440
@@ -9653,10 +9653,10 @@
       "engine": "Adobe AIR"
     },
     "Anodyne 2: Return to Dust": {
-      "steam_appid": 877810,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Analgesic Productions LLC\\Anodyne 2\\config*.txt, HKEY_CURRENT_USER\\Software\\Analgesic Productions LLC\\Anodyne 2\\",
-      "engine": "Unity"
+      "steam_appid": 877810,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Analgesic Productions LLC\\Anodyne 2\\config*.txt, HKEY_CURRENT_USER\\Software\\Analgesic Productions LLC\\Anodyne 2\\"
     },
     "Anomalie": {
       "steam_appid": 474780
@@ -21917,10 +21917,10 @@
       "engine": "Flash"
     },
     "Bloons TD 6": {
-      "steam_appid": 960090,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Ninja Kiwi\\BloonsTD6",
-      "engine": "Unity"
+      "steam_appid": 960090,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Ninja Kiwi\\BloonsTD6"
     },
     "Bloons TD Battles": {
       "steam_appid": 444640,
@@ -21966,8 +21966,8 @@
     },
     "BlowOut": {
       "steam_appid": 719070,
-      "config_path": "<path-to-game>\\system\\blowout.ini",
-      "engine": "Infernal Engine"
+      "engine": "Infernal Engine",
+      "config_path": "<path-to-game>\\system\\blowout.ini"
     },
     "Blowhards": {
       "steam_appid": 552000
@@ -24715,22 +24715,22 @@
       "steam_appid": 869030
     },
     "Brothers in Arms: Earned in Blood": {
-      "steam_appid": 19800,
       "dx9": true,
-      "config_path": "%APPDATA%\\Gearbox Software\\Earned In Blood\\<user-id>\\",
-      "engine": "Unreal Engine 2"
+      "steam_appid": 19800,
+      "engine": "Unreal Engine 2",
+      "config_path": "%APPDATA%\\Gearbox Software\\Earned In Blood\\<user-id>\\"
     },
     "Brothers in Arms: Hell's Highway": {
-      "steam_appid": 15390,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\BIA Hells Highway\\SumacGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 15390,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\BIA Hells Highway\\SumacGame\\Config\\"
     },
     "Brothers in Arms: Road to Hill 30": {
-      "steam_appid": 15190,
       "dx9": true,
-      "config_path": "%APPDATA%\\Gearbox Software\\Brothers In Arms\\<user-id>\\",
-      "engine": "Unreal Engine 2"
+      "steam_appid": 15190,
+      "engine": "Unreal Engine 2",
+      "config_path": "%APPDATA%\\Gearbox Software\\Brothers In Arms\\<user-id>\\"
     },
     "Brothers in Hell": {
       "steam_appid": 2428990,
@@ -31800,8 +31800,8 @@
     },
     "City of Heroes": {
       "steam_appid": 29500,
-      "config_path": "<path-to-game>\\settings\\",
-      "engine": "Cryptic Engine"
+      "engine": "Cryptic Engine",
+      "config_path": "<path-to-game>\\settings\\"
     },
     "City of Jade: Imperial Frontier": {
       "steam_appid": 862650
@@ -48042,10 +48042,10 @@
       "engine": "Kex Engine"
     },
     "Doom 3": {
-      "steam_appid": 9050,
       "opengl": true,
-      "config_path": "<path-to-game>\\base\\*.cfg, <path-to-game>\\d3xp\\*.cfg",
-      "engine": "id Tech 4"
+      "steam_appid": 9050,
+      "engine": "id Tech 4",
+      "config_path": "<path-to-game>\\base\\*.cfg, <path-to-game>\\d3xp\\*.cfg"
     },
     "Doom 3: BFG Edition": {
       "steam_appid": 208200,
@@ -61532,10 +61532,10 @@
       "config_path": "%USERPROFILE%\\Documents\\Square Enix\\FINAL FANTASY VIII Steam\\"
     },
     "Final Fantasy VIII Remastered": {
-      "steam_appid": 1026680,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VIII Remastered\\Steam\\<user-id>\\",
-      "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VIII Remastered\\Gamepass\\"
+      "steam_appid": 1026680,
+      "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VIII Remastered\\Gamepass\\",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VIII Remastered\\Steam\\<user-id>\\"
     },
     "Final Fantasy X/X-2 HD Remaster": {
       "steam_appid": 359870,
@@ -71331,10 +71331,10 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto III – The Definitive Edition": {
-      "steam_appid": 1546970,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1546970,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto IV": {
       "steam_appid": 12210,
@@ -71381,16 +71381,16 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto: San Andreas – The Definitive Edition": {
-      "steam_appid": 1547000,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1547000,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto: The Trilogy – The Definitive Edition": {
-      "steam_appid": 817628,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\, %USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\, %USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 817628,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\, %USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\, %USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto: Vice City": {
       "steam_appid": 12110,
@@ -71403,10 +71403,10 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto: Vice City – The Definitive Edition": {
-      "steam_appid": 1546990,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1546990,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto: iFruit": {},
     "Grand Touring": {},
@@ -73124,8 +73124,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\GunGunPixies\\setting.ini"
     },
     "Gun Metal": {
-      "steam_appid": 267920,
       "dx9": true,
+      "steam_appid": 267920,
       "config_path": "<path-to-game>\\data\\persist.dat"
     },
     "Gun Miner": {
@@ -119486,10 +119486,10 @@
       "steam_appid": 997650
     },
     "Outcore: Desktop Adventure": {
-      "steam_appid": 1275670,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\DoctorShinobi\\Outcore, HKEY_CURRENT_USER\\Software\\DoctorShinobi\\Idle Game",
-      "engine": "Unity"
+      "steam_appid": 1275670,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\DoctorShinobi\\Outcore, HKEY_CURRENT_USER\\Software\\DoctorShinobi\\Idle Game"
     },
     "Outcry": {
       "dx9": true
@@ -142597,12 +142597,12 @@
       "engine": "Unity"
     },
     "Scarlet Nexus": {
-      "steam_appid": 775500,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ScarletNexus\\Saved\\Config\\WindowsNoEditor\\, %LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\SCARLET NEXUS\\Saved\\SaveGames\\<user-id>\\SAVEDATA_SYSTEM.sav",
+      "steam_appid": 775500,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\NAMCOBANDAIGamesInc.CODERed_gdy2aq6ez762w\\LocalCache\\Local\\ScarletNexus\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "config_path": "%LOCALAPPDATA%\\ScarletNexus\\Saved\\Config\\WindowsNoEditor\\, %LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\SCARLET NEXUS\\Saved\\SaveGames\\<user-id>\\SAVEDATA_SYSTEM.sav"
     },
     "Scarlet Skips": {
       "steam_appid": 4513480
@@ -159046,8 +159046,8 @@
       "steam_appid": 2808550
     },
     "Sudeki": {
-      "steam_appid": 233350,
       "dx9": true,
+      "steam_appid": 233350,
       "config_path": "%APPDATA%\\Sudeki\\PlayerOptions.xml"
     },
     "Sudoku": {
@@ -163677,11 +163677,11 @@
       "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria\\"
     },
     "Tales of Berseria Remastered": {
-      "steam_appid": 2331020,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria Remastered\\",
-      "engine": "Unity"
+      "steam_appid": 2331020,
+      "engine": "Unity",
+      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria Remastered\\"
     },
     "Tales of Blood and Sand": {
       "steam_appid": 675650
@@ -175113,8 +175113,8 @@
     },
     "The Suffering": {
       "dx9": true,
-      "config_path": "<path-to-game>\\GameConfig.ini, %USERPROFILE%\\Documents\\My Games\\The Suffering\\Torque.ini",
-      "engine": "Riot Engine"
+      "engine": "Riot Engine",
+      "config_path": "<path-to-game>\\GameConfig.ini, %USERPROFILE%\\Documents\\My Games\\The Suffering\\Torque.ini"
     },
     "The Suffering of Larina": {
       "steam_appid": 690090
@@ -185712,8 +185712,8 @@
     },
     "Unreal II: The Awakening": {
       "steam_appid": 13200,
-      "config_path": "<path-to-game>\\System\\Unreal2.ini",
-      "engine": "Unreal Engine 2"
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\System\\Unreal2.ini"
     },
     "Unreal Life": {
       "steam_appid": 1335560,
@@ -189163,8 +189163,8 @@
       "steam_appid": 611770
     },
     "Void Stranger": {
-      "steam_appid": 2121980,
       "dx11": true,
+      "steam_appid": 2121980,
       "config_path": "%LOCALAPPDATA%\\void_stranger\\settings.vs"
     },
     "Void Tyrant": {
@@ -196690,8 +196690,8 @@
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\SEGAofAmericaInc.Yakuza0PC_s751p9cej88mt\\LocalCache\\Local\\Sega\\Yakuza0"
     },
     "Yakuza 0 Director's Cut": {
-      "steam_appid": 2988580,
       "dx12": true,
+      "steam_appid": 2988580,
       "config_path": "%APPDATA%\\Sega\\Yakuza0_DirectorsCut\\Steam\\*.ini"
     },
     "Yakuza 3 Remastered": {
@@ -198616,10 +198616,10 @@
       "engine": "OGRE"
     },
     "Zombie Driver HD": {
-      "steam_appid": 220820,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\ZombieDriverHD\\Config",
-      "engine": "Ogre"
+      "steam_appid": 220820,
+      "engine": "Ogre",
+      "config_path": "%USERPROFILE%\\Documents\\ZombieDriverHD\\Config"
     },
     "Zombie Estate 2": {
       "steam_appid": 512490

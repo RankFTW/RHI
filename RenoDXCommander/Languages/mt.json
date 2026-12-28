@@ -6395,5 +6395,6 @@
   "Download size will be determined from the required assets and cache.": "Id-daqs tat-tniżżil jiġi stabbilit skont il-fajls meħtieġa u l-cache.",
   "NR Nexus Bridge runs processing in a separate 64-bit program. Install NR Nexus normally; RHI selects the matching frontend and offers any required graphics converter in the same operation.": "NR Nexus Bridge jipproċessa d-data fi programm separat ta’ 64-bit. Installa NR Nexus normalment; RHI jagħżel il-frontend korrispondenti u joffri kwalunkwe konvertitur tal-grafika meħtieġ fl-istess operazzjoni.",
   "Recover the interrupted graphics installation and retry NR Nexus.": "Irkupra l-installazzjoni tal-grafika li ġiet interrotta u erġa’ pprova NR Nexus.",
-  "Base and Bridge packages: up to {0} MB before cache reuse (converter separate).": "Pakketti bażi u Bridge: sa {0} MB qabel jerġa' jintuża l-cache (konvertitur separat)."
+  "Base and Bridge packages: up to {0} MB before cache reuse (converter separate).": "Pakketti bażi u Bridge: sa {0} MB qabel jerġa' jintuża l-cache (konvertitur separat).",
+  "Shader deployment failed: {0}": "L-installazzjoni tax-shaders falliet: {0}"
 }

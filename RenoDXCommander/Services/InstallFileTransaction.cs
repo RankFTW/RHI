@@ -53,6 +53,15 @@ internal class InstallFileTransaction(Action<string> log, string component)
         }
     }
 
+    // For legacy editors that must operate on the real file in the game directory.
+    public void ProtectInPlace(string path)
+    {
+        if (!File.Exists(path)) { Created(path); return; }
+        var backup = path + Suffix + ".old";
+        File.Copy(path, backup);
+        _changes.Add((path, backup));
+    }
+
     public void Created(string path) => _changes.Add((path, null));
 
     // Caller may have verified a dangling link that File.Exists cannot see.

@@ -393,8 +393,21 @@ public class MassDeployHandler
         if (shaderResult == ContentDialogResult.Primary)
         {
             var requirements = _window.ViewModel.NewPresetBatch();
-            await batch.ApplyShadersAsync((card, paths) =>
-                _window.ViewModel.ApplyPresetShadersAsync(card, paths, requirements));
+            var failures = new List<string>();
+            await batch.ApplyShadersAsync(async (card, paths) =>
+            {
+                var result = await _window.ViewModel.ApplyPresetShadersAsync(card, paths, requirements);
+                if (!result.Completed) failures.Add($"{card.GameName} ({card.Source}) — {result.FormatIncompleteReason()}");
+            });
+            if (failures.Count > 0)
+                await DialogService.ShowSafeAsync(new ContentDialog
+                {
+                    Title = L("Shader deployment failed: {0}", failures.Count),
+                    Content = string.Join(Environment.NewLine, failures.Take(10)),
+                    CloseButtonText = L("OK"),
+                    XamlRoot = xamlRoot,
+                    RequestedTheme = ElementTheme.Dark,
+                });
 
             // Rebuild overrides panel if the currently selected game was one of the targets
             if (_window.ViewModel.SelectedGame is { } selectedCard

@@ -865,7 +865,7 @@ public partial class MainViewModel
                             return Task.Run(() =>
                             {
                                 var exclusions = effectiveSelection?
-                                    .ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
+                                    .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
                                         StringComparer.OrdinalIgnoreCase);
                                 _shaderPackService.SyncGameFolder(card.InstallPath, effectiveSelection, exclusions);
                             });

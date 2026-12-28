@@ -784,7 +784,7 @@ public class LumaService : ILumaService
         try
         {
             var exclLuma1 = selectedShaderPacks == null ? null : await Task.Run(() =>
-                selectedShaderPacks.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
+                selectedShaderPacks.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
                     StringComparer.OrdinalIgnoreCase));
             _shaderPackService.SyncGameFolder(gameInstallPath, selectedShaderPacks, exclLuma1);
 
@@ -1969,7 +1969,7 @@ public class LumaService : ILumaService
         try
         {
             var exclLuma2 = selectedShaderPacks == null ? null : await Task.Run(() =>
-                selectedShaderPacks.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
+                selectedShaderPacks.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
                     StringComparer.OrdinalIgnoreCase));
             _shaderPackService.SyncGameFolder(gameInstallPath, selectedShaderPacks, exclLuma2);
             // Only track the files when the folder is RHI's (see InstallAsync).

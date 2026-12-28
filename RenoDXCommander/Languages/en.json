@@ -4603,6 +4603,7 @@
   "Shader cache folders cleared. {0} files deleted, {1} files skipped (in use by running games). Shaders will recompile on next game launch.": "Shader cache folders cleared. {0} files deleted, {1} files skipped (in use by running games). Shaders will recompile on next game launch.",
   "Shader cache folders cleared. {0} files deleted. Shaders will recompile on next game launch.": "Shader cache folders cleared. {0} files deleted. Shaders will recompile on next game launch.",
   "Shader cache size": "Shader cache size",
+  "Shader deployment failed: {0}": "Shader deployment failed: {0}",
   "Shader pre-compile": "Shader pre-compile",
   "Shader Toggling (REST)": "Shader Toggling (REST)",
   "Shaders": "Shaders",

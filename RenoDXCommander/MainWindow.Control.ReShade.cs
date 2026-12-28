@@ -203,18 +203,23 @@ public sealed partial class MainWindow
             {
                 if (packIds != null) _gameNameService.PerGameShaderSelection[key] = packIds;
                 ViewModel.SetPerGameShaderMode(card.GameName, shaderMode, card.Source ?? "");
-                await ViewModel.DeployShadersForCardAsync(card);
+                var sync = await ViewModel.DeployShadersForCardAsync(card);
+                if (!sync.Completed) return ControlErrors.Failed(sync.FormatIncompleteReason());
                 changed = true;
             }
             int copied = 0;
             if (presets != null)
             {
                 var path = card.InstallPath!;
-                copied = await Task.Run(() => PresetPopupHelper.DeployPresets(presets, path));
+                var deployed = await Task.Run(() => PresetPopupHelper.CopyPresets(presets, path));
+                copied = deployed.Count;
                 if (copied < presets.Count)
                     return ControlErrors.Failed($"{presets.Count - copied} of {presets.Count} presets couldn't be copied to '{path}'.", "RHI's log shows why.");
                 if (presetShaders)
-                    await ViewModel.ApplyPresetShadersAsync(card, presets.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList());
+                {
+                    var sync = await ViewModel.ApplyPresetShadersAsync(card, deployed);
+                    if (!sync.Completed) return ControlErrors.Failed(sync.FormatIncompleteReason());
+                }
                 changed = true;
             }
             if (ini != null) // last: a channel or DLL name change merges RHI's template into it

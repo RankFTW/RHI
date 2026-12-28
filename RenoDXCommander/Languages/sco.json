@@ -6500,5 +6500,6 @@
   "Download size will be determined from the required assets and cache.": "The download size will be worked oot fae the files needed an the cache.",
   "NR Nexus Bridge runs processing in a separate 64-bit program. Install NR Nexus normally; RHI selects the matching frontend and offers any required graphics converter in the same operation.": "NR Nexus Bridge runs processin in a separate 64-bit program. Install NR Nexus normally; RHI picks the matchin frontend an offers ony required graphics converter in the same operation.",
   "Recover the interrupted graphics installation and retry NR Nexus.": "Recover the interrupted graphics installation an try NR Nexus again.",
-  "Base and Bridge packages: up to {0} MB before cache reuse (converter separate).": "Base and Bridge packages: up tae {0} MB afore cache reuse (converter separate)."
+  "Base and Bridge packages: up to {0} MB before cache reuse (converter separate).": "Base and Bridge packages: up tae {0} MB afore cache reuse (converter separate).",
+  "Shader deployment failed: {0}": "Shader deployment failed: {0}"
 }

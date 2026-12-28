@@ -348,7 +348,7 @@ public partial class MainViewModel : ObservableObject
                     if (rsInstalled)
                     {
                         var exclusions = effectiveSelection?
-                            .ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
+                            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
                                 StringComparer.OrdinalIgnoreCase);
                         _shaderPackService.SyncGameFolder(card.InstallPath, effectiveSelection, exclusions);
                     }
@@ -360,12 +360,12 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Deploys shaders for this copy of the game (a name alone can match another store's copy).</summary>
-    public Task DeployShadersForCardAsync(GameCardViewModel card)
+    public async Task<ShaderSyncResult> DeployShadersForCardAsync(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return Task.CompletedTask;
+        if (string.IsNullOrEmpty(card.InstallPath)) return ReportShaderProblem(card, "Game folder is missing.");
         var gameName = card.GameName;
 
-        return Task.Run(async () =>
+        var result = await Task.Run(async () =>
         {
             try
             {
@@ -381,17 +381,26 @@ public partial class MainViewModel : ObservableObject
                 {
                     var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(
                         card.InstallPath, effectiveSelection, ensurePacks: true);
-                    if (!syncResult.Completed)
-                        _crashReporter.Log($"[MainViewModel.DeployShadersForCard] Incomplete for '{gameName}' — {syncResult.FormatIncompleteReason()}");
+                    return syncResult;
                 }
                 else if (effectiveSelection != null)
                 {
                     await _shaderPackService.EnsurePacksAsync(effectiveSelection);
                 }
+                return new ShaderSyncResult();
             }
             catch (Exception ex)
-            { _crashReporter.Log($"[MainViewModel.DeployShadersForCard] Failed for '{gameName}' — {ex.Message}"); }
+            { return ShaderSyncResult.Failed(ex.Message); }
         });
+        if (!result.Completed) ReportShaderProblem(card, result.FormatIncompleteReason());
+        return result;
+    }
+
+    private ShaderSyncResult ReportShaderProblem(GameCardViewModel card, string reason)
+    {
+        _crashReporter.Log($"[DeployShadersForCard] {card.GameName} — {reason}");
+        DispatcherQueue?.TryEnqueue(() => card.RsActionMessage = L("Shader deployment failed: {0}", reason));
+        return ShaderSyncResult.Failed(reason);
     }
 
     /// <summary>
