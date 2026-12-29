@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.1. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.6. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 Also available in [Français](guide/fr.md) (translated by Ilithy).
 
@@ -45,7 +45,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [Update All](#update-all) · [Automatic checks](#automatic-and-background-checks) · [App and beta updates](#app-updates) · [Backup and restore](#backup-and-restore) · [Where Game Overrides went, and Management](#where-game-overrides-went)
 
 **[Part 12: More ways to install](#part-12-more-ways-to-install)**
-- [Drag and drop](#drag-and-drop) · [Addon watch folder](#addon-watch-folder) · [Vulkan games](#vulkan-games) · [Ryubing](#ryubing-nintendo-switch-emulator) · [Game links](#links-nexus-pcgamingwiki-uw-fix-ultra) · [ZeroHook and Ultra+ Mod Manager](#zerohook-and-ultra-mod-manager) · [RHI.Cli and MCP](#rhicli-scripts-and-ai-assistants)
+- [Drag and drop](#drag-and-drop) · [Addon watch folder](#addon-watch-folder) · [Vulkan games](#vulkan-games) · [Ryubing](#ryubing-nintendo-switch-emulator) · [Game links](#links-nexus-pcgamingwiki-uw-fix-ultra) · [ZeroHook, Starlit Observatory and Ultra+ Mod Manager](#zerohook-starlit-observatory-and-ultra-mod-manager) · [RHI.Cli and MCP](#rhicli-scripts-and-ai-assistants)
 
 **[Part 13: Reference](#part-13-reference)**
 - [Remote data](#remote-data) · [Where RHI keeps its files](#data-storage-and-logs) · [Data location](#data-location) · [Troubleshooting](#troubleshooting) · [Third-party components](#third-party-components)
@@ -139,7 +139,8 @@ Settings, About and Quick Start open as full pages. Click the **Settings** cog a
 | **RHI** logo | Goes back to your games from Settings, About or Quick Start. |
 | **Available Mods** | A searchable list of every supported game with **RenoDX**, **Luma** and **Ultra+** columns. ✓ = complete, 🔨 = in progress, ✗ = none. Click a tick to download that mod's file, or open its page when there's no direct download. The **RenoDX Mods**, **Luma Mods** and **Ultra+ Mods** counts at the top open each list's web page. Type `RenoDX`, `Luma` or `Ultra+` at the start of the search to show only that type (for example `luma dead`). A green **New** badge appears when new mods have arrived since you last looked. |
 | **Shaders & Addons** | **Global Shaders** (the shader pack picker) and **Global Addons** (the addon picker). |
-| **ZeroHook** | Opens [ZeroHook](#zerohook-and-ultra-mod-manager), downloading it first if needed. Hide it in Settings → Tools & Maintenance → **ZeroHook**. |
+| **ZeroHook** | Opens [ZeroHook](#zerohook-starlit-observatory-and-ultra-mod-manager), downloading it first if needed. Hide it in Settings → Tools & Maintenance → **ZeroHook**. |
+| **Starlit Observatory** | Opens [Starlit Observatory](#zerohook-starlit-observatory-and-ultra-mod-manager) (by Kronir — per-app VRAM, drive writes / Write Trails, SSD health and the Stargazer widget), downloading it first if needed. Manage it in Settings → Tools & Maintenance → **Starlit Observatory**. |
 | **Ultra+ Mod Manager** | Opens the Ultra+ team's own mod manager, or offers to download and install it. |
 | **Checked … ago** | When RHI last checked for updates. |
 | Refresh button | Rescans your library, fully rescans the selected game, fetches the latest mod information and checks for component updates. Shift + click it to [fully refresh only the selected game](#fully-refresh-one-game). |
@@ -163,7 +164,7 @@ The list on the left is used by Classic+ and Tabs. Spotlight shows the same game
   - Roman numerals as numbers: `gta 3` finds Grand Theft Auto III.
   - Small typos are fine: `resident eviaa` still finds Resident Evil.
   - Stores, engines and APIs match whole words only: type `steam`, `unreal`, `dx12` or `vulkan` to list those games. Keywords such as `DLSS`, `Frame Generation`, `32-bit`, `UW Fix` and `Ultra+` work too. If RHI is in another language, features are also found by their translated names.
-  - **Installed components and extras**: type `OptiScaler`, `ReLimiter`, `RenoDX`, `Luma`, `DOF Fix`, `ReShade`, `Display Commander`, `RE Framework`, `DXVK`, `Gyro4All`, `Neural Rendering` (or `DLSS 5`), `MFG Unlock`, `Universal MFG`, `BFI`, `RTX Encore`, `DLSS Enabler`, `dgVoodoo2`, `20/30 FG`, `ASI Loader` or `Tuned` to list the games that have it installed. Save it as a filter (below) if you use it often.
+  - **Installed components and extras**: type `OptiScaler`, `ReLimiter`, `RenoDX`, `Luma`, `DOF Fix`, `ReShade`, `Display Commander`, `RE Framework`, `DXVK`, `Gyro4All`, `Neural Rendering` (or `DLSS 5`), `MFG Unlock`, `Universal MFG`, `BFI`, `RTX Encore`, `DLSS Enabler`, `dgVoodoo2`, `DLSSG for SM86` (or `20/30 FG`), `ASI Loader` or `Tuned` to list the games that have it installed. Save it as a filter (below) if you use it often.
 - **Sort** (the button beside the search box, in every layout): **A-Z**, **Last played** (when you last played the game from Steam, launched it from RHI, or RHI counted its playtime) or **Platform** (grouped by store). A search still shows the best match first. In Spotlight, **Last played** adds headings: **Played today**, **this week** (the last 7 days), **this month** (the last 30 days), **earlier** and **Never played**. Games from other stores that you haven't launched from RHI can show as never played, because only Steam tells RHI when you played.
 - **+** buttons next to the search box:
   - The green **+** adds a game by hand (see [Adding a game manually](#adding-a-game-manually)).
@@ -257,11 +258,12 @@ Spotlight is built around the game you've picked.
   - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right.
   - **Cover size**: Small, Medium or Large.
   - **Slide-out panel**: comes in from the left or from the right.
-  - **Cards**: keep something on show on the game page all the time (Time to beat, Play activity, Screenshots, News, Notes, Recent changes, About the game, Achievements).
-  - **Edit layout**: move, size and hide the sections of the page. See [Edit the layout](#edit-the-layout).
+  - **Cards**: keep something on show on the game page all the time (Time to beat, Play activity, Screenshots, News, Notes, Recent changes, About the game, Achievements, Console).
+  - **Background & transparency** (via **Spotlight settings**): choose **Background bleed** (extends the game's banner artwork behind the window), **Fullscreen background** (one continuous image with no hero outline), or **Custom image** (any JPG, PNG, WebP or BMP from your PC, with an option to hide the hero banner art). Tune **Artwork brightness** and **Card opacity**, make the top/bottom bars or slide-over side panels translucent, or toggle **Hide scrollbars**.
+  - **Edit layout**: move, size and hide the sections of the page, or choose **Move background** to drag and scroll-zoom each game's background artwork (double-click to reset). See [Edit the layout](#edit-the-layout).
   - **No background**: gives the list the page colour instead of its own panel.
   - **Saved layouts**: **Save current layout...** keeps the whole arrangement under a name. Pick a saved layout to switch back to it, or remove one with **Delete layout**.
-- **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards. Tick **Show buttons on page** at the top of that slide-out to show the full cards, with their Install, Info and ⚙ buttons, on the page instead of the tiles.
+- **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click **Show buttons** (or **Compact view** to switch back) right in the section header to toggle full component cards with Install, Info and ⚙ buttons directly on the page.
 - **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the side.
 - **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
 - **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it. **Ctrl** + mouse wheel makes the part under the mouse larger or smaller: see [Sizes](#sizes).
@@ -397,6 +399,7 @@ RHI can be shown in **English**, **العربية** (Arabic), **Deutsch** (Germa
 - **Centre**: an anti-cheat reminder (controller hints take its place while you use a controller).
 - **Right**:
   - **N new games found in your custom folders · Review**, when RHI has found games in your [custom game folders](#custom-game-folders).
+  - **Console**: opens the built-in Console (**Ctrl + `**), where you can filter and search the last 2,000 log lines (or **Errors & warnings**) and run `RHI.Cli` commands directly or from dropdowns.
   - The **version number**. Click it to check for an app update.
   - **Patch Notes**, **MOTD** (shows the message of the day again) and **Updates** (a dated history of every component update, with old → new versions, and any [pulled releases](#when-an-author-pulls-a-release)).
 
@@ -1024,7 +1027,7 @@ In games without DLSS, Uplift gets its motion vectors from iMMERSE Launchpad, wh
 
 NR Nexus downloads on demand (~470 MB) the first time you install it, tracks all companion files for clean removal, supports version pinning, and auto-updates when set to **Latest**.
 
-- Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart): the algorithm, the output, and the multiplier, including **Dynamic** with NVIDIA Streamline output in NR Nexus 2.0 and newer.
+- Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart): the algorithm, the output, and the multiplier, including **Dynamic** with NVIDIA Streamline output in NR Nexus 2.0 and newer, plus **Peak brightness (NR Nexus)** (**Auto** to follow the game's display, global peak, or Display Modes override; a manual value set inside NR Nexus takes priority).
 - To choose where NR runs among your ReShade effects, drag **NR Nexus (Drag to Set NR Position)** to that place in ReShade's list and tick it. RHI adds it to the game's shaders with NR Nexus 1.9 and newer, unless the game has a `reshade-shaders` folder of its own.
 - Also available in Tune presets, `RHI.Cli`, and MCP as `nr-nexus`.
 
@@ -1274,7 +1277,7 @@ RHI keeps the plugin updated and never replaces your settings. They're also kept
 
 ### HSF
 
-[HSF](https://github.com/Capt-Hunter/HSF) (Hunter's Sloppy Frames, by Capt-Hunter) is a ReShade addon that adds DLSS frame generation, up to 6x, to games that don't have it.
+[HSF](https://github.com/Capt-Hunter/HSF) (Hunter's Sloppy Frames, by Capt-Hunter) is a ReShade addon that adds frame generation, up to 6x, to games that don't have it — supporting NVIDIA **DLSS-G**, Intel **XeMFG**, and optional Apex Compute **ANR**.
 
 - **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, which is experimental; if you add Universal MFG Unlocker, HSF leaves it to that), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). OpenGL games work too, 32-bit and 64-bit, with an HSF release newer than 0.12: this is experimental, and the game must run windowed or borderless. Not for games with DXVK installed, or games with online anti-cheat.
 
@@ -1282,15 +1285,15 @@ RHI keeps the plugin updated and never replaces your settings. They're also kept
 
 1. Click **Install** on the HSF row.
 2. RHI installs the addon, HSF's Streamline and frame generation files, `HSF.ini`, its shader and iMMERSE LaunchPad, and turns ReShade's Generic Depth add-on on for the game. DirectX 12 games are set up before the first launch, so there's no restart.
-3. In the game, open ReShade (Home), go to the **HSF** tab, turn **FRAME GEN** on and pick the multiplier.
+3. If a DirectX 12 game has its own DLSS Frame Generation, leave it on and turn the game's FPS limit off (HSF still sets the multiplier). In the game, open ReShade (Home), go to the **HSF** tab, turn **FRAME GEN** on and pick the multiplier.
 
-**HSF ⚙**: the installed version, **Frame generation engine** (**DLSS-G** or **XeMFG**, Intel's frame generation; applies at the next game start), the DirectX 12 setup, in-game **Keys** (frame gen on/off, multiplier, overlay on/off, and overlay corner, which moves HSF's overlay to the next corner of the screen) and **iMMERSE LaunchPad** on or off. Keys for every game are in Settings → Components → **HSF**.
+**HSF ⚙**: the installed version, **Frame generation engine** (**DLSS-G**, **XeMFG**, or **ANR** once installed; HSF 0.14+ switches engines live in its in-game menu without a restart in most games), opt-in **ANR files** (downloads Apex Compute's closed-source ANR FG into `HSF_anr` next to `HSF.ini`, keeps RHI-installed copies updated while preserving `nr_fg.ini`, and leaves manual `HSF_anr` copies alone on updates and uninstalls), the DirectX 12 setup, in-game **Keys** (frame gen on/off, multiplier, overlay on/off, and overlay corner, which moves HSF's overlay to the next corner of the screen) and **iMMERSE LaunchPad** on or off. Keys for every game are in Settings → Components → **HSF**. Also configurable in `RHI.Cli` / MCP (`component-config hsf <game> --anr install|remove`).
 
 **HSF Monitor**: HSF's stats window, opened from HSF's menu in the game. RHI can't remove HSF from a game while that game's copy of the window is open; close it first. Your recorded sessions are kept when HSF is removed.
 
 **Test builds**: drop an HSF build's zip on RHI and pick the game. RHI installs it like a release, keeps your settings, and leaves it in place until the next HSF release.
 
-**Reflex 2** (HSF 0.13, beta): in DirectX 12 games with DLSS, HSF can turn each picture to your newest mouse or controller input right before it's shown. It needs NVIDIA's `nvngx_latewarp.dll`, which HSF doesn't include, so RHI puts it where the game reads it (the game's Streamline folder if it holds DLSS, otherwise the game's DLSS folder). A copy the game already has is never replaced. Turn on **REFLEX 2 BETA** in HSF's menu. The HSF ⚙ shows where the file is. ReLimiter isn't supported with Reflex 2 yet: keep one of them off.
+**Reflex 2** (HSF 0.13+, beta): in DirectX 12 games with DLSS, HSF can turn each picture to your newest mouse or controller input right before it's shown (works with DLSS-G, XeMFG and ANR in 0.14+). It needs NVIDIA's `nvngx_latewarp.dll`, which HSF doesn't include, so RHI puts it where the game reads it (the game's Streamline folder if it holds DLSS, otherwise the game's DLSS folder). A copy the game already has is never replaced. Turn on **REFLEX 2 BETA** in HSF's menu. The HSF ⚙ shows where the file is. When using ReLimiter together with Reflex 2, make sure ReLimiter is 4.1.17 or newer.
 
 RHI keeps HSF updated in the games it installed it in, carrying your settings over.
 
@@ -1326,10 +1329,11 @@ Multi frame generation (2x to 6x) on any DirectX 12 graphics card (NVIDIA GTX an
 
 ### MFG Unlock
 
-[MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) (formerly MFG Ada Unlock) is a ReShade addon: DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), and XeSS multi frame generation on RTX 20 to 50. 64-bit DirectX 12 games (Vulkan experimental). Needs ReShade with addon support.
+[MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) (formerly MFG Ada Unlock) brings DLSS multi frame generation (3x to 6x) to RTX 40, DLSS frame generation to RTX 20 and 30 (experimental), and XeSS multi frame generation to RTX 20 to 50. In 64-bit DirectX 11, DirectX 12 and Vulkan games, RHI installs it as a ReShade addon when ReShade is present or as a **standalone DLL** (no ReShade needed) when it isn't; 32-bit DirectX 9 and 11 games have experimental helper support (with DXVK).
 
-- **⚙ → Frame generation**: the method (DLSS-G or the XeMFG modes) and **Add frame generation** (experimental), which adds frame generation to games that have DLSS upscaling but none of their own.
-- **⚙ → DLSS 5**: runs NVIDIA's DLSS 5 neural rendering in DirectX 12 and Vulkan games. RHI puts `nvngx_dlssnr.dll` beside the game's exe for it. Restart the game once after turning it on; **Ctrl+F8** then turns it on and off in the game.
+- **⚙ → Install method**: switch between ReShade add-on and Standalone DLL, rename the standalone DLL (`winmm.dll` or `version.dll` on Vulkan), or adjust **Sub-pixel jitter**.
+- **⚙ → Frame generation**: the method (DLSS-G or the XeMFG modes) and **Add frame generation** (experimental), which adds frame generation to games without built-in DLSS Frame Generation (RHI deploys the NVIDIA Streamline and DLSS files automatically).
+- **⚙ → DLSS 5**: runs NVIDIA's DLSS 5 neural rendering in 64-bit DirectX 12 and Vulkan games. RHI puts `nvngx_dlssnr.dll` beside the game's exe for it. Restart the game once after turning it on; **Ctrl+F8** then turns it on and off in the game.
 - **⚙ → Frame Warp** (experimental): NVIDIA Reflex 2 Frame Warp turns each frame to your latest mouse movement just before it's shown. For DirectX 12 games with DLSS on RTX cards. RHI puts `nvngx_latewarp.dll` next to the mod for it. Edges can smear in quick turns, and not every game works.
 
 ### DLSSG for SM86
@@ -1600,7 +1604,7 @@ It's off by default. Open Settings → **Overlay, Quick Switch & Achievements** 
 | Section | What it shows |
 |---|---|
 | **Quick switch & Recently played** | When Quick Switch is enabled, suspend the current game right beside **Back to game**, swap straight to a suspended game in one click from **Quick switch**, or launch one of your 5 **Recently played** games behind a full-screen artwork loading splash so you never drop back to the desktop. |
-| **Session and playtime** | How long you've been playing, your total playtime, whether Windows HDR is on for the game's monitor (with its peak brightness) and, on handhelds and laptops, the battery. Total playtime is Steam's own count for Steam games; for other games RHI counts the time the game is in front. |
+| **Session and playtime** | How long you've been playing, your total playtime, whether Windows HDR is on for the game's monitor (with its peak brightness), your **controller battery** level and charging status (beside the clock, turning colour when low) and, on handhelds and laptops, the PC battery. Total playtime is Steam's own count for Steam games; for other games RHI counts the time the game is in front. |
 | **Achievements** | Your Steam or Xbox achievements for the game, with search, unlock dates and rarity. Locked ones are sorted most-earned first. |
 | **Screenshots** | The game's screenshots, newest first. Click one for a large view with **Previous** / **Next**, **Copy**, **Delete** (to the Recycle Bin), **Open** and **Show in folder**. New screenshots appear while the page is open. |
 | **This game** | What RHI has installed in the game, with versions and any updates waiting, plus its DLSS and Streamline versions and the presets and render scale in its NVIDIA profile. |
@@ -1736,6 +1740,12 @@ Defaults for every game using ReShade. Each game can still change these in its o
 
 **Monitors**: every connected monitor, with its **Resolution**, **Refresh rate**, **HDR** switch and **Colour profile** (like Windows Settings › Display › Colour profile: HDR profiles when HDR is on, including the ones Windows HDR Calibration makes, SDR profiles when it's off). Changes apply straight away. After a resolution or refresh rate change, click **Keep** within 15 seconds or it goes back by itself, so a monitor that goes blank fixes itself. **Windows HDR Calibration** opens Microsoft's app (or its Microsoft Store page), and **Display colour calibration** opens Windows' SDR calibration.
 
+- **Windows HDR desktop controls** (per HDR monitor, under **Monitors**):
+  - **Desktop EOTF Boost (experimental)**: brightens a dim HDR desktop with a fixed curve and optional **Highlight roll-off** near peak brightness. Pauses automatically for detected games (including SDR games) and restores your original profile on exit. Needs a compatible per-user Windows HDR Calibration profile.
+  - **SDR gamma correction (experimental)**: deepens washed-out SDR shadows in Windows HDR (gamma 2.2 or 2.4, with a **Black floor** adjustment). Pauses for detected HDR games by default (overridable per game in **Game settings**) and restores your original calibration on exit. Needs a compatible per-user Windows HDR Calibration profile.
+  - **SDR paper white (nits)**: set SDR white brightness directly in nits (80–480 nits, no calibration profile needed) instead of following Windows' slider. Exiting RHI restores the previous level; moving Windows' own slider hands control back to Windows.
+  - All three are also controllable from `RHI.Cli` / MCP (`monitor gamma`).
+
 **Colour** (NVIDIA displays), side by side:
 
 - **Output colour**: pick a monitor, set **Colour depth** (8, 10 or 12 bpc) and **Dynamic range** (Full or Limited), then click **Apply**.
@@ -1815,7 +1825,8 @@ Defaults for each component. Each game's ⚙ overrides these.
 ## Tools & Maintenance
 
 - **Game library**: your [custom game folders](#custom-game-folders), and **Removed games** with **Restore** for each.
-- **ZeroHook**: the installed version, **Show in top bar**, **Automatic updates**, **Open**, **Update now**, **GitHub page** and **Remove**. See [ZeroHook](#zerohook-and-ultra-mod-manager).
+- **ZeroHook**: the installed version, **Show in top bar**, **Automatic updates**, **Open**, **Update now**, **GitHub page** and **Remove**. See [ZeroHook](#zerohook-starlit-observatory-and-ultra-mod-manager).
+- **Starlit Observatory**: the installed version, **Show in top bar**, **Automatic updates**, **Open**, **Update now**, **GitHub page** and **Remove**. See [Starlit Observatory](#zerohook-starlit-observatory-and-ultra-mod-manager).
 - **Data location**: move RHI's data between AppData and RHI's installation folder. See [Data location](#data-location).
 - **Custom DLLs**: opens your custom DLL folder. See [Custom DLLs](#custom-dlls).
 - **Backup and restore**: see [Backup and restore](#backup-and-restore).
@@ -1975,15 +1986,19 @@ Buttons in the game header, shown when a page exists:
 
 Search `UW Fix` or `Ultra+` to list games that have one.
 
-## ZeroHook and Ultra+ Mod Manager
+## ZeroHook, Starlit Observatory and Ultra+ Mod Manager
 
-Two separate tools that work on your whole PC rather than one game. Both are on the top bar.
+Three separate tools that work on your whole PC rather than one game. All three are on the top bar.
 
 **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)** by GS blocks overlay hooks (Steam, Discord, NVIDIA and AMD capture, RTSS and others) and background bloat across the system, and shows which DLLs are loaded in a running game.
 
 - Click **ZeroHook** on the top bar. The first time, RHI introduces what it does, then downloads the official `ZeroHook.exe` from GitHub (checked by size and SHA-256) and opens it.
 - ZeroHook updates itself. To have RHI update it too, turn on **Automatic updates** in Settings → Tools & Maintenance → **ZeroHook**, which also has **Show in top bar**, **Open**, **Update now**, **GitHub page** and **Remove**.
 - Its changes apply to every game and are undone with ZeroHook's own **Restore** buttons. Blocking NVIDIA's capture DLL also turns off NVIDIA's overlay and most likely RTX HDR.
+
+**[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** by Kronir (Kronir10) monitors per-app VRAM usage, drive writes (**Write Trails**), SSD/drive health, and offers an optional **Stargazer** desktop widget.
+
+- Click **Starlit Observatory** on the top bar to download (if needed) and open it. Manage automatic updates, visibility in the top bar, or removal under Settings → Tools & Maintenance → **Starlit Observatory** (or via `RHI.Cli starlit-observatory`). Write Trails and SATA drive health ask for administrator permission when enabled.
 
 **Ultra+ Mod Manager** is the Ultra+ team's own mod manager. Click it on the top bar to open it; if it isn't installed, RHI offers to download the latest version and starts its installer.
 
@@ -2127,6 +2142,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW | MIT |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard | See repository |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS | See repository |
+| [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) | Kronir (Kronir10) | See repository |
 | Ultra+ Mod Manager | The Ultra+ team | See its site |
 | [iMMERSE](https://github.com/martymcmodding/iMMERSE) (Launchpad) | Marty McFly | See repository |
 | [7-Zip](https://www.7-zip.org/) | Igor Pavlov | [LGPL-2.1 / BSD-3-Clause](https://www.7-zip.org/license.txt) |
