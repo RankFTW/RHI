@@ -25,6 +25,7 @@ Scripts and AI agents drive a running RHI with `RHI.Cli.exe` (Nov 2026, issue
   `control pipe` shutdown step): one JSON request line in, one reply line out,
   up to 4 connections. Format in `Services/ControlPipe.cs`, which RHI.Cli links:
   BCL types only, never app types.
+- Keep the pipe name, handler and open instance count local to each listener. `Stop()` lets pending replies finish. Sharing a count across restarts can skip `FirstPipeInstance` on the next listener (PR #301 CI failure).
 - **Requests run on the UI thread** (`MainWindow.Control.cs`,
   `UiDispatch.InvokeAsync`) through the helpers backup restore and Tune use:
   `InstallForTuneAsync`, `UninstallForTune`, `IsComponentInstalled`,

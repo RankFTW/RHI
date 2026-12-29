@@ -18,28 +18,68 @@ public static class ControlPipeServer
     internal static TimeSpan ReplyWriteTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     private static CancellationTokenSource? _cts;
-    private static Func<ControlRequest, CancellationToken, Task<ControlReply>>? _handler;
-    private static string _pipeName = "";
-    private static int _openInstances;
-    private static string? _lastAcceptError;
+    // Stop cancels the listener without waiting for outstanding replies. Only instances
+    // belonging to this run can establish that we already own its pipe name.
+    private sealed class Listener(string name, Func<ControlRequest, CancellationToken, Task<ControlReply>> handler)
+    {
+        public string Name { get; } = name;
+        public Func<ControlRequest, CancellationToken, Task<ControlReply>> Handler { get; } = handler;
+        private readonly Lock _instances = new();
+        private int _openInstances;
+
+        public NamedPipeServerStream CreateInstance()
+        {
+            // Keep the last close and the first-instance decision atomic with respect to each other.
+            lock (_instances)
+            {
+                var options = PipeOptions.Asynchronous;
+                if (_openInstances == 0) options |= PipeOptions.FirstPipeInstance;
+                var server = NamedPipeServerStreamAcl.Create(Name, PipeDirection.InOut, MaxInstances,
+                    PipeTransmissionMode.Byte, options, 0, 0, BuildSecurity());
+                try
+                {
+                    var owner = server.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
+                    if (owner == null || !owner.Equals(ExpectedOwner()))
+                        throw new UnauthorizedAccessException($"The pipe {Name} belongs to another owner ({owner}); not serving on it.");
+                    _openInstances++;
+                    return server;
+                }
+                catch
+                {
+                    server.Dispose();
+                    throw;
+                }
+            }
+        }
+
+        public void CloseInstance(NamedPipeServerStream server)
+        {
+            lock (_instances)
+            {
+                server.Dispose();
+                _openInstances--;
+            }
+        }
+    }
 
     /// <param name="pipeName">Tests pass their own name so they never reach a running RHI.</param>
     public static void Start(Func<ControlRequest, CancellationToken, Task<ControlReply>> handler, string? pipeName = null)
     {
-        if (_cts != null) return;
-        _handler = handler;
-        _pipeName = pipeName ?? ControlPipe.PipeName;
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        _ = Task.Run(() => AcceptLoopAsync(token));
-        CrashReporter.Log($"[ControlPipeServer.Start] Listening on {_pipeName} (elevated={IsElevated()})");
+        var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        if (Interlocked.CompareExchange(ref _cts, cts, null) != null)
+        {
+            cts.Dispose();
+            return;
+        }
+        var listener = new Listener(pipeName ?? ControlPipe.PipeName, handler);
+        _ = Task.Run(() => AcceptLoopAsync(listener, token));
+        CrashReporter.Log($"[ControlPipeServer.Start] Listening on {listener.Name} (elevated={IsElevated()})");
     }
 
     public static void Stop()
     {
-        var cts = _cts;
-        _cts = null;
-        _handler = null;
+        var cts = Interlocked.Exchange(ref _cts, null);
         if (cts == null) return;
         cts.Cancel();
         cts.Dispose();
@@ -82,66 +122,42 @@ public static class ControlPipeServer
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
-    private static async Task AcceptLoopAsync(CancellationToken cancellationToken)
+    private static async Task AcceptLoopAsync(Listener listener, CancellationToken cancellationToken)
     {
+        string? lastAcceptError = null;
         while (!cancellationToken.IsCancellationRequested)
         {
             NamedPipeServerStream? server = null;
             try
             {
-                server = CreateInstance();
+                server = listener.CreateInstance();
                 await server.WaitForConnectionAsync(cancellationToken);
-                _lastAcceptError = null;
+                lastAcceptError = null;
                 var connected = server;
                 server = null;
-                _ = Task.Run(() => ServeAsync(connected, cancellationToken), CancellationToken.None);
+                _ = Task.Run(() => ServeAsync(listener, connected, cancellationToken), CancellationToken.None);
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
             {
                 // Usually "all pipe instances are busy" or a name another process holds: log a change once, then retry
                 var error = $"{ex.GetType().Name}: {ex.Message}";
-                if (error != _lastAcceptError) CrashReporter.Log($"[ControlPipeServer.AcceptLoopAsync] {error}");
-                _lastAcceptError = error;
+                if (error != lastAcceptError) CrashReporter.Log($"[ControlPipeServer.AcceptLoopAsync] {error}");
+                lastAcceptError = error;
                 try { await Task.Delay(ex is UnauthorizedAccessException ? 5000 : 500, cancellationToken); }
                 catch (OperationCanceledException) { break; }
             }
             finally
             {
-                if (server != null)
-                {
-                    server.Dispose();
-                    Interlocked.Decrement(ref _openInstances);
-                }
+                if (server != null) listener.CloseInstance(server);
             }
         }
     }
 
-    /// <summary>
-    /// A new pipe instance with RHI's access list. With no instance open, RHI must create the pipe itself
-    /// (FirstPipeInstance): joining a pipe another process created would give that process's access list.
-    /// A later instance whose owner isn't RHI's means the name changed hands in between, so it's refused.
-    /// </summary>
-    private static NamedPipeServerStream CreateInstance()
-    {
-        var options = PipeOptions.Asynchronous;
-        if (Volatile.Read(ref _openInstances) == 0) options |= PipeOptions.FirstPipeInstance;
-        var server = NamedPipeServerStreamAcl.Create(_pipeName, PipeDirection.InOut, MaxInstances,
-            PipeTransmissionMode.Byte, options, 0, 0, BuildSecurity());
-        Interlocked.Increment(ref _openInstances);
-
-        var owner = server.GetAccessControl().GetOwner(typeof(SecurityIdentifier));
-        if (owner != null && owner.Equals(ExpectedOwner())) return server;
-        server.Dispose();
-        Interlocked.Decrement(ref _openInstances);
-        throw new UnauthorizedAccessException($"The pipe {_pipeName} belongs to another owner ({owner}); not serving on it.");
-    }
-
-    private static async Task ServeAsync(NamedPipeServerStream pipe, CancellationToken cancellationToken)
+    private static async Task ServeAsync(Listener listener, NamedPipeServerStream pipe, CancellationToken cancellationToken)
     {
         try
         {
-            await using var _ = pipe;
             ControlReply reply;
             string command = "?";
             try
@@ -149,7 +165,7 @@ public static class ControlPipeServer
                 var line = await ReadRequestLineAsync(pipe, cancellationToken);
                 (command, reply) = line == null
                     ? ("?", ControlReply.Fail(ControlErrorCodes.Usage, "Empty or oversized request."))
-                    : await HandleLineAsync(line, cancellationToken);
+                    : await HandleLineAsync(listener, line, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -166,7 +182,7 @@ public static class ControlPipeServer
         }
         finally
         {
-            Interlocked.Decrement(ref _openInstances);
+            listener.CloseInstance(pipe);
         }
     }
 
@@ -189,7 +205,7 @@ public static class ControlPipeServer
         }
     }
 
-    private static async Task<(string Command, ControlReply Reply)> HandleLineAsync(string line, CancellationToken cancellationToken)
+    private static async Task<(string Command, ControlReply Reply)> HandleLineAsync(Listener listener, string line, CancellationToken cancellationToken)
     {
         if (ControlRequestParser.Parse(line) is not { } request)
             return ("?", ControlReply.Fail(ControlErrorCodes.Usage, "The request isn't valid JSON with a command."));
@@ -197,11 +213,10 @@ public static class ControlPipeServer
             return (request.Command, ControlReply.Fail(ControlErrorCodes.VersionMismatch,
                 $"This RHI speaks protocol {ControlPipe.ProtocolVersion}, the request used {request.V}.",
                 "Use the RHI.Cli.exe that came with this RHI."));
-        var handler = _handler;
-        if (handler == null)
+        if (cancellationToken.IsCancellationRequested)
             return (request.Command, ControlReply.Fail(ControlErrorCodes.Internal, "RHI is closing."));
         CrashReporter.Log($"[ControlPipeServer] Request: {request.Command} game='{request.Game}' store='{request.Store}' component='{request.Component}'");
-        return (request.Command, await handler(request, cancellationToken));
+        return (request.Command, await listener.Handler(request, cancellationToken));
     }
 
     /// <summary>Reads up to the first newline; null when the line is empty or longer than the limit.</summary>
