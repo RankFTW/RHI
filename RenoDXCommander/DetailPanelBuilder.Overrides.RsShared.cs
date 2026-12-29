@@ -123,6 +123,14 @@ public partial class DetailPanelBuilder
         selected == RsChannelLegacyItem || selected == RsChannelLegacyNoAddonItem || selected == "Custom"
         || (card.RequiresVulkanInstall && selected == "Nightly");
 
+    // Bridge uses a private layer. Keep it out of the shared channel and status updates.
+    private Task<GameCardViewModel[]> SharedVulkanCardsAsync()
+    {
+        var cards = _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall).ToArray();
+        return Task.Run(() => cards.Where(c => !AuxInstallService.HasBridgeReShade(c.InstallPath)).ToArray(),
+            _window.LifetimeToken);
+    }
+
     private async Task<bool> ConfirmVulkanChannelAsync(string message)
     {
         var dialog = new ContentDialog
@@ -144,6 +152,11 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal async Task<bool> ApplyRsChannelAsync(GameCardViewModel card, string capturedName, string selected, RsChannelPick? pick = null)
     {
+        if (await Task.Run(() => AuxInstallService.HasBridgeReShade(card.InstallPath)))
+        {
+            _window.ShowStatusBarMessage(AuxInstallService.BridgeReShadeMessage, TimeSpan.FromSeconds(10));
+            return false;
+        }
         CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' selection changed to: '{selected}'");
 
         // ── "Legacy..." opens the version picker dialog ──
@@ -167,7 +180,7 @@ public partial class DetailPanelBuilder
             CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → legacy {pickedVersion}{(legacyIsVulkan ? " (all Vulkan games)" : "")}");
             if (legacyIsVulkan)
             {
-                foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall))
+                foreach (var vCard in await SharedVulkanCardsAsync())
                 {
                     _window.ViewModel.SetReShadeChannelOverride(vCard.GameName, pickedVersion, vCard.Source ?? "");
                     if (vCard.UseNormalReShade)
@@ -246,7 +259,8 @@ public partial class DetailPanelBuilder
                 && !await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;
 
-            foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall))
+            var sharedCards = await SharedVulkanCardsAsync();
+            foreach (var vCard in sharedCards)
             {
                 _window.ViewModel.SetReShadeChannelOverride(vCard.GameName, channelValue, vCard.Source ?? "");
                 vCard.NotifyAll();
@@ -256,7 +270,7 @@ public partial class DetailPanelBuilder
             if (await _window.ViewModel.SyncVulkanLayerAsync(targetCard))
             {
                 // Mark all Vulkan games as installed (layer updated in-place)
-                foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall && c.IsRsInstalled))
+                foreach (var vCard in sharedCards.Where(c => c.IsRsInstalled))
                 {
                     vCard.RsStatus = GameStatus.Installed;
                     vCard.NotifyAll();
@@ -466,7 +480,7 @@ public partial class DetailPanelBuilder
                 return false;
 
             _gameNameService.CustomReShadeSelection[customKey] = selectedFilename;
-            foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall))
+            foreach (var vCard in await SharedVulkanCardsAsync())
             {
                 _window.ViewModel.SetReShadeChannelOverride(vCard.GameName, "Custom", vCard.Source ?? "");
                 _gameNameService.CustomReShadeSelection[GameKey.FromCard(vCard.GameName, vCard.Source ?? "").ToKey()] = selectedFilename;
@@ -667,6 +681,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal string? ApplyRsDllName(GameCardViewModel card, string capturedName, string rsName)
     {
+        if (AuxInstallService.HasBridgeReShade(card.InstallPath)) return AuxInstallService.BridgeReShadeMessage;
         var cfg = _window.ViewModel.GetDllOverride(capturedName);
         var dcName = cfg?.DcFileName ?? "";
 

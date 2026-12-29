@@ -98,6 +98,11 @@ public partial class MainViewModel
     /// </summary>
     private async Task<bool> PrepareSourceInstallAsync(GameCardViewModel card)
     {
+        if (AuxInstallService.HasBridgeReShade(card.InstallPath))
+        {
+            card.ActionMessage = AuxInstallService.BridgeReShadeMessage;
+            return false;
+        }
         if (card.DxvkRecord != null)
         {
             card.ActionMessage = L("Turn off DXVK for this game first. The Source mod sets up its own DXVK.");

@@ -23,6 +23,14 @@ public partial class DxvkService
         return SafeJsonFile.ReadList<DxvkInstalledRecord>(DbPath);
     }
 
+    // A different game name can still point at the same proxy directory.
+    internal static bool HasInstallInFolder(string installPath)
+    {
+        var records = SafeJsonFile.ReadList<DxvkInstalledRecord>(DbPath, out var status);
+        return status is SafeJsonFile.LoadStatus.Unreadable or SafeJsonFile.LoadStatus.Corrupt
+            || records.Any(r => RecordRename.SamePath(r.InstallPath, installPath));
+    }
+
     /// <inheritdoc />
     public DxvkInstalledRecord? FindRecord(string gameName, string installPath)
     {
@@ -111,7 +119,7 @@ public partial class DxvkService
         SaveRecordCore(record);
     }
 
-    private void SaveRecordCore(DxvkInstalledRecord record)
+    private bool SaveRecordCore(DxvkInstalledRecord record)
     {
         try
         {
@@ -126,7 +134,7 @@ public partial class DxvkService
 
                 records.Add(record);
 
-                SafeJsonFile.Write(DbPath, records, "DxvkService.SaveRecords", _jsonOptions);
+                return SafeJsonFile.Write(DbPath, records, "DxvkService.SaveRecords", _jsonOptions);
             }
         }
         catch (Exception ex)
@@ -134,6 +142,7 @@ public partial class DxvkService
             CrashReporter.Log($"[DxvkService.SaveRecord] Failed to save record for '{record.GameName}' — {ex.Message}");
             CrashReporter.WriteCrashReport("DxvkService.SaveRecord", ex,
                 note: $"Game: {record.GameName}, Path: {record.InstallPath}");
+            return false;
         }
     }
 
@@ -142,6 +151,9 @@ public partial class DxvkService
     /// No-op if no matching record exists.
     /// </summary>
     public void RemoveRecord(string gameName, string installPath)
+        => RemoveRecordCore(gameName, installPath);
+
+    private bool RemoveRecordCore(string gameName, string installPath)
     {
         try
         {
@@ -156,10 +168,10 @@ public partial class DxvkService
                 if (removed == 0)
                 {
                     CrashReporter.Log($"[DxvkService.RemoveRecord] No record found for '{gameName}' at '{installPath}'");
-                    return;
+                    return false;
                 }
 
-                SafeJsonFile.Write(DbPath, records, "DxvkService.SaveRecords", _jsonOptions);
+                return SafeJsonFile.Write(DbPath, records, "DxvkService.SaveRecords", _jsonOptions);
             }
         }
         catch (Exception ex)
@@ -167,6 +179,7 @@ public partial class DxvkService
             CrashReporter.Log($"[DxvkService.RemoveRecord] Failed to remove record for '{gameName}' — {ex.Message}");
             CrashReporter.WriteCrashReport("DxvkService.RemoveRecord", ex,
                 note: $"Game: {gameName}, Path: {installPath}");
+            return false;
         }
     }
 }

@@ -23,7 +23,7 @@ public partial class DxvkService
     /// </summary>
     private const string ProxyDxvkDllName = "dxgi_dxvk.dll";
 
-    /// <summary>Returns true when the API should use proxy chain mode instead of Vulkan layer.</summary>
+    /// <summary>DX8/DX9 use direct mode with the Vulkan layer.</summary>
     private static bool IsProxyModeApi(GraphicsApiType api) =>
         api is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9;
 
@@ -40,10 +40,31 @@ public partial class DxvkService
         string? screenshotHotkey = null,
         DxvkReShadeRestore? reShadeRestore = null)
     {
+        var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
+        await gate.WaitAsync();
+        try { return await InstallCoreAsync(card, variant, liliumPreset, progress, screenshotSavePath, overlayHotkey, screenshotHotkey, reShadeRestore); }
+        finally { gate.Release(); }
+    }
+
+    internal async Task<bool> InstallDependencyAsync(GameCardViewModel card, DxvkVariant variant, int liliumPreset,
+        IProgress<(string message, double percent)>? progress)
+    {
+        var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
+        await gate.WaitAsync();
+        try { return await InstallCoreAsync(card, variant, liliumPreset, progress, dependencyInstall: true); }
+        finally { gate.Release(); }
+    }
+
+    private async Task<bool> InstallCoreAsync(GameCardViewModel card, DxvkVariant variant, int liliumPreset,
+        IProgress<(string message, double percent)>? progress, string? screenshotSavePath = null,
+        string? overlayHotkey = null, string? screenshotHotkey = null, DxvkReShadeRestore? reShadeRestore = null, bool dependencyInstall = false)
+    {
         StandardInstallUndo? undo = null; // set while a first DX10/DX11 install is under way, cleared once its record is saved
         try
         {
             progress?.Report((L("Preparing DXVK install..."), 5));
+            if (!dependencyInstall && GraphicsDependencyLinks.HasPending(card.InstallPath)) return false;
+            if (LegacyConflict(card, progress)) return false;
 
             // ── 1. Ensure staging is ready ───────────────────────────────
             // A failed update download is fine here: the version already staged is installed
@@ -65,7 +86,8 @@ public partial class DxvkService
 
             // ── 2. Determine required DLLs ───────────────────────────────
             // A DX8/DX9 install shows the card as Vulkan, so a reinstall goes by the record (as UpdateAsync does)
-            var api = InstallApi(card.GraphicsApi, FindRecord(card.GameName, card.InstallPath));
+            var priorRecord = FindRecord(card.GameName, card.InstallPath);
+            var api = InstallApi(card, priorRecord);
             var (archFolder, dllNames) = DetermineRequiredDlls(api, card.Is32Bit);
             CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: API={api}, Is32Bit={card.Is32Bit}, arch={archFolder}, DLLs=[{string.Join(", ", dllNames)}]");
 
@@ -89,7 +111,7 @@ public partial class DxvkService
             // A custom DLL the user installed through RHI holds one of DXVK's names: never overwrite it
             var customHeld = CustomDllService.OwnersInFolder(card.InstallPath);
             if (LumaService.HasStandaloneLuma(card.InstallPath)) customHeld[LumaPackage.StandaloneDll] = "Luma"; // standalone Luma is dxgi.dll
-            var heldName = (IsProxyModeApi(api) ? dllNames.Append("d3d9.dll") : dllNames).FirstOrDefault(customHeld.ContainsKey);
+            var heldName = dllNames.FirstOrDefault(customHeld.ContainsKey);
             if (heldName != null)
             {
                 var msg = $"{heldName} is used by {customHeld[heldName]} in this game. Remove it first, then install DXVK.";
@@ -112,8 +134,11 @@ public partial class DxvkService
 
             progress?.Report((L("Resolving deployment paths..."), 15));
 
-            // ── DX8/DX9 Direct Mode ─────────────────────────────────────
-            // All variants deploy DXVK as d3d9.dll directly for DX8/DX9 games.
+            if (api == GraphicsApiType.DirectX8)
+                return await DeployDx8Async(card, variant, liliumPreset, priorRecord, progress,
+                    screenshotSavePath, overlayHotkey, screenshotHotkey);
+
+            // ── DX9 Direct Mode ─────────────────────────────────────
             // ReShade switches to the global Vulkan implicit layer (same as DX10/DX11).
             // Lilium HDR additionally sets NVIDIA profile present method for HDR routing.
             bool isDx9DirectMode = IsProxyModeApi(api);
@@ -132,12 +157,12 @@ public partial class DxvkService
 
                 // Step 1: Remove existing legacy DXVK proxy if present (migration from old installs)
                 var existingProxy = Path.Combine(card.InstallPath, ProxyDxvkDllName);
-                if (File.Exists(existingProxy))
+                if (priorRecord?.IsProxyMode == true && File.Exists(existingProxy) && IsDxvkFileStatic(existingProxy))
                 {
                     File.Delete(existingProxy);
+                    RemoveProxySectionFromReShadeIni(card.InstallPath);
                     CrashReporter.Log("[DxvkService.InstallAsync] Direct DX9: removed legacy dxgi_dxvk.dll proxy");
                 }
-                RemoveProxySectionFromReShadeIni(card.InstallPath);
 
                 // Step 2: Move whatever is at d3d9.dll out of the way (ReShade → .reshade_backup,
                 // anything else → .original; DXVK's own DLL from an earlier install is just replaced).
@@ -297,7 +322,6 @@ public partial class DxvkService
             //   deletes it thinking it's removing the old ReShade DLL
             progress?.Report((L("Switching ReShade mode..."), 25));
             var backedUpFiles = new List<string>();
-            var priorRecord = FindRecord(card.GameName, card.InstallPath);
             bool hadLocalReShade = card.RsRecord != null;
             bool hadReShade = card.RsStatus != GameStatus.NotInstalled;
             // A reinstall isn't undone: its files replace an install that's still recorded
@@ -470,8 +494,16 @@ public partial class DxvkService
     // ── Uninstall ─────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null)
+    public Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null)
+        => UninstallCoreAsync(card, reShadeRestore);
+
+    internal Task<string?> UninstallDependencyAsync(GameCardViewModel card)
+        => UninstallCoreAsync(card, null, dependencyInstall: true);
+
+    private async Task<string?> UninstallCoreAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore, bool dependencyInstall = false)
     {
+        var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
+        await gate.WaitAsync();
         try
         {
             var record = FindRecord(card.GameName, card.InstallPath);
@@ -488,12 +520,16 @@ public partial class DxvkService
 
             // ── 0. Preflight: a running game holds DXVK's DLLs. Deleting would fail half-way,
             //       and the DX9 path would then delete the ReShade backup and the record.
+            if (NrNexusBridgeInstall.HasLayout(gameDir) || (!dependencyInstall && GraphicsDependencyLinks.HasPending(gameDir))) return Dx8Conflict("NR Nexus Bridge");
             var blocked = UninstallPreflight(gameDir, record, card.GameName);
             if (blocked != null)
             {
                 CrashReporter.Log($"[DxvkService.Uninstall] '{card.GameName}': {blocked} — nothing changed, record kept");
                 return blocked;
             }
+
+            if (RecordOwnsD3d8(record))
+                return UninstallDx8(card, record);
 
             // ── 1. Delete DXVK DLLs from game root ──────────────────────
             foreach (var dll in record.InstalledDlls)
@@ -739,6 +775,7 @@ public partial class DxvkService
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
             return L("Uninstall failed: {0}", ex.Message);
         }
+        finally { gate.Release(); }
     }
 
     /// <summary>
@@ -784,9 +821,13 @@ public partial class DxvkService
         int liliumPreset,
         IProgress<(string message, double percent)>? progress = null)
     {
+        var gate = DgVoodooService.LegacyFolderLock(card.InstallPath);
+        await gate.WaitAsync();
         try
         {
             progress?.Report((L("Preparing DXVK update..."), 5));
+            if (GraphicsDependencyLinks.HasPending(card.InstallPath)) return false;
+            if (LegacyConflict(card, progress)) return false;
 
             // ── 1. Re-stage latest DXVK if needed ────────────────────────
             // The old version stays staged until the new one is extracted, so a failed download loses nothing
@@ -808,7 +849,7 @@ public partial class DxvkService
             if (existingRecord == null)
             {
                 CrashReporter.Log($"[DxvkService.UpdateAsync] No existing record for '{card.GameName}' — performing fresh install");
-                return await InstallAsync(card, variant, liliumPreset, progress);
+                return await InstallCoreAsync(card, variant, liliumPreset, progress);
             }
 
             progress?.Report((L("Updating DXVK DLLs..."), 30));
@@ -816,8 +857,10 @@ public partial class DxvkService
             // ── 2. Determine arch folder for staging ─────────────────────
             // For direct DX9 mode (any variant), card.GraphicsApi is Vulkan (runtime override) — use the
             // original API from the record to determine the correct source folder.
-            var isDx9DirectInstall = existingRecord.InstalledDlls.Contains("d3d9.dll");
-            var updateApi = isDx9DirectInstall ? GraphicsApiType.DirectX9 : card.GraphicsApi;
+            var isDx9DirectInstall = RecordOwnsD3d9(existingRecord);
+            var updateApi = InstallApi(card, existingRecord);
+            if (updateApi == GraphicsApiType.DirectX8)
+                return await DeployDx8Async(card, variant, liliumPreset, existingRecord, progress);
             var (archFolder, dllNames) = DetermineRequiredDlls(updateApi, card.Is32Bit);
 
             // ── 3. Re-deploy DLLs to game root (overwrite existing DXVK DLLs) ──
@@ -911,6 +954,7 @@ public partial class DxvkService
             progress?.Report(("❌ " + L("Update failed: {0}", ex.Message), 0));
             return false;
         }
+        finally { gate.Release(); }
     }
 
     // ── CopyConfToGame ────────────────────────────────────────────────
@@ -930,12 +974,12 @@ public partial class DxvkService
 
             // For Lilium HDR variant, deploy the preset-specific conf content
             var record = FindRecord(card.GameName, card.InstallPath);
+            if (RecordOwnsD3d8(record) || RecordOwnsD3d8(card.DxvkRecord)) return UpdateDx8Conf(card, liliumPreset);
             // (DX10/DX11 installs don't set IsLiliumHdrMode, so go by the game's variant too)
             bool isLilium = record != null && (record.IsLiliumHdrMode || variant == DxvkVariant.LiliumHdr);
             if (isLilium)
             {
-                bool isDx9 = card.GraphicsApi == GraphicsApiType.DirectX9 ||
-                             (record?.InstalledDlls.Contains("d3d9.dll") == true);
+                bool isDx9 = IsProxyModeApi(card.GraphicsApi) || RecordOwnsD3d9(record);
                 var content = isDx9
                     ? GetLiliumD3d9ConfContent(liliumPreset)
                     : GetLiliumD3d11ConfContent(liliumPreset);
@@ -988,6 +1032,12 @@ public partial class DxvkService
             }
 
             var customDlls = CustomDllService.OwnersInFolder(installPath); // a custom DLL is never DXVK's
+            if (api == GraphicsApiType.DirectX8)
+            {
+                if (candidateDlls.Any(customDlls.ContainsKey)) return null;
+                var owner = LoadAllRecords().Find(r => RecordRename.SamePath(r.InstallPath, installPath));
+                return DetectDx8Pair(installPath, owner);
+            }
             foreach (var dll in candidateDlls)
             {
                 if (customDlls.ContainsKey(dll)) continue;
@@ -1090,10 +1140,20 @@ public partial class DxvkService
 
     /// <summary>
     /// The API an install works with. After a DX8/DX9 install the card says Vulkan, so a record that lists
-    /// <c>d3d9.dll</c> means DirectX 9; otherwise it's the card's own API.
+    /// <c>d3d8.dll</c> identifies the DX8 pair before checking its DX9 dependency.
     /// </summary>
     internal static GraphicsApiType InstallApi(GraphicsApiType cardApi, DxvkInstalledRecord? record)
-        => RecordOwnsD3d9(record) ? GraphicsApiType.DirectX9 : cardApi;
+        => RecordOwnsD3d8(record) || cardApi == GraphicsApiType.DirectX8 ? GraphicsApiType.DirectX8
+            : RecordOwnsD3d9(record) ? GraphicsApiType.DirectX9 : cardApi;
+
+    // Old DX8 installs put only d3d9.dll on disk. Repair them only with positive DX8 evidence.
+    internal static GraphicsApiType InstallApi(GameCardViewModel card, DxvkInstalledRecord? record)
+        => card.GraphicsApi == GraphicsApiType.Vulkan && RecordOwnsD3d9(record)
+           && card.DetectedApis.Contains(GraphicsApiType.DirectX8) && !card.DetectedApis.Contains(GraphicsApiType.DirectX9)
+            ? GraphicsApiType.DirectX8 : InstallApi(card.GraphicsApi, record);
+
+    internal static bool RecordOwnsD3d8(DxvkInstalledRecord? record)
+        => record?.InstalledDlls.Contains("d3d8.dll", StringComparer.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// The first DLL name an install would write in the game folder that another RHI component's file already uses
@@ -1105,15 +1165,18 @@ public partial class DxvkService
         IReadOnlyDictionary<string, string> owners)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return null;
-        var api = InstallApi(card.GraphicsApi, record);
-        List<string> names;
-        if (IsProxyModeApi(api)) names = new List<string> { "d3d9.dll" };
-        else if (api is GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11) names = DetermineRequiredDlls(api, card.Is32Bit).dllNames;
-        else return null;
+        var api = InstallApi(card, record);
+        if (!IsProxyModeApi(api) && api is not (GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11)) return null;
+        var names = DetermineRequiredDlls(api, card.Is32Bit).dllNames;
         foreach (var name in names)
         {
-            if (record?.InstalledDlls.Contains(name, StringComparer.OrdinalIgnoreCase) == true) continue;
-            if (!owners.TryGetValue(name, out var owner) || owner is "ReShade" or "OptiScaler" or "DXVK") continue;
+            if (!owners.TryGetValue(name, out var owner) || owner == "DXVK") continue;
+            if (api == GraphicsApiType.DirectX8)
+            {
+                if (name == "d3d9.dll" && owner == "ReShade") continue;
+            }
+            else if (owner is "ReShade" or "OptiScaler" || record?.InstalledDlls.Contains(name, StringComparer.OrdinalIgnoreCase) == true)
+                continue;
             if (File.Exists(Path.Combine(card.InstallPath, name))) return (name, owner);
         }
         return null;

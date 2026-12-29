@@ -143,14 +143,21 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
     }
 
     [Fact]
-    public void EngineModulesCountButWrappersAndUnrelatedLibrariesDoNot()
+    public void EngineModulesCountButWrappersUnrelatedLibrariesAndTheCarrierDoNot()
     {
         var game = Image("game.exe", ["kernel32.dll"]);
         Image("Video_3DFx.dll", ["glide2x.dll"]);
         Image("sw.dll", ["ddraw.dll"]);
         Image("glide2x.dll", ["d3d8.dll"]);
         Image("codec.dll", ["glide3x.dll"]);
+        Image("nexus-carrier.exe", ["d3d12.dll"]);
+        var carrier = Directory.CreateDirectory(Path.Combine(_dir, "NR-Nexus-Carrier")).FullName;
+        Image(Path.Combine(carrier, "D3D12Core.dll"), ["d3d12.dll"]);
+        Image(Path.Combine(carrier, "helper.exe"), ["glide.dll"]);
         Assert.Equal(game, new PeHeaderService().FindGameExe(_dir));
+        Assert.Null(new PeHeaderService().FindGameExe(carrier));
+        Assert.False(MainViewModel.ShipsD3D12Core(_dir));
+        Assert.Empty(GraphicsApiDetector.DetectLegacyDlls(carrier));
         Assert.True(GraphicsApiDetector.DetectLegacyDlls(_dir).SetEquals(new[] { "glide2x.dll", "ddraw.dll" }));
     }
 

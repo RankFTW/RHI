@@ -144,6 +144,7 @@ public partial class AuxInstallService
         string? screenshotHotkey = null, bool mergeIni = true, bool updateOnly = false,
         Action<string, string>? createLink = null)
     {
+        if (HasBridgeReShade(gameInstallPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         using var change = new GacChange();
         var f = new GacFiles(gameInstallPath, gacDirectory, dllFileName, mergeIni);
         if (updateOnly && (!f.LinkedDll || !f.LinkedIni)) throw GacConflict(gacDirectory);
@@ -196,6 +197,7 @@ public partial class AuxInstallService
     public static void UninstallGacSymlink(string gameInstallPath, string gacDirectory, string dllFileName,
         bool removeIni = true)
     {
+        if (HasBridgeReShade(gameInstallPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         using var change = new GacChange();
         var f = new GacFiles(gameInstallPath, gacDirectory, dllFileName, removeIni);
         if (!f.LinkedDll) throw GacConflict(f.DllLink);

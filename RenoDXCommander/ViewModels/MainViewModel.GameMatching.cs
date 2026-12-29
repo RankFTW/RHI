@@ -98,13 +98,12 @@ public partial class MainViewModel
             if (_manifestDllOverrideOptOuts.Contains(card.GameName)) continue; // user opted out
             if (string.IsNullOrEmpty(card.InstallPath)) continue;
 
-            var manifestNames = GetManifestDllNames(card.GameName);
-            if (manifestNames == null) continue;
+            // A Display Commander-only entry must not inject dxgi.dll as a
+            // ReShade override. DC resolves its own manifest name separately.
+            var effectiveRs = ManifestReShadeName(card);
+            if (string.IsNullOrWhiteSpace(effectiveRs)) continue;
+            if (AuxInstallService.HasBridgeReShade(card.InstallPath)) continue;
 
-            // Determine effective filename — fall back to current installed name when manifest field is empty
-            var effectiveRs = !string.IsNullOrEmpty(manifestNames.ReShade)
-                ? manifestNames.ReShade
-                : (card.RsRecord?.InstalledAs ?? AuxInstallService.RsNormalName);
             if (ReservedDllNames.IsReserved(card.GameName, effectiveRs)) continue; // CET / RED4ext in Cyberpunk 2077
 
             // ── Inject into _dllOverrides so the UI toggle turns on and filenames appear ──
@@ -153,20 +152,15 @@ public partial class MainViewModel
         => detectedApis.Count == 0 ? null : ResolveAutoReShadeFilename(detectedApis) ?? AuxInstallService.RsNormalName;
 
     /// <summary>
-    /// After <see cref="ApplyManifestDllRenames"/>, reconciles cards where both overrides are OFF
-    /// and no manifest override exists. Ensures RS is deployed as <see cref="AuxInstallService.RsNormalName"/>
-    /// and DC is deployed as the default addon name. Uses collision-safe logic: before renaming,
-    /// checks if the default name is occupied and falls back if necessary.
+    /// After <see cref="ApplyManifestDllRenames"/>, keep ReShade under the renderer's
+    /// default name and DC under its own default unless that component has an override.
     /// </summary>
     private void ReconcileDefaultNaming(IReadOnlyList<GameCardViewModel>? only = null)
     {
         foreach (var card in only ?? _allCards)
         {
-            if (card.DllOverrideEnabled) continue;
             if (string.IsNullOrEmpty(card.InstallPath)) continue;
-            if (_manifestDllOverrideGames.Contains(card.GameName)) continue;
-            if (GetManifestDllNames(card.GameName) != null
-                && !_manifestDllOverrideOptOuts.Contains(card.GameName)) continue;
+            if (!string.IsNullOrWhiteSpace(UserReShadeName(card)) || !string.IsNullOrWhiteSpace(ManifestReShadeName(card))) continue;
 
             // ── RS reconciliation ──────────────────────────────────────────────
             // Skip when ShortFuse is installed — it intentionally renames ReShade to
@@ -174,17 +168,14 @@ public partial class MainViewModel
             bool _sfInstalled = !string.IsNullOrEmpty(card.InstallPath)
                 && App.Services.GetRequiredService<Renodx5AddonService>().IsSfInstalledIn(card.InstallPath);
 
-            // Resolve the correct default ReShade filename for this game's API.
-            // DX9 games should use d3d9.dll, OpenGL should use opengl32.dll, etc.
-            // Only rename if the current filename doesn't match the API-correct default.
-            // Exception: DX9 games running DLSS5 Feeder have dgVoodoo2 installed as D3D9.dll,
-            // so ReShade must stay as dxgi.dll — skip reconciliation for that combination.
+            // Leave DLSS5 Feeder's own dgVoodoo2 setup alone.
             bool isDx9FeederGame = card.DetectedApis.Contains(GraphicsApiType.DirectX9)
                 && card.Is32Bit
                 && File.Exists(Path.Combine(card.InstallPath, "dgVoodoo.conf"));
             if (isDx9FeederGame) continue;
 
-            var rsDefaultName = DefaultReShadeNameFor(card.DetectedApis);
+            var rsDefaultName = card.RsRecord != null && card.DetectedApis.Count != 0
+                && !AuxInstallService.HasBridgeReShade(card.InstallPath) ? ReShadeHostName(card) : null;
             if (!_sfInstalled
                 && rsDefaultName != null
                 && !GetRsAsiMode(card.GameName, card.Source ?? "") // "Load ReShade as ASI" keeps its .asi name
@@ -246,7 +237,9 @@ public partial class MainViewModel
             }
 
             // ── DC reconciliation ──────────────────────────────────────────────
-            if (!string.IsNullOrEmpty(card.DcInstalledFile))
+            if (!string.IsNullOrEmpty(card.DcInstalledFile) && !card.DllOverrideEnabled
+                && !_manifestDllOverrideGames.Contains(card.GameName)
+                && (GetManifestDllNames(card.GameName) == null || _manifestDllOverrideOptOuts.Contains(card.GameName)))
             {
                 var defaultDcName = GetDcFileName(card.Is32Bit);
 
@@ -738,7 +731,7 @@ public partial class MainViewModel
     /// <summary>
     /// What the engine or the mod says about a scanned API. Not for games with a user or manifest API.
     /// </summary>
-    internal static void CorrectApisForEngine(GameCardViewModel card, EngineType engine)
+    internal static void CorrectApisForEngine(GameCardViewModel card, EngineType engine, HashSet<GraphicsApiType>? sourceApis = null)
     {
         // Strip DX11 from UE5+ games — they default to DX12; DX11 is a legacy import shim
         if (engine == EngineType.Unreal
@@ -758,15 +751,59 @@ public partial class MainViewModel
                 card.GraphicsApi = GraphicsApiType.DirectX9;
         }
 
-        // Source engine mod: the game runs its default DirectX 9 renderer (ReShade d3d9.dll loading DXVK).
-        // Valve's optional Vulkan renderer (bin\shaderapivk.dll, e.g. Portal 2) mustn't make RHI install
-        // the Vulkan ReShade layer instead.
-        if (card.Mod?.IsGenericSource == true
+        CorrectSourceRenderer(card, sourceApis);
+    }
+
+    internal static void CorrectSourceRenderer(GameCardViewModel card, HashSet<GraphicsApiType>? sourceApis = null)
+    {
+        // Only an installed Source mod owns the DirectX 9 path. A recommended
+        // mod must not hide the game's own optional Vulkan renderer.
+        if (card.Mod?.IsGenericSource == true && card.InstalledRecord != null
             && (card.DetectedApis.Contains(GraphicsApiType.Vulkan) || card.GraphicsApi == GraphicsApiType.Vulkan))
         {
             card.DetectedApis = new HashSet<GraphicsApiType>(card.DetectedApis.Where(a => a != GraphicsApiType.Vulkan))
                 { GraphicsApiType.DirectX9 };
             card.GraphicsApi = GraphicsApiType.DirectX9;
+            card.IsDualApiGame = false;
+        }
+        else if (card.DxvkRecord == null && card.InstalledRecord == null && sourceApis is { Count: > 0 })
+        {
+            card.DetectedApis = sourceApis;
+            card.GraphicsApi = sourceApis.Contains(GraphicsApiType.DirectX11) ? GraphicsApiType.DirectX11
+                : sourceApis.Contains(GraphicsApiType.DirectX9) ? GraphicsApiType.DirectX9 : GraphicsApiType.Vulkan;
+            card.IsDualApiGame = GraphicsApiDetector.IsDualApi(sourceApis);
+        }
+    }
+
+    // The cache-load path uses the saved result, so only fresh/background scans read PE files.
+    internal static HashSet<GraphicsApiType>? DetectSourceRenderers(string? installPath, string? detectedPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return null;
+        try
+        {
+            string root = installPath;
+            if (GraphicsApiDetector.SourceParent(root) is { } parent && !string.IsNullOrEmpty(detectedPath)
+                && InstallFolderMover.SamePath(parent, detectedPath) && GraphicsApiDetector.HasSourceModule(root))
+                root = detectedPath;
+            if (!GraphicsApiDetector.HasSourceRenderers(root)
+                || GraphicsApiDetector.UniqueSourceExecutable(root, installPath) is not { } exe) return null;
+            root = Path.GetDirectoryName(exe)!;
+            var apis = new HashSet<GraphicsApiType>();
+            foreach (var api in new[] { GraphicsApiType.DirectX9, GraphicsApiType.DirectX11, GraphicsApiType.Vulkan })
+            {
+                try
+                {
+                    if (GraphicsApiDetector.SourceRoute(exe, api) is { } route && route.MatchesFolder(root, installPath))
+                        apis.Add(api);
+                }
+                catch (InvalidDataException) { continue; } // A broken optional renderer does not invalidate the others.
+            }
+            return apis;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CrashReporter.Log($"[GraphicsApiDetector] Source modules: {e.Message}");
+            return null;
         }
     }
 
@@ -849,11 +886,14 @@ public partial class MainViewModel
 
         // Reads the exes and may load the PCGamingWiki data (startup releases it when it's done): not on the UI thread.
         // Primary API first, as in BuildCards: for Unity games it caches the boot.config result the second call uses.
-        var (primary, all, pcgwInfo) = await Task.Run(() =>
+        var detectedPath = card.DetectedGame?.InstallPath;
+        bool scanSource = card.InstalledRecord == null && card.DxvkRecord == null;
+        var (primary, all, pcgwInfo, sourceApis) = await Task.Run(() =>
         {
             _pcgwService.IsInCentralData(name, appId);
             var api = DetectGraphicsApi(installPath, engine, name, store, appId);
-            return (api, _DetectAllApisForCard(installPath, name, store, appId), _pcgwService.GetCachedApiInfo(name, appId));
+            return (api, _DetectAllApisForCard(installPath, name, store, appId), _pcgwService.GetCachedApiInfo(name, appId),
+                scanSource ? DetectSourceRenderers(installPath, detectedPath) : null);
         });
         if (HasApiOverride(name, store)) return; // another API was picked meanwhile
 
@@ -861,7 +901,7 @@ public partial class MainViewModel
         card.GraphicsApi = primary;
         if (_manifest?.GraphicsApiOverrides?.ContainsKey(name) != true)
         {
-            CorrectApisForEngine(card, engine);
+            CorrectApisForEngine(card, engine, sourceApis);
             CorrectApisFromPcgw(card, engine, pcgwInfo);
         }
         card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
@@ -878,6 +918,7 @@ public partial class MainViewModel
     internal static bool ShipsD3D12Core(string installPath) =>
         Directory.GetDirectories(installPath).Any(dir =>
             !Path.GetFileName(dir).Equals("D3D12_Optiscaler", StringComparison.OrdinalIgnoreCase)
+            && !PeHeaderService.IsNexusCarrierFolder(dir)
             && File.Exists(Path.Combine(dir, "D3D12Core.dll")));
 
     /// <summary>Drops a game's cached API result so the next detection scans its folder again.</summary>
@@ -891,7 +932,7 @@ public partial class MainViewModel
         try
         {
             // Skip WindowsApps — always access-denied, wastes time on retries
-            if (XboxPaths.IsWindowsApps(dirPath))
+            if (XboxPaths.IsWindowsApps(dirPath) || PeHeaderService.IsNexusCarrierFolder(dirPath))
                 return;
 
             foreach (var exeFile in Directory.GetFiles(dirPath, "*.exe"))

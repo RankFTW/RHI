@@ -26,12 +26,18 @@ public sealed partial class MainWindow
             if (sender is not FrameworkElement { Tag: GameCardViewModel card }) return;
             var gameName = card.GameName;
             var store    = card.Source ?? "";
+            var folder = card.InstallPath ?? "";
+            var x86 = card.Is32Bit;
+            bool dx8Game = card.GraphicsApi == GraphicsApiType.DirectX8 || DxvkService.RecordOwnsD3d8(card.DxvkRecord);
+            var dxvk = App.Services.GetRequiredService<IDxvkService>();
 
             // Pre-fetch both values off the UI thread — each calls _sessionLock.Wait(5000)
             // and will block the UI thread if NVAPI is hung after GPU sleep/wake.
-            var (currentPresentMethod, currentPresentFlags) = await Task.Run(() => (
-                _dlssPresetService.GetVulkanPresentMethod(card.GameName, card.InstallPath ?? ""),
-                _dlssPresetService.GetVulkanPresentMethodFlags(card.GameName, card.InstallPath ?? "")
+            var (currentPresentMethod, currentPresentFlags, pipeline) = await Task.Run(() => (
+                _dlssPresetService.GetVulkanPresentMethod(gameName, folder),
+                _dlssPresetService.GetVulkanPresentMethodFlags(gameName, folder),
+                dx8Game && dxvk.FindRecord(gameName, folder) is { } record
+                    ? DxvkService.ReadDx8Pipeline(folder, record, x86) : null
             ));
 
             var cog = new CogDialog("DXVK", Content.XamlRoot);
@@ -114,7 +120,9 @@ public sealed partial class MainWindow
                 {
                     ViewModel.SetLiliumPreset(gameName, idx, store);
                     // Re-deploy dxvk.conf with new preset if DXVK is installed
-                    if (!string.IsNullOrEmpty(card.InstallPath))
+                    if (dx8Game && card.DxvkRecord?.IsLiliumHdrMode == true)
+                        _ = DeployDx8ConfigAsync(idx);
+                    else if (!dx8Game && !string.IsNullOrEmpty(card.InstallPath))
                         _ = DxvkCogWriteLiliumConfAsync(cog, card.InstallPath, isDx9Api, idx, presetNames[idx]);
                     else
                         cog.SetSuccess(L("Lilium preset set to {0}.", presetNames[idx]));
@@ -126,8 +134,83 @@ public sealed partial class MainWindow
 
             // ── Deploy dxvk.conf button ───────────────────────────────────────────
             cog.AddSection("dxvk.conf");
+            if (pipeline?.ReduceStutter is bool reduced)
+            {
+                var combo = CogDialog.MakeCombo([L("Follow DXVK"), L("Reduce first-use stutter")], reduced ? 1 : 0);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("DirectX 8 pipelines"));
+                cog.AddRow(L("DirectX 8 pipelines"), combo,
+                    L("On supported GPUs, skipping background pipeline optimization may reduce first-use stutter but lower sustained frame rates. Applies on the next game launch."));
+                combo.SelectionChanged += async (_, _) =>
+                {
+                    if (!combo.IsEnabled || combo.SelectedIndex < 0) return;
+                    combo.IsEnabled = false;
+                    try
+                    {
+                        if (!CanEditDx8()) return;
+                        bool requested = combo.SelectedIndex == 1;
+                        var others = ViewModel.AllCards.Where(c => c != card).Select(c => c.InstallPath).ToArray();
+                        var result = await Task.Run(() =>
+                            ControlCommands.GraphicsFolderBlock(folder, others) != null
+                                ? new Dx8PipelineSetting(null, L("Check the game folder. It must be local and used by only one game."))
+                                : dxvk.SetDx8Pipeline(gameName, store, folder, x86, requested));
+                        if (result.Error != null) { cog.SetError(result.Error); return; }
+                        reduced = requested;
+                        if (card.InstallPath == folder) card.DxvkRecord = result.Record;
+                        cog.SetSuccess(L("dxvk.conf updated for this game."));
+                    }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[DxvkCog.Pipelines] {ex.Message}");
+                        cog.SetError(L("Couldn't change {0}: {1}", "dxvk.conf", ex.Message));
+                    }
+                    finally
+                    {
+                        combo.SelectedIndex = reduced ? 1 : 0;
+                        combo.IsEnabled = true;
+                    }
+                };
+            }
+            else if (pipeline?.Error is { } reason) cog.AddNote(reason);
+
+            bool CanEditDx8()
+            {
+                if (card.InstallPath == folder && card.GameName == gameName && (card.Source ?? "") == store
+                    && card.Is32Bit == x86 && !card.IsRunning && !card.DxvkIsInstalling
+                    && !SafeModeService.Default.IsActive(folder) && DxvkService.RecordOwnsD3d8(card.DxvkRecord)) return true;
+                cog.SetError(L("Close the game and check its DirectX 8 DXVK installation before editing dxvk.conf."));
+                return false;
+            }
+
+            async Task DeployDx8ConfigAsync(int preset)
+            {
+                try
+                {
+                    if (!CanEditDx8()) return;
+                    var others = ViewModel.AllCards.Where(c => c != card).Select(c => c.InstallPath).ToArray();
+                    if (await Task.Run(() => ControlCommands.GraphicsFolderBlock(folder, others)) != null)
+                    {
+                        cog.SetError(L("Check the game folder. It must be local and used by only one game."));
+                        return;
+                    }
+                    if (!CanEditDx8()) return;
+                    var record = await Task.Run(() => dxvk.DeployDx8Conf(gameName, store, folder, preset));
+                    if (card.InstallPath == folder) card.DxvkRecord = record;
+                    cog.SetSuccess(L("dxvk.conf copied to the game folder."));
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[DxvkCog.DX8] {ex.Message}");
+                    cog.SetError(L("Couldn't copy dxvk.conf: {0}", ex.Message));
+                }
+            }
+
             cog.AddButtons(cog.MakeButton(L("Deploy dxvk.conf"), CogButtonKind.Primary, () =>
             {
+                if (dx8Game)
+                {
+                    _ = DeployDx8ConfigAsync(ViewModel.GetLiliumPreset(gameName, store));
+                    return;
+                }
                 var error = ViewModel.CopyDxvkConf(card);
                 if (error == null) cog.SetSuccess(L("dxvk.conf copied to the game folder."));
                 else cog.SetError(L("Couldn't copy dxvk.conf: {0}", error));

@@ -12,6 +12,19 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
+    private async Task<ControlReply?> CheckGraphicsStepsAsync(GameCardViewModel card, IEnumerable<string> ids)
+    {
+        foreach (var id in ids.Distinct())
+        {
+            if (id == TuneComponentIds.NeuralRendering && await Task.Run(() => NrNexusBridgeInstall.HasLayout(card.InstallPath)))
+                return BridgeInUse();
+            var component = id.StartsWith(TuneComponentIds.ExtraPrefix, StringComparison.Ordinal)
+                ? id[TuneComponentIds.ExtraPrefix.Length..] : id;
+            if (await CheckGraphicsComponentAsync(card, component) is { } blocked) return blocked;
+        }
+        return null;
+    }
+
     private ControlCommands.TuneLists TuneListsForControl()
     {
         var dlss = App.Services.GetRequiredService<IDlssStreamlineService>();
@@ -246,6 +259,7 @@ public sealed partial class MainWindow
             }
 
             // The warnings the installs would show, settled before anything changes
+            if (await CheckGraphicsStepsAsync(card, running.Select(s => s.Id)) is { } blocked) return blocked;
             if (!ControlCommands.OptFlag(request.Options, "force"))
                 foreach (var step in running.Where(s => s.Kind == TuneStepKind.Install))
                     if (await CheckControlInstallConfirmationAsync(card, step.Id) is { } confirm) return confirm;
@@ -290,6 +304,8 @@ public sealed partial class MainWindow
                 result["plan"] = JsonNames(update.Removes.Concat(update.Plan.Running.Select(TuneStepLine)));
                 return ControlReply.Success(result);
             }
+            if (await CheckGraphicsStepsAsync(card, update.Split.Undo.Installed.Concat(update.Plan.Running.Select(s => s.Id))) is { } blocked)
+                return blocked;
             if (!ControlCommands.OptFlag(request.Options, "force"))
                 foreach (var step in update.Plan.Running.Where(s => s.Kind == TuneStepKind.Install))
                     if (await CheckControlInstallConfirmationAsync(card, step.Id) is { } confirm) return confirm;
@@ -330,6 +346,7 @@ public sealed partial class MainWindow
 
         return await RunGatedControlChangeAsync($"untune {card.GameName}", async () =>
         {
+            if (await CheckGraphicsStepsAsync(card, st.Installed) is { } blocked) return blocked;
             var outcome = await RunUntuneAsync(card, st);
             RefreshAfterTune(card);
             result["changed"] = true;

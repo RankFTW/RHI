@@ -157,6 +157,7 @@ public static partial class ControlCommands
         var norm = ControlTargets.Normalize(raw ?? "");
         if (norm.StartsWith("dx", StringComparison.Ordinal)) norm = "directx" + norm[2..];
         else if (norm.StartsWith("d3d", StringComparison.Ordinal)) norm = "directx" + norm[3..];
+        else if (norm == "ddraw") norm = "directdraw";
         else if (norm == "default") norm = "auto";
         return items.FirstOrDefault(i => ControlTargets.Normalize(i) == norm);
     }

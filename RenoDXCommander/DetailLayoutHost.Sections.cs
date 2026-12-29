@@ -759,7 +759,7 @@ internal sealed partial class DetailLayoutHost
         _ when TextIs(name, "DLSS5 Tool + DX11 Bridge") => L("For DX11 and Vulkan games with native DLSS."),
         _ when TextIs(name, "DLSS5 Feeder")             => L("For games without DLSS, including OpenGL, DX9 and 32-bit games."),
         _ when TextIs(name, "GITC Uplift")              => L("For any game, no DLSS needed. Easy to set up in the ReShade menu and light on performance."),
-        _ when TextIs(name, "NR Nexus")                 => L("All-in-one DLSS 5 NR (RTX 20–50), DLSS SR / DLAA and Multi-FG (VFG, XeSS-FG, DLSS-G) for 64-bit DX11/DX12/Vulkan."),
+        _ when TextIs(name, "NR Nexus")                 => L("NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR/DLAA, Auto HDR, up to 8× multi-frame generation (VFG, XeSS-FG, DLSS-G, Frayxel-FG) and Reflex, covering almost all Windows game graphics APIs (32/64-bit), no native DLSS required."),
         _                                               => "",
     };
 
@@ -1169,6 +1169,15 @@ internal sealed partial class DetailLayoutHost
                     card.BorderBrush = TabsTheme.B(TabsTheme.Accent);
                     card.BorderThickness = new Thickness(1.5);
                 }
+                method.SelectionChanged += (_, _) =>
+                {
+                    bool active = method.SelectedIndex == idx;
+                    pick.Content = active ? L("Selected") : L("Select");
+                    TabsTheme.Apply(pick, active ? TabsTheme.GreenButton : TabsTheme.BlueButton, height: 34);
+                    pick.IsEnabled = opt.IsEnabled && !active;
+                    card.BorderBrush = TabsTheme.B(active ? TabsTheme.Accent : TabsTheme.CardBorder);
+                    card.BorderThickness = new Thickness(active ? 1.5 : 1);
+                };
                 if (!opt.IsEnabled)
                 {
                     card.Opacity = 0.5;

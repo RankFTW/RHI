@@ -10,6 +10,10 @@ namespace RenoDXCommander.Services;
 public sealed record DxvkReShadeRestore(string? Channel, bool UseNormalReShade, string? FileName,
     string? ScreenshotSavePath, string? OverlayHotkey, string? ScreenshotHotkey);
 
+/// <summary>A null mode means the installed pair or configuration cannot be edited.</summary>
+public sealed record Dx8PipelineSetting(bool? ReduceStutter, string? Error = null, bool Changed = false,
+    DxvkInstalledRecord? Record = null);
+
 /// <summary>
 /// Manages DXVK lifecycle: download, staging, install, uninstall,
 /// update detection, dxvk.conf management, binary signature detection,
@@ -90,6 +94,12 @@ public interface IDxvkService
     /// Returns null on success, otherwise a short reason it failed.
     /// </summary>
     string? CopyConfToGame(GameCardViewModel card, DxvkVariant variant, int liliumPreset);
+
+    /// <summary>Only changes the DX8 pair's local, RHI-managed dxvk.conf.</summary>
+    Dx8PipelineSetting SetDx8Pipeline(string gameName, string store, string folder, bool is32Bit, bool reduceStutter);
+
+    /// <summary>Reapply a DX8 template or Lilium preset, returning the new ownership record.</summary>
+    DxvkInstalledRecord DeployDx8Conf(string gameName, string store, string folder, int preset);
 
     // ── Detection ──────────────────────────────────────────────────────
 

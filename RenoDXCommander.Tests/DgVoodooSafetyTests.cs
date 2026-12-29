@@ -42,15 +42,44 @@ public class DgVoodooSafetyTests : IDisposable
     }
 
     [Fact]
-    public void Remove_DllAlreadyGone_CleansItsSentinel()
+    public void Remove_EmptyConfigAndSentinelAreNotOwnership()
     {
         File.WriteAllText(Path.Combine(_dir, "dgVoodoo.conf"), "");
         File.WriteAllBytes(D3d9 + ".original", Array.Empty<byte>());
-        Assert.True(_svc.IsDeployed(_dir));
+        Assert.False(_svc.IsDeployed(_dir));
 
+        _svc.RemoveFromGame(_dir);
+
+        Assert.True(File.Exists(D3d9 + ".original"));
+        Assert.True(File.Exists(Path.Combine(_dir, "dgVoodoo.conf")));
+    }
+
+    [Fact]
+    public void UserEditedRhiConfig_WithQuarantinedDllAndSentinel_IsRecognisedAndRemovable()
+    {
+        File.WriteAllText(Path.Combine(_dir, "dgVoodoo.conf"),
+            "; dgVoodoo2 configuration — managed by RHI\r\n[General]\r\nOutputAPI = d3d11_fl11_0\r\n[DirectX]\r\nVRAM = 2048\r\n");
+        File.WriteAllBytes(D3d9 + ".original", Array.Empty<byte>());
+
+        Assert.True(_svc.IsDeployed(_dir));
         _svc.RemoveFromGame(_dir);
 
         Assert.False(File.Exists(D3d9 + ".original"));
         Assert.False(File.Exists(Path.Combine(_dir, "dgVoodoo.conf")));
+    }
+
+    [Fact]
+    public void UserEditedRhiConfig_WithForeignNonDgVoodooDll_IsNotOwned()
+    {
+        File.WriteAllText(Path.Combine(_dir, "dgVoodoo.conf"),
+            "; dgVoodoo2 configuration — managed by RHI\r\n[General]\r\nOutputAPI = d3d11_fl11_0\r\n");
+        File.WriteAllBytes(D3d9, new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(D3d9 + ".original", Array.Empty<byte>());
+
+        Assert.False(_svc.IsDeployed(_dir));
+        _svc.RemoveFromGame(_dir);
+
+        Assert.True(File.Exists(D3d9));
+        Assert.True(File.Exists(Path.Combine(_dir, "dgVoodoo.conf")));
     }
 }

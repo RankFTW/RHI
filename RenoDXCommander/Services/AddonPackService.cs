@@ -911,8 +911,8 @@ public class AddonPackService : IAddonPackService
                                    : null;
                     if (staged == null || !File.Exists(staged)) continue;
 
-                    var dest = Path.Combine(gamePath, trackedFile);
-                    if (!File.Exists(dest)) continue;
+                    var dest = FileHelper.SafeCombine(gamePath, trackedFile);
+                    if (dest == null || !File.Exists(dest) || IsBridgeAddon(gamePath, dest)) continue;
 
                     try
                     {
@@ -965,6 +965,45 @@ public class AddonPackService : IAddonPackService
             p.PackageName.Equals(packageName, StringComparison.OrdinalIgnoreCase)
             || p.SectionId.Equals(packageName, StringComparison.OrdinalIgnoreCase));
         return entry?.HideFromPicker == true;
+    }
+
+    private static bool IsBridgeFrontendName(string name) =>
+        name.Equals(NrNexusBridgeInstall.Frontend(32), StringComparison.OrdinalIgnoreCase)
+        || name.Equals(NrNexusBridgeInstall.Frontend(64), StringComparison.OrdinalIgnoreCase);
+
+    // The receipt stays in the game root even if ReShade's AddonPath changes.
+    // Borrowing an existing host does not change ownership of the frontend.
+    internal static string? BridgeFrontendPath(string installPath)
+    {
+        string root = NrNexusBridgeInstall.InstalledRoot(installPath);
+        if (NrNexusBridgeInstall.IsPresent(root))
+        {
+            try { return FileHelper.SafeCombine(root, NrNexusBridgeInstall.InstalledTarget(root).Front); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                CrashReporter.Log($"[AddonPackService.BridgeFrontendPath] Checking the install manifest instead — {ex.Message}");
+            }
+        }
+        var tracked = RhiInstallManifest.GetComponentFiles(root, NrNexusService.Component)
+            .FirstOrDefault(path => IsBridgeFrontendName(Path.GetFileName(path)));
+        return FileHelper.SafeCombine(root, tracked);
+    }
+
+    internal static bool IsBridgeAddon(string installPath, string destination)
+    {
+        string name = Path.GetFileName(destination);
+        bool frontend = IsBridgeFrontendName(name);
+        if (!frontend && !name.Equals(NrNexusService.Addon64, StringComparison.OrdinalIgnoreCase)) return false;
+
+        string path = Path.GetFullPath(destination, Path.GetFullPath(installPath));
+        string folder = Path.GetDirectoryName(path)!;
+        if (!frontend)
+            return PeHeaderService.IsNexusCarrierFolder(folder) && AuxInstallService.HasBridgeReShade(folder);
+        if (BridgeFrontendPath(installPath) is { } front)
+            return path.Equals(front, StringComparison.OrdinalIgnoreCase);
+
+        // Preserve an orphaned frontend when both ownership records are gone.
+        return AuxInstallService.HasBridgeReShade(folder);
     }
 
     public int DeployAddonsForGame(string gameName, string installPath, bool is32Bit,
@@ -1125,6 +1164,7 @@ public class AddonPackService : IAddonPackService
             }
 
             var destFile = Path.Combine(deployDir, deployName + ext);
+            if (IsBridgeAddon(installPath, destFile)) continue;
             try
             {
                 // File.Copy keeps the source's modified time, so same size + time means this copy is already current.
@@ -1180,7 +1220,7 @@ public class AddonPackService : IAddonPackService
                 var fileName = Path.GetFileName(file);
 
                 // Only touch files that RHI previously deployed (in the tracker)
-                if (!trackedFiles.Contains(fileName))
+                if (!trackedFiles.Contains(fileName) || IsBridgeAddon(installPath, file))
                     continue;
 
                 // Don't remove files we just deployed
@@ -1759,8 +1799,8 @@ public class AddonPackService : IAddonPackService
         if (!deployments.TryGetValue(installPath, out var rootTracked)) return;
         foreach (var fileName in fileNames)
         {
-            if (!rootTracked.Contains(fileName)) continue;
             var oldCopy = Path.Combine(installPath, fileName);
+            if (!rootTracked.Contains(fileName) || IsBridgeAddon(installPath, oldCopy)) continue;
             try
             {
                 if (File.Exists(oldCopy) && File.Exists(Path.Combine(deployDir, fileName)))

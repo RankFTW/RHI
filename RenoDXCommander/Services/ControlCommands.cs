@@ -253,7 +253,7 @@ public static partial class ControlCommands
     /// <param name="SlidersInstalled">Whether the Neural Sliders add-on is in the game.</param>
     /// <param name="SlidersBlocked">Why Neural Sliders can't be installed there, or null.</param>
     public record NrState(string? Installed, string? Version, string? NrDllVersion, string Selected, string Auto,
-                          IReadOnlyList<NrMethodState> Methods, bool SlidersInstalled = false, string? SlidersBlocked = null);
+                          IReadOnlyList<NrMethodState> Methods, bool SlidersInstalled = false, string? SlidersBlocked = null, JsonObject? GraphicsDependency = null);
 
     /// <summary>Why the Neural Sliders add-on can't go into a game: it's 64-bit only and needs a Neural Rendering method.</summary>
     public static string? SlidersBlocked(bool is32Bit, bool methodInstalled)
@@ -282,6 +282,14 @@ public static partial class ControlCommands
                                            || ControlTargets.Normalize(DetailPanelBuilder.NrMethodLabel(k)) == wanted);
     }
 
+    internal static bool NrInstallIsNoop(NrState before, string method, string addon, string nr, string converter, bool nexusComplete)
+    {
+        if (before.Installed != method || addon.Length != 0 || nr.Length != 0 || converter.Length != 0) return false;
+        if (method != DetailPanelBuilder.NrMethodNrNexus) return true;
+        return nexusComplete && (before.GraphicsDependency == null
+            || before.GraphicsDependency["verified"]?.GetValue<bool>() == true);
+    }
+
     public static JsonObject NrResult(NrState nr, bool? changed = null, string? removedMethod = null)
     {
         var result = new JsonObject { ["id"] = ControlTargets.NameOf(ControlTargets.NeuralRenderingId) };
@@ -302,6 +310,7 @@ public static partial class ControlCommands
             ["blocked"] = m.Blocked,
         }).ToArray());
         result["sliders"] = SlidersResult(nr);
+        if (nr.GraphicsDependency != null) result["graphicsDependency"] = nr.GraphicsDependency;
         return result;
     }
 
@@ -378,7 +387,8 @@ public static partial class ControlCommands
             ["targets"] = new JsonArray(targets.ToArray()),
             ["statusOnly"] = new JsonArray(ControlTargets.ReadOnlyComponents.Select(id => (JsonNode)ControlTargets.NameOf(id)).ToArray()),
             ["neuralRenderingMethods"] = new JsonArray(nrMethods.ToArray()),
-            ["neuralRenderingOptions"] = "install neural-rendering takes options method (default: the game's selected method), addon-version and nr-dll-version (default: latest)",
+            ["gameGraphics"] = "game-graphics actions: status (default), preview, install, uninstall, recover-uninstall, pipeline. Routes: dgvoodoo11, dgvoodoo12, d3d8to9, dxvk (DX8 pair). Preview, install and pipeline require api and exe (filename only). Pipeline takes auto or reduce-stutter for DX8 on DXVK Stable 3.2.1.",
+            ["neuralRenderingOptions"] = "install neural-rendering takes options method (default: the game's selected method), addon-version, nr-dll-version (default: latest) and graphics-route (optional Bridge converter route)",
             ["matching"] = "case, spaces, dashes, underscores and slashes are ignored",
         };
     }
@@ -474,7 +484,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, anti-deadzone, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager, starlit-observatory, capture.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-graphics, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, anti-deadzone, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager, starlit-observatory, capture.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");

@@ -338,6 +338,22 @@ public class RhiInstallManifest
         }
     }
 
+    internal static void UpdateForBridge(string gameDir, NrNexusInstallTransaction transaction,
+        Func<RhiInstallManifest?, RhiInstallManifest> change, bool deleteIfEmpty = false)
+    {
+        lock (LockFor(gameDir))
+        {
+            var current = ReadCore(gameDir, out var status, bypassCache: true);
+            if (status is ReadStatus.Unreadable or ReadStatus.Corrupt)
+                throw new IOException("The NR Nexus Bridge installation record cannot be read.");
+            var next = change(current);
+            var path = PathIn(gameDir);
+            if (deleteIfEmpty && next.IsEmpty) transaction.Remove(path);
+            else transaction.WriteText(path, JsonSerializer.Serialize(next, _opts));
+            s_readCache.TryRemove(path, out _);
+        }
+    }
+
     /// <summary>
     /// Deletes <c>rhi_install.txt</c> from <paramref name="gameDir"/>.
     /// No-op if the file is already absent.

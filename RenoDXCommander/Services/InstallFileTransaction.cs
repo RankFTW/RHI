@@ -7,13 +7,20 @@ internal class InstallFileTransaction(Action<string> log, string component)
     private readonly List<(string Destination, string? Backup)> _changes = [];
     private readonly List<string> _prepared = [];
     private readonly List<string> _directories = [];
-    private readonly string _suffix = ".rhi-" + component + "-" + Guid.NewGuid().ToString("N");
+    protected readonly string Suffix = ".rhi-" + component + "-" + Guid.NewGuid().ToString("N");
+
+    // Journal hooks run before the corresponding filesystem mutation.
+    protected virtual void BeforeDirectory(string path) { }
+    protected virtual void BeforeReplace(string path) { }
+    protected virtual void AfterPrepare(string temporary) { }
+    protected virtual void BeforeRemove(string path) { }
 
     private void EnsureDirectory(string path)
     {
         if (Directory.Exists(path)) return;
         var parent = Path.GetDirectoryName(path);
         if (parent != null) EnsureDirectory(parent);
+        BeforeDirectory(path);
         Directory.CreateDirectory(path);
         _directories.Add(path);
     }
@@ -25,9 +32,11 @@ internal class InstallFileTransaction(Action<string> log, string component)
     public void Replace(string destination, Action<string> prepare)
     {
         EnsureDirectory(Path.GetDirectoryName(destination)!);
-        var temporary = destination + _suffix + ".new";
+        var temporary = destination + Suffix + ".new";
         _prepared.Add(temporary);
+        BeforeReplace(destination);
         prepare(temporary); // A failed copy does not touch the previous installed file.
+        AfterPrepare(temporary);
         if (Directory.Exists(destination)) throw new IOException($"Install destination is a directory: {destination}");
         var hadPrevious = File.Exists(destination);
         if (hadPrevious) TakeExisting(destination);
@@ -37,14 +46,18 @@ internal class InstallFileTransaction(Action<string> log, string component)
 
     public void Remove(string destination)
     {
-        if (File.Exists(destination)) TakeExisting(destination);
+        if (File.Exists(destination))
+        {
+            BeforeRemove(destination);
+            TakeExisting(destination);
+        }
     }
 
     // For legacy editors that must operate on the real file in the game directory.
     public void ProtectInPlace(string path)
     {
         if (!File.Exists(path)) { Created(path); return; }
-        var backup = path + _suffix + ".old";
+        var backup = path + Suffix + ".old";
         File.Copy(path, backup);
         _changes.Add((path, backup));
     }
@@ -54,19 +67,19 @@ internal class InstallFileTransaction(Action<string> log, string component)
     // Caller may have verified a dangling link that File.Exists cannot see.
     public void TakeExisting(string path)
     {
-        var backup = path + _suffix + ".old";
+        var backup = path + Suffix + ".old";
         File.Move(path, backup);
         _changes.Add((path, backup));
     }
 
-    public void Commit()
+    public virtual void Commit()
     {
         foreach (var (_, backup) in _changes)
             if (backup != null) DeleteScratch(backup);
         foreach (var path in _prepared) DeleteScratch(path);
     }
 
-    public void Rollback()
+    public virtual void Rollback()
     {
         var failures = new List<Exception>();
         for (int i = _changes.Count - 1; i >= 0; --i)

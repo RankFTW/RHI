@@ -14,7 +14,7 @@ public sealed partial class MainWindow
 {
     internal static bool IsSettingsGameCommand(string command) => command is
         "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or "game-notes" or "game-info" or
-        "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
+        "game-graphics" or "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
         "display-mode-edit" or "display-mode-custom" or "display-mode-options" or "display-layout" or "monitors" or
@@ -29,6 +29,7 @@ public sealed partial class MainWindow
         "game-set-folder" => RunGameSetFolderForControlAsync(request),
         "game-reset-folder" => RunGameResetFolderForControlAsync(request),
         "game-overrides" => RunGameOverridesForControlAsync(request),
+        "game-graphics" => RunGameGraphicsForControlAsync(request),
         "game-size" => RunGameSizeForControlAsync(request),
         "game-times" => RunGameTimesForControlAsync(request),
         "game-notes" => RunGameNotesForControlAsync(request),
@@ -179,6 +180,8 @@ public sealed partial class MainWindow
 
         return await RunGatedControlChangeAsync($"game-remove {card.GameName}", async () =>
         {
+            if (uninstall && !string.IsNullOrWhiteSpace(card.InstallPath)
+                && await Task.Run(() => NrNexusBridgeInstall.HasLayout(card.InstallPath))) return BridgeInUse();
             var installed = await InstalledForControlAsync(card);
             if (installed.Count > 0 && !uninstall && !force)
                 return ControlErrors.NeedsConfirmation("components_installed",
@@ -386,6 +389,11 @@ public sealed partial class MainWindow
         {
             var old = card.InstallPath;
             bool same = !string.IsNullOrEmpty(old) && InstallFolderMover.SamePath(old, folder);
+            if (move && !same && !string.IsNullOrEmpty(old)
+                && await Task.Run(() => NrNexusBridgeInstall.HasLayout(old) || NrNexusBridgeInstall.HasLayout(folder)
+                    || DgVoodooService.HasLegacyInstall(old) || DgVoodooService.HasLegacyInstall(folder)
+                    || DxvkService.RecordOwnsD3d8(card.DxvkRecord)))
+                return ControlErrors.Refused("Remove the managed converter and NR Nexus Bridge before moving mods between game folders.");
             bool hasInstalls = !same && !string.IsNullOrEmpty(old)
                 && await Task.Run(() => Directory.Exists(old) && ViewModel.HasInstallsToMove(card, old, folder));
             if (hasInstalls && move && InstallFolderMover.IsWindowsApps(folder))
@@ -451,12 +459,17 @@ public sealed partial class MainWindow
             return ControlErrors.Usage($"Unknown graphics API '{apiOpt}'.", "Use one of: " + string.Join(", ", DetailPanelBuilder.ApiItems) + ".");
         if (bitOpt != null && (bitness = ControlCommands.ParseBitness(bitOpt)) == null)
             return ControlErrors.Usage($"Unknown bitness '{bitOpt}'.", "Use 32, 64 or auto.");
-        if (api != null && api == _detailPanelBuilder.GetApiDisplay(card)) api = null;
-        if (bitness != null && bitness == _detailPanelBuilder.GetBitnessDisplay(card)) bitness = null;
 
         if (ControlGameBusy(card) is { } busy) return busy;
         return await RunGatedControlChangeAsync($"game-overrides {card.GameName}", async () =>
         {
+            var change = await DetailPanelBuilder.CheckGraphicsOverridesAsync(card.InstallPath,
+                api, api == null ? null : _detailPanelBuilder.GetApiDisplay(card),
+                bitness, bitness == null ? null : _detailPanelBuilder.GetBitnessDisplay(card));
+            if (change.Blocked) return BridgeInUse();
+            (api, bitness) = (change.Api, change.Bitness);
+            if (exe != null && await ViewModel.LaunchExeOverrideErrorAsync(card, exe) is { } conflict)
+                return ControlErrors.Refused(conflict);
             var components = ControlCommands.StatusComponents.Where(id => IsComponentInstalled(card, id)).Select(ControlTargets.NameOf).ToList();
             // A bitness change uninstalls every component; moving between DirectX and Vulkan uninstalls ReShade.
             // "Auto" is worked out while it's applied, so it counts as a possible change.
@@ -474,7 +487,7 @@ public sealed partial class MainWindow
             }
 
             bool changed = false;
-            if (exe != null && exe != ViewModel.GetLaunchExeOverride(card.GameName))
+            if (exe != null && !MainViewModel.SameLaunchExe(exe, ViewModel.GetLaunchExeOverride(card.GameName)))
             {
                 ViewModel.SetLaunchExeOverride(card.GameName, exe);
                 changed = true;

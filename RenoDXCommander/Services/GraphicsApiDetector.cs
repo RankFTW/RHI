@@ -10,9 +10,9 @@ namespace RenoDXCommander.Services;
 /// <summary>
 /// Detects the graphics API used by a game executable by reading its PE import table.
 /// </summary>
-public static class GraphicsApiDetector
+public static partial class GraphicsApiDetector
 {
-    internal const int ScannerVersion = 3; // also invalidates the per-game cache
+    internal const int ScannerVersion = 5; // also invalidates the per-game cache
     private const int ImportReadSize = 65536;  // 64KB — large enough for import tables in big UE4/UE5 executables
 
     // ── API detection cache ───────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ public static class GraphicsApiDetector
         public readonly HashSet<GraphicsApiType> Regular = [];
         public readonly HashSet<GraphicsApiType> All = [];
         public readonly HashSet<string> LegacyDlls = new(StringComparer.OrdinalIgnoreCase);
-        public bool HasDxgi;
+        public bool HasDxgi, ImportsDxvkD3D9;
         public string? XInput;
         public bool Engine, Core, IsDll;
         public int Bits;
@@ -187,6 +187,11 @@ public static class GraphicsApiDetector
 
     /// <summary>Default API from the game's imports, distinct from optional renderers.</summary>
     public static GraphicsApiType Detect(string exePath) => ReadImports(exePath)?.Primary ?? GraphicsApiType.Unknown;
+
+    // A d3d8.dll proxy can be a D3D8-to-9 converter without version metadata.
+    // Match actual DLL imports, not arbitrary files with the same name.
+    internal static bool ImportsDx9AsDll(string path) =>
+        ReadImports(path) is { IsDll: true } imports && imports.Regular.Contains(GraphicsApiType.DirectX9);
 
     /// <summary>All imported graphics APIs and verified renderer choices. A literal DLL name is insufficient.</summary>
     public static HashSet<GraphicsApiType> DetectAllApis(string exePath)
@@ -292,6 +297,7 @@ public static class GraphicsApiDetector
             if (imports.XInput == null && dll.StartsWith("xinput", StringComparison.OrdinalIgnoreCase))
                 imports.XInput = AntiDeadzoneService.Names.FirstOrDefault(n => n.Equals(dll, StringComparison.OrdinalIgnoreCase));
             if (!delay && dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
+            if (!delay && dll.Equals("dxvk_d3d9.dll", StringComparison.OrdinalIgnoreCase)) imports.ImportsDxvkD3D9 = true;
             if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;
             if (!delay && dll.Equals("core.dll", StringComparison.OrdinalIgnoreCase)) imports.Core = true;
             if (!DllMap.TryGetValue(dll, out var api)) continue;
@@ -443,7 +449,7 @@ public static class GraphicsApiDetector
         try
         {
             if (File.Exists(path)) Add(path);
-            else if (Directory.Exists(path))
+            else if (Directory.Exists(path) && !PeHeaderService.IsNexusCarrierFolder(path))
             {
                 if (new PeHeaderService().FindGameExe(path) is { } exe && Add(exe) && !hints) return result;
                 foreach (var module in RendererModules(path)) Add(module);

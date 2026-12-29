@@ -91,10 +91,14 @@ public class PeHeaderService : IPeHeaderService
     {
         "gitc-uplift-helper64.exe",  // GITC Uplift (Neural Rendering)
         "dlss5-feed-host64.exe",     // DLSS5 Feeder's 64-bit host (host64\)
+        "nexus-carrier.exe",         // NR Nexus' separate presentation and processing host
         "renodx-batmanac-dlaa-host64.exe", // Batman: Arkham City RenoDX mod's DLAA / FSR helper (BatmanAcSetup)
     };
 
     public static bool IsRhiToolExe(string fileName) => RhiToolExes.Contains(Path.GetFileName(fileName));
+
+    internal static bool IsNexusCarrierFolder(string path) =>
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(path)).Equals("NR-Nexus-Carrier", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Searches the given directory (non-recursive) for .exe files and returns
@@ -107,6 +111,7 @@ public class PeHeaderService : IPeHeaderService
     {
         try
         {
+            if (IsNexusCarrierFolder(installPath)) return null;
             var dir = new DirectoryInfo(installPath);
             if (!dir.Exists)
             {

@@ -1,4 +1,4 @@
-using RenoDXCommander.Models;
+﻿using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using Xunit;
 
@@ -85,24 +85,31 @@ public class MatchGameTests
     }
 
     [Fact]
-    public async Task DgVoodooService_ResolveVersionAsync_UsesGitHubReleasesAndFallback()
+    public async Task DgVoodooService_ResolveVersionAsync_RequiresAnOfficialAssetAndDigest()
     {
+        const string release = "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.99.1/dgVoodoo2_99_1.zip";
+        string digest = "sha256:" + new string('a', 64);
         var releases = new List<GitHubRelease>
         {
-            new("v2.87.6", "2.87.6", null, false, false, null, null, new[] { new GitHubAsset("dgVoodoo2_87_6.zip", "https://example/2.87.6.zip") }),
-            new("v2.86.5", "2.86.5", null, false, false, null, null, new[] { new GitHubAsset("dgVoodoo2_86_5.zip", "https://example/2.86.5.zip") }),
+            new("v2.99.3", null, null, false, false, null, null,
+                [new GitHubAsset("dgVoodoo2_99_3.zip", "https://example/dgVoodoo2_99_3.zip", Digest: digest)]),
+            new("v2.99.2", null, null, false, false, null, null,
+                [new GitHubAsset("dgVoodoo2_99_2.zip", release.Replace("99.1", "99.2").Replace("99_1", "99_2"))]),
+            new("v2.99.1", null, null, false, false, null, null,
+                [new GitHubAsset("dgVoodoo2_99_1.zip", release, Digest: digest)]),
         };
         var svc = new DgVoodooService(new HttpClient(), new StubReleaseClient(releases));
-
-        var latest = await svc.ResolveVersionAsync(null, null);
-        Assert.Equal(("2.87.6", "https://example/2.87.6.zip"), latest);
-
-        var preferred = await svc.ResolveVersionAsync("2.86.5", null);
-        Assert.Equal(("2.86.5", "https://example/2.86.5.zip"), preferred);
+        var manifest = new Dictionary<string, string> { ["2.99.1"] = "https://example/replace.zip" };
+        Assert.Equal(("2.99.1", release), await svc.ResolveVersionAsync(null, manifest));
+        Assert.Equal(("2.99.1", release), await svc.ResolveVersionAsync("v2.99.1", manifest));
+        Assert.Null(await svc.ResolveVersionAsync("2.99.2"));
+        Assert.Null(await svc.ResolveVersionAsync("2.99.3"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.EnsureStagedAsync("2.99.1", manifest["2.99.1"]));
 
         var offline = new DgVoodooService(new HttpClient(), new StubReleaseClient(null));
-        var fallback = await offline.ResolveVersionAsync(null, new Dictionary<string, string> { ["2.85"] = "https://fallback/2.85.zip" });
-        Assert.Equal(("2.85", "https://fallback/2.85.zip"), fallback);
+        Assert.Null(await offline.ResolveVersionAsync("2.99.1", manifest));
+        Assert.Equal(("2.87.8", "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.87.8/dgVoodoo2_87_8.zip"),
+            await offline.ResolveVersionAsync(null, manifest));
     }
 
     [Theory]

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
@@ -329,31 +329,37 @@ public partial class DetailPanelBuilder
         // ── DX9 games: deploy dgVoodoo2 (D3D9→DX11 translation) ──
         // dgVoodoo2 is required for ALL DX9 Feeder games — not just the Luma manifest list.
         // Fall back to GraphicsApi when DetectedApis is empty (e.g. cached DX9 game with empty All set).
-        bool isDx9 = IsDx9FeederGame(card);
-        if (isDx9)
+        bool dgDeployed = false;
+        if (IsDx9FeederGame(card))
         {
-            var manifest = _window.ViewModel.Manifest;
-            if (manifest?.DgVoodooVersions?.Count > 0)
+            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Deploying dgVoodoo2..."));
+            string? dgVersion = null;
+            try
             {
-                _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Deploying dgVoodoo2..."));
-                try
+                var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
+                dgVersion = _window.ViewModel.GetDgVoodooVersion(gameName, store);
+                var resolved = await dgSvc.ResolveVersionAsync(dgVersion, _window.ViewModel.Manifest?.DgVoodooVersions)
+                    .ConfigureAwait(false);
+                if (resolved == null)
+                    throw new InvalidOperationException($"No verified dgVoodoo2 release for '{dgVersion}'.");
+                dgVersion = resolved.Value.Version;
+                await dgSvc.EnsureStagedAsync(dgVersion, resolved.Value.Url).ConfigureAwait(false);
+                dgDeployed = dgSvc.DeployToGame(installPath, dgVersion, is64Bit: !card.Is32Bit).Count > 0;
+                if (!dgDeployed)
+                    throw new InvalidOperationException("The D3D9 wrapper could not be installed.");
+                CrashReporter.Log($"[NeuralRendering] dgVoodoo2 v{dgVersion} deployed for Feeder on '{gameName}'");
+            }
+            catch (Exception dgEx)
+            {
+                CrashReporter.Log($"[NeuralRendering] dgVoodoo2 deploy failed for '{gameName}' — {dgEx.Message}");
+                _window.DispatcherQueue?.TryEnqueue(() =>
                 {
-                    var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
-                    var versionEntry = manifest.DgVoodooVersions.First();
-                    await dgSvc.EnsureStagedAsync(versionEntry.Key, versionEntry.Value).ConfigureAwait(false);
-                    var dgDeployed = dgSvc.DeployToGame(installPath, versionEntry.Key, is64Bit: !card.Is32Bit);
-                    if (dgDeployed.Count > 0)
-                        CrashReporter.Log($"[NeuralRendering] dgVoodoo2 v{versionEntry.Key} deployed for Feeder on '{card.GameName}'");
-                    else
-                    {
-                        CrashReporter.Log($"[NeuralRendering] dgVoodoo2 deploy returned no files for '{card.GameName}' — Windows Defender may be blocking the zip. Add %LocalAppData%\\RHI\\dgvoodoo\\ to Defender exclusions.");
-                        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("⚠ dgVoodoo2 blocked by Defender"));
-                    }
-                }
-                catch (Exception dgEx)
-                {
-                    CrashReporter.Log($"[NeuralRendering] dgVoodoo2 deploy failed — {dgEx.Message}");
-                }
+                    string message = string.IsNullOrWhiteSpace(dgVersion)
+                        ? "dgVoodoo2 — " + L("Deploy failed")
+                        : L("dgVoodoo2 v{0} couldn't be deployed. See the log for details.", dgVersion);
+                    statusBtn.Content = message;
+                    _window.ShowStatusBarMessage(message, TimeSpan.FromSeconds(10));
+                });
             }
         }
 
@@ -459,8 +465,7 @@ public partial class DetailPanelBuilder
                 feederFiles.Add(@"host64\nvngx_dlssnr.dll");
                 feederFiles.Add(@"host64\nvngx_dlss.dll");
             }
-            bool feederIsDx9 = IsDx9FeederGame(card);
-            if (feederIsDx9)
+            if (dgDeployed)
             {
                 feederFiles.Add("D3D9.dll");
                 feederFiles.Add("dgVoodoo.conf");

@@ -79,7 +79,7 @@ public class MassDeployHandler
             };
             if (await DialogService.ShowSafeAsync(confirmDialog) != ContentDialogResult.Primary) return;
 
-            int count = 0;
+            int count = 0, skippedBridges = 0;
             var overlayHotkey = _window.ViewModel.Settings.OverlayHotkey;
             var screenshotHotkey = _window.ViewModel.Settings.ScreenshotHotkey;
         
@@ -91,6 +91,11 @@ public class MassDeployHandler
                     {
                         var gameName = card.GameName;
                         var installPath = card.InstallPath;
+                        if (AuxInstallService.HasBridgeReShade(installPath))
+                        {
+                            skippedBridges++;
+                            continue;
+                        }
                         var actualScreenshotPath = _window.BuildScreenshotSavePath(gameName);
                         AuxInstallService.RedeployReShadeIni(installPath, gameName, card.RequiresVulkanInstall,
                             actualScreenshotPath, overlayHotkey, screenshotHotkey);
@@ -103,7 +108,7 @@ public class MassDeployHandler
                 }
             });
             CrashReporter.Log($"[MassDeployRsIni] Deployed reshade.ini to {count} game(s)");
-            await ShowDeployResult("ReShade.ini", count);
+            await ShowDeployResult("ReShade.ini", count, skippedBridges);
         }
         catch (Exception unhandledEx)
         {
@@ -245,11 +250,13 @@ public class MassDeployHandler
         }
     }
 
-    private async Task ShowDeployResult(string iniName, int count)
+    private async Task ShowDeployResult(string iniName, int count, int skippedBridges = 0)
     {
-        var message = count > 0
+        var message = count > 0 || skippedBridges > 0
             ? "✅ " + L("Deployed {0} to {1} game(s).", iniName, count)
             : L("No games found with the corresponding component installed.");
+        if (skippedBridges > 0)
+            message += "\n" + L("Skipped games using NR Nexus Bridge: {0}.", skippedBridges);
         var dialog = new ContentDialog
         {
             Title = L("Mass INI Deployment"),

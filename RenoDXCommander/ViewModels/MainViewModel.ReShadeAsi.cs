@@ -25,6 +25,7 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> SetRsAsiModeAsync(GameCardViewModel card, bool on)
     {
+        if (AuxInstallService.HasBridgeReShade(card.InstallPath)) return AuxInstallService.BridgeReShadeMessage;
         var gameName = card.GameName;
         var store    = card.Source ?? "";
         var key      = GameKey.From(gameName, store).ToKey();
@@ -35,6 +36,7 @@ public partial class MainViewModel
         if (rsRecord != null && !string.IsNullOrEmpty(card.InstallPath) && !card.RequiresVulkanInstall)
         {
             var target = on ? AuxInstallService.RsAsiName(card.Is32Bit) : ResolveRsDllNameForAsiOff(card);
+            if (target == null) return L("Choose another DLL name for ReShade.");
             var error  = await Task.Run(() => RenameInstalledReShade(card.InstallPath, rsRecord, target));
             if (error != null) return error;
 
@@ -54,19 +56,10 @@ public partial class MainViewModel
     /// (user DLL override, manifest name, or the name for the game's graphics API), moved aside
     /// to ReShade64.dll when OptiScaler already uses that name.
     /// </summary>
-    internal string ResolveRsDllNameForAsiOff(GameCardViewModel card)
+    internal string? ResolveRsDllNameForAsiOff(GameCardViewModel card)
     {
-        var userRs = card.DllOverrideEnabled
-            ? GetDllOverride(card.GameName)?.ReShadeFileName
-            : null;
-        var name = (!string.IsNullOrWhiteSpace(userRs)
-                ? userRs
-                : (!_manifestDllOverrideOptOuts.Contains(card.GameName)
-                    && GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
-                    ? mRs
-                    : ResolveAutoReShadeFilename(card.DetectedApis)))
-            ?? AuxInstallService.RsNormalName;
-        if (string.IsNullOrWhiteSpace(name)) name = AuxInstallService.RsNormalName;
+        var name = ReShadeHostName(card, UserReShadeName(card), ManifestReShadeName(card));
+        if (name == null) return null;
 
         var osRecord = _auxInstaller.FindRecord(card.GameName, card.InstallPath, OptiScalerService.AddonType);
         if (osRecord != null && string.Equals(osRecord.InstalledAs, name, StringComparison.OrdinalIgnoreCase))
@@ -91,12 +84,10 @@ public partial class MainViewModel
     }
 
     /// <summary>ReShade's DLL name in this game when none is picked. Reset also drops a manifest name that is in use.</summary>
-    private string DefaultRsDllNameFor(GameCardViewModel card, bool resetting)
+    private string? DefaultRsDllNameFor(GameCardViewModel card, bool resetting)
     {
-        bool manifestDropped = _manifestDllOverrideOptOuts.Contains(card.GameName)
-            || (resetting && _manifestDllOverrideGames.Contains(card.GameName));
-        return DefaultRsDllName(manifestDropped ? null : GetManifestDllNames(card.GameName)?.ReShade, card.DetectedApis,
-            card.Mod?.IsGenericSource == true, File.Exists(Path.Combine(card.InstallPath ?? "", "dgVoodoo.conf")));
+        var manifest = resetting && _manifestDllOverrideGames.Contains(card.GameName) ? null : ManifestReShadeName(card);
+        return ReShadeHostName(card, manifest: manifest);
     }
 
     /// <summary>The name a fresh ReShade install picks: the manifest's, else the one for the game's API, and dxgi.dll beside dgVoodoo2.</summary>

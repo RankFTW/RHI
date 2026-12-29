@@ -24,7 +24,7 @@ public static class Program
           status <game>                         One game: folder, API, engine, every component
           install <component> <game> [--force]  Install the way the component's button does (--force skips prompts)
           uninstall <component> <game>          Remove it the way the button does
-          install neural-rendering <game> [--method gitc-uplift] [--addon-version 2.1.0] [--nr-dll-version 310.9.16] [--force]
+          install neural-rendering <game> [--method gitc-uplift] [--addon-version 2.1.0] [--nr-dll-version 310.9.16] [--graphics-route dgvoodoo-dx11] [--force]
                                                 Install a Neural Rendering method like the section's Install button
                                                 (default: the method the section shows; another method is replaced)
           bulk-install <component> (--all | --games "A;B") [--store <store>] [--force] [--reinstall]
@@ -109,8 +109,13 @@ public static class Program
                                                 Uninstall the game itself and clean up after it (--ask-in-steam: let Steam do it)
           game set-folder <game> <path> [--move-mods] [--force] | game reset-folder <game> [--move-mods]
                                                 Change a game's install folder, or go back to the detected one
-          game overrides <game> [--exe <path>|auto] [--api dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--gamma-override auto|always|never] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]
-                                                Read or set the launch executable, graphics API and bitness
+          game overrides <game> [--exe <path>|auto] [--api ddraw|glide|dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--gamma-override auto|always|never] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]
+                                                Read or set the launch executable, graphics API, bitness and SDR gamma
+          game graphics <game> [--action status|preview|install|uninstall|recover-uninstall] [--route dgvoodoo11|dgvoodoo12|d3d8to9|dxvk]
+            [--api ddraw|glide|dx8|dx9 --exe <filename.exe>] [--borderless on|off] [--variant stable|development|liliumhdr] [--force]
+                                                Status includes game and Carrier ReShade hosts, local add-on path and Vulkan WSI.
+          game graphics <game> --action pipeline --route dxvk --api dx8 --exe <filename.exe> --pipeline auto|reduce-stutter
+                                                DXVK Stable 3.2.1 only. Reducing stutter may lower sustained FPS.
           game size <game>                      Size of the whole game folder on disk
           game times <game>                     How long it takes to beat (from IGDB), and how long you've played it
           game activity <game>                  When you played it: per day, and the last sessions

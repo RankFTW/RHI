@@ -111,7 +111,7 @@ public partial class DxvkService : IDxvkService
         var arch = is32Bit ? "x32" : "x64";
         var dlls = api switch
         {
-            GraphicsApiType.DirectX8  => new List<string> { "d3d8.dll" },
+            GraphicsApiType.DirectX8  => new List<string> { "d3d8.dll", "d3d9.dll" },
             GraphicsApiType.DirectX9  => new List<string> { "d3d9.dll" },
             GraphicsApiType.DirectX10 => new List<string> { "d3d10core.dll", "dxgi.dll" },
             GraphicsApiType.DirectX11 => new List<string> { "d3d11.dll", "dxgi.dll" },

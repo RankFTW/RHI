@@ -198,7 +198,8 @@ public partial class MainViewModel
                     // What its install switched on: the game runs on its own graphics API again
                     _dxvkEnabledGames.Remove(GameKey.FromCard(name, store).ToKey());
                     if (_vulkanRenderingPaths.Remove(GameKey.From(name, store).ToKey())) SaveNameMappings();
-                    VulkanFootprintService.Delete(r.InstallPath);
+                    if (!AuxInstallService.HasBridgeReShade(r.InstallPath))
+                        VulkanFootprintService.Delete(r.InstallPath);
                     ForgetGameApi(dir);
                 });
 

@@ -760,18 +760,13 @@ public sealed partial class MainWindow
     /// Launches the game; false when nothing was started. <paramref name="onRefused"/> gets the reason when the store
     /// can't take the launch or starting it failed; it isn't called when RHI found no way to start the game.
     /// </summary>
-    private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card, Action<string> onRefused)
+    private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card, Action<string> onRefused, bool safeMode = false)
     {
         LaunchSession? notStarted = null; // the display changes made so far, until the game has been started
         try
         {
             var gameName = card.GameName;
 
-            // Track recent launches
-            TrackRecentLaunch(gameName);
-            GameJournalStore.MarkPlayed(GameKey.FromCard(gameName, card.Source).ToKey());
-            _ = Task.Run(GameJournalStore.Save);
-            if (ViewModel.Settings.GameSortOrder == "LastPlayed") RefreshGameSortSoon();
             var launchArgs = _gameNameService.LaunchArgsOverrides
                 .TryGetValue(gameName, out var args) ? args : null;
             // Display mode: its launch arguments replace the game's own ("" = none in this mode)
@@ -780,6 +775,46 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launch arguments from display mode '{ViewModel.ActiveDisplayModeName(card)}': '{modeArgs}'");
                 launchArgs = modeArgs.Length > 0 ? modeArgs : null;
             }
+
+            // Resolve the same EXE/store priority before changing the desktop. A rejected local
+            // launch must not toggle HDR or resolution, or be recorded as a played game.
+            var detected = card.DetectedGame;
+            var steamAppId = detected?.SteamAppId;
+            bool viaEpic = !string.IsNullOrEmpty(detected?.EpicAppName) && string.IsNullOrEmpty(launchArgs);
+            bool viaStore = steamAppId > 0 || viaEpic || !string.IsNullOrEmpty(detected?.XboxAumid);
+            string? installPath = card.InstallPath;
+            _gameNameService.LaunchExeOverrides.TryGetValue(gameName, out var userExe);
+            var manifestExe = ViewModel.Manifest?.LaunchExeOverrides?.GetValueOrDefault(gameName);
+            ProcessStartInfo? direct;
+            string? localLayer;
+            string? localWsi;
+            try
+            {
+                (direct, localLayer, localWsi) = await Task.Run(() =>
+                {
+                    var installed = safeMode || string.IsNullOrEmpty(installPath)
+                        ? null : NrNexusBridgeInstall.LaunchProfile(installPath);
+                    var (start, profile) = NrNexusBridgeLaunch.TargetForCard(installPath, userExe, manifestExe, viaStore, launchArgs,
+                        installed, installed == null ? null : ViewModel.NexusCardError(card), detected?.InstallPath);
+                    string? layer = null;
+                    if (profile != null)
+                        layer = NrNexusBridgeLaunch.Apply(start, profile, profile.LayerDirectory != null && App.IsRunningAsAdmin(),
+                            NrNexusBridgeLaunch.CompatibilityFlags(profile.ExePath), launchArgs);
+                    string? wsi = profile?.WsiDirectory is { } dir ? Path.Combine(dir, $"nexus-vulkan-wsi{profile.Bits}.dll") : null;
+                    return (start, layer, wsi);
+                });
+            }
+            catch (Exception ex)
+            {
+                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launch preflight for '{gameName}' failed: {ex.Message}");
+                onRefused(L("Couldn't start {0}. {1}", gameName, ex.Message));
+                return false;
+            }
+
+            TrackRecentLaunch(gameName);
+            GameJournalStore.MarkPlayed(GameKey.FromCard(gameName, card.Source).ToKey());
+            _ = Task.Run(GameJournalStore.Save);
+            if (ViewModel.Settings.GameSortOrder == "LastPlayed") RefreshGameSortSoon();
 
             // Saved until the game exits, so a Refresh or restart of RHI still reverts these.
             // Each change is noted before it's made: a launch that fails part-way puts it back (catch below), and a game
@@ -917,43 +952,20 @@ public sealed partial class MainWindow
                 await EpicLauncherHelper.EnsureRunningAsync(LifetimeToken);
             }
 
-            // 1. User override (absolute path)
-            if (_gameNameService.LaunchExeOverrides.TryGetValue(gameName, out var userExe)
-                && !string.IsNullOrEmpty(userExe) && File.Exists(userExe))
+            // User and manifest overrides outrank stores. Auto-detection only runs without a store route.
+            if (direct != null)
             {
                 await EnsureEpicLauncherAsync();
-                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via user override: {userExe} {launchArgs}");
-                var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(userExe)
-                {
-                    Arguments = launchArgs ?? "",
-                    UseShellExecute = true,
-                    WorkingDirectory = System.IO.Path.GetDirectoryName(userExe) ?? "",
-                });
+                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via EXE: {direct.FileName} {launchArgs}");
+                var proc = Process.Start(direct);
+                if (!direct.UseShellExecute && proc == null)
+                    throw new InvalidOperationException(L("Windows did not start the selected game executable."));
+                if (proc != null && localLayer != null)
+                    CheckNexusLayerAsync(gameName, proc, localLayer, localWsi).SafeFireAndForget("MainWindow.CheckNexusLayer");
                 return Started(proc);
             }
 
-            // 2. Manifest override (relative path from InstallPath)
-            if (ViewModel.Manifest?.LaunchExeOverrides != null
-                && ViewModel.Manifest.LaunchExeOverrides.TryGetValue(gameName, out var manifestExe)
-                && !string.IsNullOrEmpty(manifestExe) && !string.IsNullOrEmpty(card.InstallPath))
-            {
-                var fullPath = FileHelper.SafeCombine(card.InstallPath, manifestExe);
-                if (fullPath != null && File.Exists(fullPath))
-                {
-                    await EnsureEpicLauncherAsync();
-                    _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via manifest override: {fullPath} {launchArgs}");
-                    var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullPath)
-                    {
-                        Arguments = launchArgs ?? "",
-                        UseShellExecute = true,
-                        WorkingDirectory = card.InstallPath ?? "",
-                    });
-                    return Started(proc);
-                }
-            }
-
             // 3. Steam protocol (use -applaunch when args are set for reliable arg passing)
-            var steamAppId = card.DetectedGame?.SteamAppId;
             if (steamAppId != null && steamAppId > 0)
             {
                 if (!string.IsNullOrEmpty(launchArgs))
@@ -986,9 +998,9 @@ public sealed partial class MainWindow
             }
 
             // 4. Epic Games Store protocol (skip if args set — protocol doesn't support game args)
-            if (!string.IsNullOrEmpty(card.DetectedGame?.EpicAppName) && string.IsNullOrEmpty(launchArgs))
+            if (viaEpic)
             {
-                var dg = card.DetectedGame;
+                var dg = detected!;
                 var epicUri = Services.GameDetectionService.EpicLaunchUri(dg.EpicCatalogNamespace, dg.EpicCatalogItemId, dg.EpicAppName!);
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Epic protocol: {epicUri}");
                 if (!Services.StoreLinkLauncher.Open(epicUri, "MainWindow.LaunchGameAsync")) return Refused();
@@ -998,34 +1010,12 @@ public sealed partial class MainWindow
             // 5. Xbox / Game Pass — launch via shell:AppsFolder using AUMID
             // Direct exe launch fails for Game Pass games (WindowsApps paths are access-denied
             // and packaged GDK apps require activation through the AUMID, not direct Process.Start)
-            if (!string.IsNullOrEmpty(card.DetectedGame?.XboxAumid))
+            if (!string.IsNullOrEmpty(detected?.XboxAumid))
             {
-                var uri = $"shell:AppsFolder\\{card.DetectedGame.XboxAumid}";
-                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Xbox AUMID: {card.DetectedGame.XboxAumid}");
+                var uri = $"shell:AppsFolder\\{detected.XboxAumid}";
+                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Xbox AUMID: {detected.XboxAumid}");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
                 return Started(null);
-            }
-
-            // 6. Direct exe — find the game exe in InstallPath
-            if (!string.IsNullOrEmpty(card.InstallPath) && Directory.Exists(card.InstallPath))
-            {
-                var installPath = card.InstallPath;
-
-                // Run file enumeration on background thread to avoid UI freeze
-                var gameExe = await Task.Run(() => CustomGameExeScorer.FindLargestGameExe(installPath));
-
-                if (gameExe != null)
-                {
-                    await EnsureEpicLauncherAsync();
-                    _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via auto-detected exe: {gameExe} {launchArgs}");
-                    var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(gameExe)
-                    {
-                        Arguments = launchArgs ?? "",
-                        UseShellExecute = true,
-                        WorkingDirectory = installPath,
-                    });
-                    return Started(proc);
-                }
             }
 
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] No launch method found for '{gameName}'");
@@ -1041,6 +1031,28 @@ public sealed partial class MainWindow
             onRefused(ex.Message);
             return false;
         }
+    }
+
+    private async Task CheckNexusLayerAsync(string gameName, Process proc, string expected, string? wsi)
+    {
+        var status = NrNexusBridgeLaunch.LayerStatus.Unconfirmed;
+        try
+        {
+            var token = LifetimeToken;
+            status = await Task.Run(() => NrNexusBridgeLaunch.ObserveAsync(proc, expected, token, wsi), token);
+        }
+        catch (OperationCanceledException) when (LifetimeToken.IsCancellationRequested) { return; }
+        catch (Exception ex)
+        {
+            _crashReporter.Log($"[MainWindow.CheckNexusLayer] '{gameName}': {ex.Message}");
+        }
+
+        _crashReporter.Log($"[MainWindow.CheckNexusLayer] '{gameName}' expected '{expected}' '{wsi}': {status}");
+        if (IsShuttingDown || status == NrNexusBridgeLaunch.LayerStatus.Local) return;
+        ShowStatusBarMessage(status == NrNexusBridgeLaunch.LayerStatus.Other
+            ? L("{0} loaded a different ReShade Vulkan layer. Check the game's layer settings.", gameName)
+            : L("RHI couldn't confirm that {0} loaded its local NR Nexus Vulkan layer. Check the launch executable and ReShade log.", gameName),
+            TimeSpan.FromSeconds(20));
     }
 
     /// <summary>Nothing was started: puts back the display changes made for the launch and drops it.</summary>

@@ -7,6 +7,9 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    private static bool UsesSharedVulkanLayer(GameCardViewModel card) =>
+        card.RequiresVulkanInstall && !AuxInstallService.HasBridgeReShade(card.InstallPath);
+
     /// <summary>
     /// The channel the shared Vulkan layer should run. <paramref name="preferred"/>'s own override
     /// wins, then any other Vulkan game's (they're kept the same), else Stable.
@@ -14,10 +17,10 @@ public partial class MainViewModel
     public string ResolveVulkanLayerChannel(GameCardViewModel? preferred = null)
     {
         var overrides = new List<string?>();
-        if (preferred != null)
+        if (preferred != null && !AuxInstallService.HasBridgeReShade(preferred.InstallPath))
             overrides.Add(GetReShadeChannelOverride(preferred.GameName, preferred.Source ?? ""));
         overrides.AddRange(_allCards
-            .Where(c => c.RequiresVulkanInstall)
+            .Where(UsesSharedVulkanLayer)
             .Select(c => GetReShadeChannelOverride(c.GameName, c.Source ?? "")));
         return VulkanLayerService.ResolveLayerChannel(overrides);
     }
@@ -29,6 +32,7 @@ public partial class MainViewModel
     /// </summary>
     public async Task<bool> SyncVulkanLayerAsync(GameCardViewModel? preferred = null)
     {
+        if (preferred != null && RefuseBridgeReShadeChange(preferred)) return false;
         var channel = ResolveVulkanLayerChannel(preferred);
         try
         {
@@ -63,7 +67,7 @@ public partial class MainViewModel
 
             void Apply()
             {
-                foreach (var vCard in _allCards.Where(c => c.RequiresVulkanInstall && c.IsRsInstalled))
+                foreach (var vCard in _allCards.Where(c => c.IsRsInstalled && UsesSharedVulkanLayer(c)))
                 {
                     vCard.RsInstalledVersion = version;
                     vCard.SetVulkanLayerInstalledVersion(version); // the Components row reads this one
@@ -101,7 +105,7 @@ public partial class MainViewModel
     /// </summary>
     private string? VulkanCustomDllPath(GameCardViewModel? preferred)
     {
-        var cards = _allCards.Where(c => c.RequiresVulkanInstall).ToList();
+        var cards = _allCards.Where(UsesSharedVulkanLayer).ToList();
         if (preferred != null) cards.Insert(0, preferred);
         return cards
             .Where(c => string.Equals(GetReShadeChannelOverride(c.GameName, c.Source ?? ""), AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase))

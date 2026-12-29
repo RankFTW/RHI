@@ -24,6 +24,7 @@ public sealed class DisplayModeService
     /// Set by MainViewModel from Settings (peak brightness, ReShade keys, ReLimiter cap / OSD key, NVIDIA FPS limit).
     /// </summary>
     public Func<DisplayModeContext, string, string?>? GlobalValue { get; set; }
+    internal Func<DisplayModeContext, bool>? OwnsNexusBridge { get; init; }
 
     /// <summary>What happened to one item.</summary>
     public sealed record ItemResult(DisplayModeItem Item, bool Written, string? Value, string? Problem);
@@ -312,6 +313,7 @@ public sealed class DisplayModeService
             GameName = parsed.Name,
             Store = parsed.Store,
             InstallPath = InstallFolderOf(key) ?? folder,
+            OwnsNexusBridge = OwnsNexusBridge,
             HasRenoDx = true, // reads / writes only; whether to swap was decided when the item was ticked
         };
         var captured = items.Select(i => (Item: i, Value: Try(() => i.Read(ctx), i, "read"))).ToList();

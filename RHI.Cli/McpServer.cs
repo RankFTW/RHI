@@ -154,6 +154,7 @@ public static partial class McpServer
                 if (Str("method") is { Length: > 0 } nrMethod) instOpts["method"] = nrMethod;
                 if (Str("addon_version") is { Length: > 0 } nrAddon) instOpts["addon-version"] = nrAddon;
                 if (Str("nr_dll_version") is { Length: > 0 } nrDll) instOpts["nr-dll-version"] = nrDll;
+                if (Str("graphics_route") is { Length: > 0 } graphicsRoute) instOpts["graphics-route"] = graphicsRoute;
                 if (instOpts.Count == 0) instOpts = null;
                 return (new(v, "install", g2, Str("store"), c1, Options: instOpts), longT, null);
             case "rhi_uninstall":
@@ -350,7 +351,8 @@ public static partial class McpServer
             ("force", "boolean", "If true, bypass confirmation prompts (e.g. DMFG on, FrameWarp conflict, VAC, OptiScaler first-time notice)", false),
             ("method", "string", "neural-rendering only: method name from rhi_describe neuralRenderingMethods (default: the game's selected method; another installed method is replaced)", false),
             ("addon_version", "string", "neural-rendering only: add-on version (default: latest)", false),
-            ("nr_dll_version", "string", "neural-rendering only: nvngx_dlssnr.dll version (default: latest)", false))),
+            ("nr_dll_version", "string", "neural-rendering only: nvngx_dlssnr.dll version (default: latest)", false),
+            ("graphics_route", "string", "NR Nexus only: automatic unless specified; e.g. dgvoodoo-dx11, d3d8to9, dxvk-dx8, dgvoodoo-dx12", false))),
         Tool("rhi_uninstall", "Uninstall a component, Extra, Neural Rendering, Neural Sliders or Reflex2Warp from a game.", Schema(
             ("component", "string", "Component or Extra name, neural-rendering, neural-sliders or reflex2warp", true),
             ("game", "string", "Game name", true),

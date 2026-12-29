@@ -1,0 +1,14 @@
+# Graphics dependencies for plug-ins
+
+The built-in `GraphicsDependencyPlanner` declares the accepted effective API and bitness for each plug-in and the registered converter route IDs it supports. Only NR Nexus is enabled in this version. A new plug-in can be added by declaring its accepted API/bitness, Bridge capability and permitted routes, then using the same planner and executor; its own actual installation remains its responsibility. The executor receives a registered converter, never an arbitrary command or URL. `LegacyGraphicsPackages` provides the pinned dgVoodoo2 and d3d8to9 versions and member digests; DXVK uses its existing paired assets and staging. The current defaults are built into the application, not a live manifest update.
+
+- DirectDraw / early Direct3D and Glide: dgVoodoo2 to DX11 by default, DX12 when explicitly chosen and supported by the actual ABI.
+- DX8 x86: dgVoodoo2 to DX11, alternate d3d8to9 or DXVK. DX8 x64: DXVK if the required pair exists. Existing verified compatible routes take precedence.
+- DX9, DX10 and OpenGL, and 32-bit modern renderers: the matching NR Nexus Bridge, without an unnecessary converter. Native x64 DX11, DX12 and Vulkan retain the direct route.
+- Local DXVK Vulkan layers require launch through RHI. Other routes use the usual game launch.
+
+In Neural Rendering, choose NR Nexus and Install. If a new wrapper is required, review its effective API and alternative in the confirmation dialog. No Extras visit is necessary. A converter already verified by RHI is reused; the independent Extras controls remain available. On uninstall, the dependency record distinguishes a borrowed wrapper from a converter created for NR Nexus. Shared or changed files are retained. The original API and effective API are independent facts; DirectDraw imports do not establish a precise early Direct3D version.
+
+Automation uses the same planning path: `RHI.Cli install neural-rendering GAME --method nr-nexus --graphics-route dgvoodoo-dx11` (use the CLI help for the currently available commands). Required dependency confirmation is returned via the existing `needs_confirmation` response; use the normal force option to approve the shown plan. Status exposes the graphics dependency route, original/effective API, bitness and pending/verification state.
+
+These route IDs, deterministic ordering and capability declarations are the contract for the separate manual Nexus installer. `GraphicsDependencyPlannerTests` provides a second plug-in fixture with a different acceptable API and exercises the same executor. The manual installer must use equivalent pinned asset/architecture checks, rather than assuming shared application internals or installing from an unverified URL. Any new route needs representative actual-game evidence before being advertised as supported.

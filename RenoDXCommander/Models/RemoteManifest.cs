@@ -160,7 +160,8 @@ public class RemoteManifest
     /// Key = game name, Value = API string or comma-separated list.
     /// Single: "DX12", "Vulkan", "OpenGL"
     /// Multi:  "DX12, VLK" (marks the game as dual-API)
-    /// Valid tokens: "DX8","DX9","DX10","DX11","DX12","Vulkan","VLK","OpenGL","OGL".
+    /// Valid tokens: DirectDraw (DDraw, D3DIM, D3DIMM, D3DIM700 or DX/D3D 1–3, 5–7),
+    /// Glide (Glide2x, Glide3x), DX8 (D3D8), DX9–DX12, Vulkan (VLK), OpenGL (OGL).
     /// </summary>
     [JsonPropertyName("graphicsApiOverrides")]
     public Dictionary<string, string>? GraphicsApiOverrides { get; set; }

@@ -166,6 +166,8 @@ public sealed partial class MainWindow
 
         if (ControlGameBusy(card) is { } busy) return busy;
         bool reinstalls = channelItem != null || dllName != null;
+        if ((reinstalls || ini != null) && await CheckGraphicsComponentAsync(card, BackupComponents.ReShade) is { } blocked)
+            return blocked;
         if ((reinstalls || ini != null) && card.IsRunning) return ControlErrors.GameRunning(card.GameName);
         if (!force && reinstalls && NeedsVacConfirmation(card)) return VacConfirmation(card);
         if (!force && channelItem != null && card.RequiresVulkanInstall)

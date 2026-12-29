@@ -11,7 +11,7 @@ namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
-    internal static readonly string[] ApiItems = { N("Auto"), "DirectX8", "DirectX9", "DirectX10", "DirectX11", "DirectX12", "Vulkan", "OpenGL" };
+    internal static readonly string[] ApiItems = { N("Auto"), "DirectDraw", "Glide", "DirectX8", "DirectX9", "DirectX10", "DirectX11", "DirectX12", "Vulkan", "OpenGL" };
 
     /// <summary>The saved override as a dropdown item ("Auto" when none).</summary>
     internal string GetApiDisplay(GameCardViewModel card)
@@ -19,9 +19,18 @@ public partial class DetailPanelBuilder
         var saved = _window.ViewModel.GetApiOverride(card.GameName, card.Source);
         if (saved == null || saved.Count == 0) return "Auto";
         // Several saved APIs (older data): the most specific / newest wins, as before
-        foreach (var api in new[] { "DirectX12", "DirectX11", "Vulkan", "OpenGL", "DirectX10", "DirectX9", "DirectX8" })
+        foreach (var api in new[] { "DirectX12", "DirectX11", "Vulkan", "OpenGL", "DirectX10", "DirectX9", "DirectX8", "DirectDraw", "Glide" })
             if (saved.Contains(api, StringComparer.OrdinalIgnoreCase)) return api;
         return "Auto";
+    }
+
+    /// <summary>Both API pickers report a refusal separately from a successful change that kept ReShade.</summary>
+    internal async Task<(bool Removed, string? Error)> PickApiOverrideAsync(GameCardViewModel card, string capturedName, string selected)
+    {
+        var change = await CheckGraphicsOverridesAsync(card.InstallPath, selected, GetApiDisplay(card));
+        if (change.Blocked) return (false, AuxInstallService.BridgeReShadeMessage);
+        if (change.Api == null) return (false, null);
+        return (await ApplyApiOverrideAsync(card, capturedName, change.Api, rebuildNow: false), null);
     }
 
     /// <summary>
@@ -32,7 +41,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal async Task<bool> ApplyApiOverrideAsync(GameCardViewModel card, string capturedName, string selected, bool rebuildNow)
     {
-        List<string>? apiEnumNames = selected is "DirectX8" or "DirectX9" or "DirectX10" or "DirectX11" or "DirectX12" or "Vulkan" or "OpenGL"
+        List<string>? apiEnumNames = selected is "DirectDraw" or "Glide" or "DirectX8" or "DirectX9" or "DirectX10" or "DirectX11" or "DirectX12" or "Vulkan" or "OpenGL"
             ? new() { selected }
             : null; // "Auto" clears the override
 
@@ -63,15 +72,21 @@ public partial class DetailPanelBuilder
         bool willBeVulkan = targetCard.GraphicsApi == GraphicsApiType.Vulkan && !targetCard.IsDualApiGame;
         bool removedReShade = false;
 
-        // Switching TO Vulkan: a DX ReShade DLL (dxgi.dll, d3d12.dll...) left behind conflicts with the Vulkan layer
-        if (!wasVulkan && willBeVulkan && targetCard.IsRsInstalled)
+        // Changing the detected API does not transfer ownership of a Bridge frontend.
+        bool removeProxy = !wasVulkan && willBeVulkan && targetCard.IsRsInstalled;
+        bool removeLayer = wasVulkan && !willBeVulkan && targetCard.VulkanRsIniExists;
+        if ((removeProxy || removeLayer) && await Task.Run(() => AuxInstallService.HasBridgeReShade(targetCard.InstallPath)))
+        {
+            _window.ShowStatusBarMessage(AuxInstallService.BridgeReShadeMessage, TimeSpan.FromSeconds(10));
+        }
+        else if (removeProxy)
         {
             CrashReporter.Log($"[ApiOverride] Switching '{capturedName}' to Vulkan — uninstalling DX ReShade ({targetCard.RsInstalledFile})");
             _window.ViewModel.UninstallReShade(targetCard);
             removedReShade = true;
         }
         // Switching FROM Vulkan: remove the Vulkan ReShade footprint
-        else if (wasVulkan && !willBeVulkan && targetCard.VulkanRsIniExists)
+        else if (removeLayer)
         {
             CrashReporter.Log($"[ApiOverride] Switching '{capturedName}' from Vulkan — uninstalling Vulkan ReShade");
             _window.ViewModel.UninstallVulkanReShadeCommand.Execute(targetCard);

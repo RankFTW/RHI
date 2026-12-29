@@ -11,6 +11,11 @@ public partial class AuxInstallService
     /// </summary>
     public static void MergeRsIni(string gameDir, string? screenshotSavePath = null, string? overlayHotkey = null, string? screenshotHotkey = null, string? gameName = null, int peakNits = 0)
     {
+        if (HasBridgeReShade(gameDir))
+        {
+            CrashReporter.Log("[AuxInstallService.MergeRsIni] Skipped NR Nexus Bridge configuration.");
+            return;
+        }
         // Display modes: a game's peak brightness / keys / preset for its mode survive the merge
         var keepModes = KeepDisplayModeValues(gameDir, DisplayModeItemKeys.ReShadeIniItems);
         try { MergeRsIniCore(gameDir, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName, peakNits); }
@@ -119,6 +124,11 @@ public partial class AuxInstallService
     /// </summary>
     public static void MergeRsVulkanIni(string gameDir, string? gameName = null, string? screenshotSavePath = null, string? overlayHotkey = null, string? screenshotHotkey = null, int peakNits = 0)
     {
+        if (HasBridgeReShade(gameDir))
+        {
+            CrashReporter.Log("[AuxInstallService.MergeRsVulkanIni] Skipped NR Nexus Bridge configuration.");
+            return;
+        }
         var keepModes = KeepDisplayModeValues(gameDir, DisplayModeItemKeys.ReShadeIniItems);
         try { MergeRsVulkanIniCore(gameDir, gameName, screenshotSavePath, overlayHotkey, screenshotHotkey, peakNits); }
         finally { keepModes?.Invoke(); }
@@ -288,6 +298,7 @@ public partial class AuxInstallService
     /// <summary>Copies reshade.ini from the inis folder to the given game directory (full overwrite, no merge).</summary>
     public static void CopyRsIni(string gameDir)
     {
+        if (HasBridgeReShade(gameDir)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         if (!File.Exists(RsIniPath))
             throw new FileNotFoundException("reshade.ini not found in inis folder.", RsIniPath);
         File.Copy(RsIniPath, Path.Combine(gameDir, "ReShade.ini"), overwrite: true);

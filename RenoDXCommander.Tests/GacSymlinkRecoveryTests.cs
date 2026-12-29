@@ -68,6 +68,27 @@ public class GacSymlinkRecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task BridgeOwnedGameRefusesBothGacOperationsBeforeMutation()
+    {
+        var frontend = Path.Combine(Game, NrNexusBridgeInstall.Frontend(32));
+        File.WriteAllText(frontend, "existing Bridge frontend");
+        File.WriteAllText(Ini, UserIni);
+        bool finished = false;
+        await Assert.ThrowsAsync<ReShadeInstallRefusedException>(() => Install(finish: () =>
+        {
+            finished = true;
+            return Task.CompletedTask;
+        }));
+        Assert.Throws<ReShadeInstallRefusedException>(() => Remove());
+        Assert.False(finished);
+        Assert.Equal("existing Bridge frontend", File.ReadAllText(frontend));
+        Assert.Equal(UserIni, File.ReadAllText(Ini));
+        Assert.Equal(2, Directory.GetFiles(Game).Length);
+        Assert.Empty(Directory.GetFileSystemEntries(Gac));
+        NoScratch();
+    }
+
+    [Fact]
     public async Task SecondLinkFailureRestoresIniAndRemovesOnlyTheNewLink()
     {
         File.WriteAllText(Ini, UserIni);

@@ -20,7 +20,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal async Task InstallNrMethodCoreAsync(GameCardViewModel card, string selKey, Button statusBtn,
         ComboBox addonVersionCombo, ComboBox nrVersionCombo, ComboBox packVersionCombo,
-        IProgress<(string message, double percent)>? progress = null)
+        IProgress<(string message, double percent)>? progress = null, string? nexusExe = null, string? nexusConverter = null, bool nexusConfirmed = false)
     {
         var installPath = card.InstallPath!;
         var gameName    = card.GameName;
@@ -34,8 +34,16 @@ public partial class DetailPanelBuilder
         // Feeder's shaders are component files (FeederShaders): the game's shader mode and selection
         // are left alone (issue #182: switching it to Select wiped a Global game's shaders).
 
-        // Ensure ReShade is installed first — all NR methods require it
-        if (!card.IsRsInstalled)
+        // Resolve the real PE before touching ReShade. The Bridge owns its local frontend.
+        if (selKey == NrMethodNrNexus)
+            await RecoverNexusDependenciesAsync(card, MainViewModel.NexusFolder(card, nexusExe));
+        var nexus = selKey == NrMethodNrNexus ? await ResolveNexusTargetAsync(card, nexusExe, nexusConverter) : null;
+        if (nexus != null && !nexusConfirmed)
+        {
+            nexus = await ConfirmNexusTargetAsync(card, nexus, PinnedFromCombo(addonVersionCombo.SelectedItem as string));
+            if (nexus == null) throw new OperationCanceledException();
+        }
+        if (selKey != NrMethodNrNexus && !card.IsRsInstalled)
         {
             _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing ReShade..."));
 
@@ -48,7 +56,6 @@ public partial class DetailPanelBuilder
             else
                 await _window.ViewModel.InstallReShadeCommand.ExecuteAsync(card).ConfigureAwait(false);
 
-            // Wait for card to reflect installed state
             await Task.Delay(500).ConfigureAwait(false);
         }
         else if (selKey == NrMethodFeeder
@@ -92,7 +99,7 @@ public partial class DetailPanelBuilder
                 break;
 
             case NrMethodNrNexus:
-                await InstallNrNexusAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, nrNexusSvc, progress);
+                await InstallNrNexusAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, nrNexusSvc, nexus!, progress);
                 break;
         }
 
@@ -111,6 +118,7 @@ public partial class DetailPanelBuilder
         // Record the active NR method in rhi_install.txt for cross-component reference
         // (e.g. OptiScaler uninstall uses this to know nvngx_dlssnr.dll is NR-owned)
         Models.RhiInstallManifest.SetNrMethod(installPath, selKey);
+        if (nexus?.Bridge == true) return;
 
         // Remove conflicting global addons — DLSS5 Tool and ShortFuse both deploy NR addons
         // that conflict with the NR section. Remove them from the global set so they don't
@@ -149,11 +157,21 @@ public partial class DetailPanelBuilder
         var upliftSvc   = App.Services.GetRequiredService<UpliftService>();
         var nrNexusSvc  = App.Services.GetRequiredService<NrNexusService>();
 
-        // Uninstall Cost Scaler first (restores _real → nvngx_dlssnr.dll before NR cleanup)
-        var csSvcRemove = App.Services.GetRequiredService<DlssNrCostScalerService>();
-        csSvcRemove.Uninstall(installPath);
-        _window.ViewModel.SetNrCostScalerEnabled(gameName, false, store);
-        App.Services.GetRequiredService<NeuralSlidersService>().Uninstall(installPath);
+        if (selKey == NrMethodNrNexus)
+        {
+            string folder = MainViewModel.NexusFolder(card);
+            await RecoverNexusDependenciesAsync(card, folder).ConfigureAwait(false);
+            if (!NrNexusService.IsInstalledIn(installPath) && !NrNexusBridgeInstall.HasLayout(folder)) return;
+            _window.ViewModel.RequireNexusCard(card);
+        }
+        bool nexusBridge = selKey == NrMethodNrNexus && NrNexusBridgeInstall.HasLayout(installPath);
+        if (!nexusBridge)
+        {
+            // Restore _real before cleaning up a root NR DLL.
+            App.Services.GetRequiredService<DlssNrCostScalerService>().Uninstall(installPath);
+            _window.ViewModel.SetNrCostScalerEnabled(gameName, false, store);
+            App.Services.GetRequiredService<NeuralSlidersService>().Uninstall(installPath);
+        }
 
         switch (selKey)
         {
@@ -218,12 +236,12 @@ public partial class DetailPanelBuilder
 
             case NrMethodUplift:
                 upliftSvc.Uninstall(installPath);
-                await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // drops its shaders
+                await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // finish dropping its shaders before recording rollback state
                 break;
 
             case NrMethodNrNexus:
-                await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
-                await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // drops NR Nexus.fx
+                await RemoveNexusAsync(nrNexusSvc, installPath, card, nexusBridge).ConfigureAwait(false);
+                if (nexusBridge) await ReleaseNexusConverterAsync(card, MainViewModel.NexusFolder(card)).ConfigureAwait(false);
                 break;
         }
 
@@ -231,6 +249,7 @@ public partial class DetailPanelBuilder
 
         // Clear NR method from rhi_install.txt
         Models.RhiInstallManifest.SetNrMethod(installPath, null);
+        if (nexusBridge) return;
 
         // Remove conflicting addons from global and per-game selections
         var conflictingRemove = new[] { "DLSS5 Tool", "ShortFuse DLSS Tool" };
@@ -300,8 +319,8 @@ public partial class DetailPanelBuilder
         var api = card.GraphicsApi;
         return key switch
         {
-            NrMethodNrNexus when is32 => L("Needs a 64-bit game"),
-            NrMethodNrNexus when api == GraphicsApiType.OpenGL => L("Not for OpenGL games"),
+            // The selected release and executable are checked together by the installer.
+            NrMethodNrNexus => null,
             NrMethodShortFuse when is32 => L("Needs a 64-bit game"),
             NrMethodShortFuse when api == GraphicsApiType.OpenGL => L("Not for OpenGL games"),
             NrMethodDlss5Tool when is32 => L("Needs a 64-bit game"),
@@ -338,20 +357,26 @@ public partial class DetailPanelBuilder
     /// Installs a method for Tune with the given versions ("" = Latest). The per-game version choices are saved like
     /// the section saves them. True when the method is in the game afterwards.
     /// </summary>
-    internal async Task<bool> InstallNrForTuneAsync(GameCardViewModel card, string key, string addonVersion, string nrDllVersion)
+    internal async Task<bool> InstallNrForTuneAsync(GameCardViewModel card, string key, string addonVersion, string nrDllVersion, string? converter = null, bool confirmed = true)
     {
         var gameName = card.GameName;
         var store = card.Source ?? "";
         static ComboBox One(string? version) => new() { ItemsSource = new List<string> { string.IsNullOrEmpty(version) ? "Latest" : version }, SelectedIndex = 0 };
         var statusBtn = new Button();
-        _window.ViewModel.SetNrAddonVersion(gameName, string.IsNullOrEmpty(addonVersion) ? null : addonVersion, store);
+        if (key != NrMethodNrNexus)
+            _window.ViewModel.SetNrAddonVersion(gameName, string.IsNullOrEmpty(addonVersion) ? null : addonVersion, store);
         try
         {
-            await InstallNrMethodCoreAsync(card, key, statusBtn, One(addonVersion), One(nrDllVersion), One(null));
+            await InstallNrMethodCoreAsync(card, key, statusBtn, One(addonVersion), One(nrDllVersion), One(null), nexusConverter: converter, nexusConfirmed: confirmed);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or TaskCanceledException)
         {
             CrashReporter.Log($"[DetailPanelBuilder.InstallNrForTuneAsync] '{gameName}' {key} failed — {ex.Message}");
+            if (key == NrMethodNrNexus)
+            {
+                _window.ShowStatusBarMessage(L("NR Nexus installation failed: {0}", ex.Message), TimeSpan.FromSeconds(10));
+                return false;
+            }
         }
         _window.ViewModel.SetNrDllVersion(gameName, string.IsNullOrEmpty(nrDllVersion) ? null : nrDllVersion, store);
         var installPath = card.InstallPath ?? "";

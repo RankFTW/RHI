@@ -145,8 +145,10 @@ public partial class DetailPanelBuilder
                 return null;
             case TuneExtraIds.DgVoodoo:
             {
+                if (AuxInstallService.HasBridgeReShade(installPath)) return BridgeConverterConflict();
+                if (DgVoodooService.HasLegacyInstall(installPath)) return LegacyPresetConflict();
                 bool deployed = App.Services.GetRequiredService<DgVoodooService>().IsDeployed(installPath);
-                if (card.GraphicsApi != GraphicsApiType.DirectX9 && !deployed) return L("dgVoodoo2 is for DirectX 9 games only.");
+                if (card.GraphicsApi != GraphicsApiType.DirectX9 && !deployed) return L("This dgVoodoo2 preset requires DirectX 9. For other graphics APIs, use API Upgrades in Extras.");
                 if (!(_window.ViewModel.Manifest?.DgVoodooVersions?.Count > 0))
                     return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
                 return null;
@@ -451,6 +453,8 @@ public partial class DetailPanelBuilder
             case TuneExtraIds.Dxvk:
                 return await InstallDxvkForTuneAsync(card, option, xamlRoot);
             case TuneExtraIds.DgVoodoo:
+                if (AuxInstallService.HasBridgeReShade(installPath)) return BridgeConverterConflict();
+                if (DgVoodooService.HasLegacyInstall(installPath)) return LegacyPresetConflict();
                 if (option.Length > 0) vm.SetDgVoodooVersion(gn, option, gs);
                 return await InstallDgVoodooCoreAsync(card, null);
             default:
@@ -551,7 +555,7 @@ public partial class DetailPanelBuilder
                         result = string.IsNullOrEmpty(card.DxvkActionMessage) ? L("DXVK couldn't be removed. Close the game and try again.") : card.DxvkActionMessage;
                     break;
                 case TuneExtraIds.DgVoodoo:
-                    UninstallDgVoodooCore(card);
+                    result = UninstallDgVoodooCore(card);
                     break;
                 default:
                     result = L("Unknown extra '{0}'.", id);

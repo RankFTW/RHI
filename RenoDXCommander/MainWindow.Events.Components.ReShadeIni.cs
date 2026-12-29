@@ -30,12 +30,13 @@ public sealed partial class MainWindow
         bool vulkan = card.RequiresVulkanInstall;
         try
         {
-            await Task.Run(() =>
+            return await Task.Run(() =>
             {
+                if (AuxInstallService.HasBridgeReShade(folder)) return AuxInstallService.BridgeReShadeMessage;
                 ReShadeIniLibrary.Deploy(file, folder);
                 if (vulkan) VulkanFootprintService.Create(folder); // as Deploy ReShade.ini does
+                return null;
             });
-            return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

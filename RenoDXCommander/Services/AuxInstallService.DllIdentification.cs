@@ -165,6 +165,7 @@ public partial class AuxInstallService
         if (!File.Exists(path) || IsReShadeFileStrict(path)) return false;
         if (DgVoodooService.IsDgVoodooDll(path) || DxvkService.IsDxvkFileStatic(path)) return true;
         if (!dx8) return false;
+        if (GraphicsApiDetector.ImportsDx9AsDll(path)) return true;
         try
         {
             var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
@@ -188,6 +189,7 @@ public partial class AuxInstallService
     {
         if (string.IsNullOrEmpty(current) || current.Equals(target, StringComparison.OrdinalIgnoreCase))
             return (false, null);
+        if (HasBridgeReShade(installPath)) return (false, BridgeReShadeMessage);
 
         // Another RHI component's proxy (ASI Loader, RE Framework, 20/30 FG, Universal MFG Unlocker,
         // RTX Encore, ...): moving it aside would break that component and delete its sentinel.
