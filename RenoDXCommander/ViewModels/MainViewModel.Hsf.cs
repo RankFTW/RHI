@@ -301,6 +301,45 @@ public partial class MainViewModel
     }
 
     /// <summary>
+    /// Downloads (or updates) ANR FG and installs it into <c>HSF_anr</c> next to <c>HSF.ini</c>.
+    /// Returns an error message, or null on success.
+    /// </summary>
+    public async Task<string?> InstallHsfAnrAsync(GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
+        var installPath = card.InstallPath;
+        if (!HsfService.IsInstalledIn(installPath, card.Is32Bit)) return L("Install HSF first.");
+        var hsf = App.Services.GetRequiredService<HsfService>();
+        var anr = App.Services.GetRequiredService<AnrFgService>();
+        try
+        {
+            var error = await Task.Run(async () =>
+            {
+                if (!await anr.EnsureStagingAsync().ConfigureAwait(false))
+                    return L("Couldn't download ANR FG. Try again later.");
+                return hsf.InstallAnr(installPath, anr);
+            });
+            if (error == null)
+                _crashReporter.Log($"[MainViewModel.InstallHsfAnr] ANR FG {anr.StagedVersion} installed for '{card.GameName}'");
+            return error;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException)
+        {
+            _crashReporter.Log($"[MainViewModel.InstallHsfAnr] '{card.GameName}' — {ex.Message}");
+            return L("Couldn't install ANR files: {0}", ex.Message);
+        }
+    }
+
+    /// <summary>Removes <c>HSF_anr</c> for this game (resets <c>FgEngine</c> to <c>dlssg</c> if set to <c>anr</c>).</summary>
+    public async Task<string?> RemoveHsfAnrAsync(GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)) return null;
+        var installPath = card.InstallPath;
+        var hsf = App.Services.GetRequiredService<HsfService>();
+        return await Task.Run(() => hsf.RemoveAnr(installPath, onlyIfRhiOwned: false));
+    }
+
+    /// <summary>
     /// Updates HSF in the games RHI installed it in (newest release). Shaders
     /// follow through the shader sync hook. A game that's running keeps its files until the next check.
     /// </summary>
@@ -343,6 +382,22 @@ public partial class MainViewModel
                 if (!changed) continue;
                 updated++;
                 await DeployShadersForCardAsync(c).ConfigureAwait(false); // a new HSF.fx
+            }
+            // Keep RHI-installed HSF_anr folders up to date (never touches manual copies; only downloads if used)
+            var anrGames = cards.Where(c => HsfService.IsRhiAnrInstalled(c.InstallPath!)).ToList();
+            if (anrGames.Count > 0)
+            {
+                var anr = App.Services.GetRequiredService<AnrFgService>();
+                if (await anr.EnsureStagingAsync().ConfigureAwait(false) && !string.IsNullOrEmpty(anr.StagedVersion))
+                {
+                    foreach (var c in anrGames)
+                    {
+                        if (string.Equals(HsfService.ReadAnrVersion(c.InstallPath!), anr.StagedVersion, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        if (svc.InstallAnr(c.InstallPath!, anr) is { } anrErr)
+                            _crashReporter.Log($"[{caller}] HSF ANR update skipped for '{c.GameName}' — {anrErr}");
+                    }
+                }
             }
             _crashReporter.Log($"[{caller}] HSF {svc.StagedVersion}: {cards.Count} game(s), {updated} updated");
         }

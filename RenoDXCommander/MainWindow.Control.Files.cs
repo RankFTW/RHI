@@ -216,6 +216,46 @@ public sealed partial class MainWindow
             });
         }
 
+        if (request.Options?.ContainsKey("anr") == true)
+        {
+            if (id != TuneExtraIds.Hsf || wanted != null || request.Options.ContainsKey("dll-name") || request.Options.ContainsKey("sr-version"))
+                return ControlErrors.Usage("anr is a standalone HSF choice; use it without set, dll-name or sr-version.");
+            var anrAction = (ControlCommands.OptValue(request.Options, "anr") ?? "").Trim().ToLowerInvariant();
+            if (anrAction is not ("install" or "remove"))
+                return ControlErrors.Usage("Unknown ANR action.", "Use --anr install or --anr remove.");
+            if (!await Task.Run(() => HsfService.IsInstalledIn(card.InstallPath ?? "", card.Is32Bit)))
+                return ControlErrors.Refused($"HSF isn't installed in {card.GameName}.", "Install HSF first.");
+            if (ControlGameBusy(card) is { } anrBusy) return anrBusy;
+            if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+
+            bool hasAnr = await Task.Run(() => HsfService.HasAnrFiles(card.InstallPath!));
+            bool rhiAnr = await Task.Run(() => HsfService.IsRhiAnrInstalled(card.InstallPath!));
+            if (anrAction == "install" && !hasAnr && !ViewModel.Settings.AnrFgClosedSourceDismissed && !force)
+                return ControlErrors.NeedsConfirmation("closed_source",
+                    "ANR FG (Apex Compute) is closed source and has no open-source licence.",
+                    "Pass force: true (--force) to download and install ANR files into HSF_anr.");
+            if (anrAction == "remove" && hasAnr && !rhiAnr && !force)
+                return ControlErrors.NeedsConfirmation("manual_anr",
+                    $"HSF_anr in {card.GameName} was installed manually, not by RHI.",
+                    "Pass force: true (--force) to remove it.");
+
+            return await RunGatedControlChangeAsync($"component-config HSF ANR {anrAction} {card.GameName}", async () =>
+            {
+                var anrError = anrAction == "install"
+                    ? await ViewModel.InstallHsfAnrAsync(card)
+                    : await ViewModel.RemoveHsfAnrAsync(card);
+                if (anrError != null) return ControlErrors.Failed(anrError);
+                _detailPanelBuilder.RequestExtrasRebuild(card);
+                var result = new JsonObject
+                {
+                    ["game"] = card.GameName, ["store"] = card.Source, ["component"] = ConfigNameOf(id),
+                    ["installed"] = true, ["changed"] = true, ["action"] = anrAction,
+                };
+                await AddHsfAnrConfigAsync(result, card);
+                return ControlReply.Success(result);
+            });
+        }
+
         string? dcName = null;
         if (ControlCommands.OptValue(request.Options, "dll-name") is { } dllOpt)
         {
@@ -245,6 +285,7 @@ public sealed partial class MainWindow
         {
             var readResult = ConfigResult(card, id, installed, path, false, entries, documented, filter);
             if (id == NrNexusTarget.AppId) await AddNrNexusSrConfigAsync(readResult, card);
+            if (id == TuneExtraIds.Hsf) await AddHsfAnrConfigAsync(readResult, card);
             return ControlReply.Success(readResult);
         }
 
@@ -259,6 +300,8 @@ public sealed partial class MainWindow
             var nexusKeys = id == NrNexusTarget.AppId ? await Task.Run(() => NexusConfigKeys(card.InstallPath!)) : null;
             if (nexusKeys != null) known.AddRange(nexusKeys.Where(k => known.All(e => !e.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
                 .Select(k => new ControlCommands.IniEntry(NrNexusService.IniSection, k, "")));
+            if (id == TuneExtraIds.Hsf && known.All(e => !e.Key.Equals(HsfService.FgEngineKey, StringComparison.OrdinalIgnoreCase)))
+                known.Add(new ControlCommands.IniEntry("HSF", HsfService.FgEngineKey, HsfService.EngineDlssg));
             var unknown = new List<string>();
             foreach (var w in wanted)
             {
@@ -312,8 +355,26 @@ public sealed partial class MainWindow
             if (card.IsRunning && values.Count > 0) result["note"] = "The game is running: it may need a restart, and it may overwrite the file when it closes.";
             if (frameWarpNote != null) result["note"] = frameWarpNote;
             if (id == NrNexusTarget.AppId) await AddNrNexusSrConfigAsync(result, card);
+            if (id == TuneExtraIds.Hsf) await AddHsfAnrConfigAsync(result, card);
             return ControlReply.Success(result);
         });
+    }
+
+    private static async Task AddHsfAnrConfigAsync(JsonObject result, GameCardViewModel card)
+    {
+        var dir = card.InstallPath ?? "";
+        var (supported, hasFiles, rhiOwned, ver) = await Task.Run(() => (
+            HsfService.SupportsAnr(dir, card.Is32Bit),
+            HsfService.HasAnrFiles(dir),
+            HsfService.IsRhiAnrInstalled(dir),
+            HsfService.ReadAnrVersion(dir)));
+        result["anr"] = new JsonObject
+        {
+            ["supported"] = supported,
+            ["installed"] = hasFiles,
+            ["rhiManaged"] = rhiOwned,
+            ["version"] = ver,
+        };
     }
 
     private async Task AddNrNexusSrConfigAsync(JsonObject result, GameCardViewModel card)

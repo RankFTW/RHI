@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.5 Beta
+## Unreleased
 
 ### New
 - **Play older games with NR Nexus Bridge.** Install NR Nexus from Neural Rendering as usual. RHI picks the matching Bridge for 32-bit games and older renderers, and offers to install the required graphics converter for DirectDraw, early Direct3D, DirectX 8 or Glide games in the same operation. It reuses compatible existing converters and keeps the 64-bit Carrier separate. In **Display → Fullscreen mode**, choose **Follow the game** or **Force borderless fullscreen**.
@@ -15,11 +15,20 @@
 - **Reduce first-use stutter in DirectX 8 games.** For games using DXVK Stable 3.2.1, open DXVK's ⚙ and change **DirectX 8 pipelines** from **Follow DXVK** to **Reduce first-use stutter**. This can help on supported GPUs but may lower sustained frame rates. The setting applies to that game on its next launch and leaves custom `dxvk.conf` files alone. Also available through `RHI.Cli game graphics` and MCP `rhi_game_graphics`.
 
 ### Changes
-
-- **20/30 FG Unlock is now DLSSG for SM86.** Find it in Extras → Games With DLSS Frame Gen on RTX 20, 30, 40 and 50 cards. Choose DLSS up to 6X or XeSS on CUDA up to 4X where the game supports it. RHI checks the GPU, NVIDIA driver and Windows GPU scheduling before installation. Reinstalling in the same game folder restores your supported settings. RHI.Cli and MCP accept both `dlssg-for-sm86` and the old name.
-
 - **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip and setup description now explain the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation and Reflex), 32/64-bit game support, and the first full download versus incremental updates.
 - **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
+
+## v2.9.7.6
+
+### Changes
+
+- **HSF 0.14: ANR frame generation engine and updated guidance.** Install or remove Apex Compute's ANR FG files (`HSF_anr`) from HSF's ⚙ under **Frame generation engine**, and pick **DLSS-G**, **XeMFG**, or **ANR** right there. RHI keeps RHI-installed `HSF_anr` folders up to date (preserving `nr_fg.ini`) and leaves manual copies alone on updates and uninstalls. Updated HSF's ReLimiter + Reflex 2 warning for ReLimiter 4.1.17+ and in-game DLSS Frame Generation guidance. Also supported in RHI.Cli and MCP (`component-config hsf <game> --anr install|remove`).
+
+## v2.9.7.5
+
+### Changes
+
+- **20/30 FG Unlock is now DLSSG for SM86.** Find it in Extras → Games With DLSS Frame Gen on RTX 20, 30, 40 and 50 cards. Choose DLSS up to 6X or XeSS on CUDA up to 4X where the game supports it. RHI checks the GPU, NVIDIA driver and Windows GPU scheduling before installation. Reinstalling in the same game folder restores your supported settings. RHI.Cli and MCP accept both `dlssg-for-sm86` and the old name.
 
 ### Bug Fixes
 

@@ -169,6 +169,22 @@ public class ControlSettingsTests
         Assert.Equal(cli.Options!["sr-version"], mcp!.Options!["sr-version"]);
     }
 
+    [Theory]
+    [InlineData("install")]
+    [InlineData("remove")]
+    public async Task HsfAnr_RoutesCliAndMcp(string action)
+    {
+        var cli = Cli("component-config", "hsf", "Control", "--anr", action, "--force");
+        Assert.Equal(("component-config", "hsf", "Control", action, "true"),
+            (cli.Command, cli.Component, cli.Game, cli.Options!["anr"], cli.Options!["force"]));
+        var (mcp, failed) = await Mcp("rhi_component_config", new JsonObject
+        {
+            ["component"] = "hsf", ["game"] = "Control", ["anr"] = action, ["force"] = true
+        });
+        Assert.False(failed);
+        Assert.Equal(action, mcp!.Options!["anr"]);
+    }
+
     [Fact]
     public void Cli_GameAndRefreshCommands()
     {

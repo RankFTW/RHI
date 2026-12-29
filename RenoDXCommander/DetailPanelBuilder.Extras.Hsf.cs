@@ -16,7 +16,7 @@ namespace RenoDXCommander;
 public partial class DetailPanelBuilder
 {
     private static string HsfTooltip =>
-        L("HSF (Hunter's Sloppy Frames) — RHI's recommended frame generation mod: DLSS Frame Generation and Intel XeMFG (up to 6x), plus optional NVIDIA Reflex 2 Frame Warp (beta, DirectX 12), as a ReShade add-on.") + "\n"
+        L("HSF (Hunter's Sloppy Frames) — RHI's recommended frame generation mod: DLSS Frame Generation, Intel XeMFG, and optional Apex Compute ANR (up to 6x), plus optional NVIDIA Reflex 2 Frame Warp (beta, DirectX 12), as a ReShade add-on.") + "\n"
         + L("GPU") + ": " + L("RTX 20 or newer, up to 6x with DLSS-G or XeMFG on tensor cores (HSF unlocks 2x to 6x on RTX 20, 30 and 40 by itself).") + "\n"
         + L("Game") + ": " + L("Needs no frame generation of its own. Uses the game's DLSS data in DirectX 12 games with DLSS, and optical flow from iMMERSE LaunchPad everywhere else. Includes HSF Monitor. Single-player games only.") + "\n"
         + L("API") + ": " + L("DirectX 9, 11, 12, Vulkan, and OpenGL (experimental), 32-bit and 64-bit. Needs ReShade with add-on support.");
@@ -279,7 +279,7 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
         });
         Para(L("Never use HSF in a game with online anti-cheat: it can get your account banned."));
-        Para(L("Turn off the game's own frame generation. HSF's menu is a tab in ReShade's overlay (Home key): set the multiplier there and turn FRAME GEN on."));
+        Para(L("If the game has its own DLSS Frame Generation, turn it on and the game's FPS limit off — HSF still sets the multiplier. HSF's menu is a tab in ReShade's overlay (Home key): set the multiplier there and turn FRAME GEN on."));
         if (osInstalled)
             Para(L("OptiScaler is installed in this game. HSF and OptiScaler's frame generation can clash: use only one of them, and if the game crashes, remove OptiScaler and try HSF alone."));
         if (urtiInstalled)
@@ -385,7 +385,7 @@ public partial class DetailPanelBuilder
             if (!MainViewModel.HsfIsOpenGl(card)) cog.AddNote(L("DirectX 12 route: {0}.", HsfService.RouteText(installPath)));
         }
 
-        if (isInstalled) AddHsfFgEngineSection(cog, card, svc);
+        if (isInstalled) AddHsfFgEngineSection(cog, card, svc, isInstalled, rhiInstalled);
 
         // D3D12 route: HSF can only start it before the game makes its device, so on its own it asks for a restart
         // after the first DirectX 12 run. Setting it here (RHI does it by itself for DirectX 12 games) avoids that.
@@ -429,8 +429,8 @@ public partial class DetailPanelBuilder
                 : hasLatewarp
                     ? L("NVIDIA's Latewarp file is in place: {0}", latewarpFolder)
                     : L("NVIDIA's Latewarp file isn't in place yet. RHI adds it at the next update check, or reinstall HSF to add it now."));
-            if (card.IsUlInstalled)
-                cog.AddWarning(L("ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter."));
+            if (card.IsUlInstalled && IsReLimiterOlderThan(card.UlInstalledVersion, new Version(4, 1, 17)))
+                cog.AddWarning(L("Reflex 2 with ReLimiter needs ReLimiter 4.1.17 or newer — older versions can cause very low FPS. Update ReLimiter if you turn REFLEX 2 on."));
         }
         if (isInstalled) AddHsfKeybindRows(cog, installPath, svc);
         if (MainViewModel.HsfReShadeVersionNote(card) is { } rsNote) cog.AddWarning(rsNote);
@@ -479,7 +479,7 @@ public partial class DetailPanelBuilder
             cog.AddNote(L("DirectX 9, 11 and Vulkan games: play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game."));
         if (MainViewModel.HsfIsVulkan(card))
             cog.AddNote(L("Vulkan: HSF runs through ReShade's Vulkan layer. A DirectX copy of ReShade (dxgi.dll) in the game's folder keeps it out."));
-        cog.AddNote(L("Turn off the game's own frame generation, and don't use HSF together with OptiScaler's frame generation."));
+        cog.AddNote(L("If the game has its own DLSS Frame Generation, turn it on and the game's FPS limit off (HSF still sets the multiplier). Don't use HSF together with OptiScaler's frame generation."));
         cog.AddWarning(L("Never use HSF in a game with online anti-cheat."));
 
         var addonDir = HsfService.AddonDir(installPath);
@@ -490,5 +490,12 @@ public partial class DetailPanelBuilder
             cog.MakeOpenFileButton(L("Open helper log"), isInstalled ? Path.Combine(addonDir, HsfService.StreamlineFolder, "hsf_dlssg.log") : null));
         AddHideExtraSection(cog, ExtraIds.Hsf);
         await cog.ShowAsync();
+    }
+
+    private static bool IsReLimiterOlderThan(string? versionText, Version minVersion)
+    {
+        if (string.IsNullOrEmpty(versionText)) return true;
+        var clean = new string(versionText.TrimStart('v', 'V').TakeWhile(c => char.IsDigit(c) || c == '.').ToArray());
+        return !Version.TryParse(clean, out var v) || v < minVersion;
     }
 }

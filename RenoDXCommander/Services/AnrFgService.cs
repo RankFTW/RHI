@@ -146,30 +146,58 @@ public class AnrFgService
     /// Copies the staged provider into the game's OptiScaler custom folder. Keeps the user's nr_fg.ini
     /// (ANR's own settings) when there is one. Returns an error message, or null on success.
     /// </summary>
-    public string? Install(string gameInstallPath)
+    public string? Install(string gameInstallPath) =>
+        InstallToDirectory(GetInstallDir(gameInstallPath), cleanReplace: false);
+
+    /// <summary>
+    /// Copies the staged provider into <paramref name="destDir"/>. When <paramref name="cleanReplace"/> is true,
+    /// <paramref name="destDir"/> is removed first so files from two ANR versions never mix; any existing
+    /// <c>nr_fg.ini</c> inside it is kept. Returns an error message, or null on success.
+    /// </summary>
+    public string? InstallToDirectory(string destDir, bool cleanReplace)
     {
         if (!IsStagingReady) return L("ANR FG isn't downloaded yet.");
-        var dest = GetInstallDir(gameInstallPath);
         try
         {
-            bool keepIni = File.Exists(Path.Combine(dest, UserIniRelPath));
+            var iniPath = Path.Combine(destDir, UserIniRelPath);
+            string? savedIni = null;
+            bool keepIni = File.Exists(iniPath);
+            if (cleanReplace && Directory.Exists(destDir))
+            {
+                if (keepIni) savedIni = File.ReadAllText(iniPath);
+                else
+                {
+                    // Also check nested nr_fg.ini in case a manual copy had a different depth
+                    var existingIni = Directory.EnumerateFiles(destDir, "nr_fg.ini", SearchOption.AllDirectories).FirstOrDefault();
+                    if (existingIni != null) { savedIni = File.ReadAllText(existingIni); keepIni = true; }
+                }
+                Directory.Delete(destDir, recursive: true);
+            }
+
             int copied = 0;
             foreach (var src in Directory.EnumerateFiles(StagedProviderDir, "*", SearchOption.AllDirectories))
             {
                 var rel = Path.GetRelativePath(StagedProviderDir, src);
-                if (keepIni && rel.Equals(UserIniRelPath, StringComparison.OrdinalIgnoreCase)) continue;
-                var target = FileHelper.SafeCombine(dest, rel);
+                if (!cleanReplace && keepIni && rel.Equals(UserIniRelPath, StringComparison.OrdinalIgnoreCase)) continue;
+                var target = FileHelper.SafeCombine(destDir, rel);
                 if (target == null) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(src, target, overwrite: true);
                 copied++;
             }
-            CrashReporter.Log($"[AnrFgService.Install] {StagedVersion} → '{dest}' ({copied} files, kept nr_fg.ini: {keepIni})");
+
+            if (cleanReplace && savedIni != null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(iniPath)!);
+                File.WriteAllText(iniPath, savedIni);
+            }
+
+            CrashReporter.Log($"[AnrFgService.Install] {StagedVersion} → '{destDir}' ({copied} files, cleanReplace: {cleanReplace}, kept nr_fg.ini: {keepIni})");
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[AnrFgService.Install] '{dest}' — {ex.Message}");
+            CrashReporter.Log($"[AnrFgService.Install] '{destDir}' — {ex.Message}");
             return L("Couldn't copy ANR FG into the game: {0}", ex.Message);
         }
     }
