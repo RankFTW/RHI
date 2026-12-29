@@ -38,6 +38,7 @@
 
 ### Bug Fixes
 
+- **Quick Switch & Resume window focus.** Fixed a resumed game sometimes staying hidden behind the desktop (e.g. DX11 games like Archolos) by polling for window visibility while the thawed process wakes up, avoiding unnecessary `SW_RESTORE` on non-minimized fullscreen/borderless windows, and re-focusing after the switch curtain closes. Resuming a suspended game from RHI now also prompts/suspends any other currently running game first so two games don't run simultaneously.
 - **SDR paper white.** Fixed RHI switching back to Windows brightness after an interrupted shutdown. RHI now resumes your manual setting if Windows restores the previous brightness or keeps the level you chose.
 - **Classic+ scrolling.** You can scroll the game page again with the mouse over the empty space on either side of the cards.
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.

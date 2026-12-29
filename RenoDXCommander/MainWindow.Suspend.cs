@@ -233,8 +233,13 @@ public sealed partial class MainWindow
         }
     }
 
-    internal async Task<SuspendOpResult> ResumeGameAsync(GameCardViewModel card, bool showTransition = true)
+    internal async Task<SuspendOpResult> ResumeGameAsync(GameCardViewModel card, bool showTransition = true, bool skipActiveCheck = false)
     {
+        // If another game is actively running (not suspended), suspend/prompt for it first so we never
+        // resume a second game on top of an active one.
+        if (!skipActiveCheck && !await ConfirmSwitchRunningGameBeforeLaunchAsync(card, isResuming: true))
+            return new SuspendOpResult(false, L("Cancelled."));
+
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
         Overlay.SwitchTransitionWindow? curtain = null;
         if (showTransition)
@@ -247,12 +252,14 @@ public sealed partial class MainWindow
             await curtain.FadeInAsync(refHwnd, card.GameName, L("Resuming game"), ResolveHeroArtForTransition(card));
         }
 
+        bool resumedOk = false;
         try
         {
             // Re-apply this game's per-game HDR / resolution settings before bringing its window back
             bool displayApplied = await ApplyDisplaySettingsForResumeAsync(card);
 
             var result = await Task.Run(() => GameSuspend.Resume(key));
+            resumedOk = result.Success;
             card.IsSuspended = GameSuspend.IsSuspended(key); // still suspended when RHI wasn't allowed to resume it
             if (!card.IsSuspended) card.SuspendedVramBytes = 0;
             _detailPanelBuilder?.Layout.RefreshHeader();
@@ -274,7 +281,11 @@ public sealed partial class MainWindow
         }
         finally
         {
-            if (curtain != null) await curtain.FadeOutAsync();
+            if (curtain != null)
+            {
+                await curtain.FadeOutAsync();
+                if (resumedOk) await FocusRunningGameAsync(card);
+            }
         }
     }
 
@@ -501,7 +512,7 @@ public sealed partial class MainWindow
             }
 
             if (targetCard != null)
-                await ResumeGameAsync(targetCard, showTransition: false);
+                await ResumeGameAsync(targetCard, showTransition: false, skipActiveCheck: true);
             else
                 await Task.Run(() => GameSuspend.Resume(targetGameKey));
 
@@ -511,16 +522,16 @@ public sealed partial class MainWindow
         finally
         {
             await curtain.FadeOutAsync();
+            if (targetCard != null) await FocusRunningGameAsync(targetCard);
         }
     }
 
     /// <summary>
-    /// Before launching a second game while another game is actively running (not suspended),
+    /// Before launching or resuming a second game while another game is actively running (not suspended),
     /// asks whether to suspend the running game first, run both, or cancel.
-    /// Respects the 1-suspended-game limit (2 games total: 1 running, 1 suspended).
     /// Returns false only if the user cancelled.
     /// </summary>
-    internal async Task<bool> ConfirmSwitchRunningGameBeforeLaunchAsync(GameCardViewModel launchingCard)
+    internal async Task<bool> ConfirmSwitchRunningGameBeforeLaunchAsync(GameCardViewModel launchingCard, bool isResuming = false)
     {
         var activeGames = ViewModel.AllCards
             .Where(c => c.IsRunning && !c.IsSuspended && !ReferenceEquals(c, launchingCard) && CanSuspendCard(c))
@@ -535,7 +546,8 @@ public sealed partial class MainWindow
         var othersAlreadySuspended = GameSuspend.GetAll()
             .Where(e => !e.GameKey.Equals(launchingKey, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        if (othersAlreadySuspended.Count >= GameSuspend.MaxSuspendedGames)
+        // When resuming a suspended game, it is about to leave the suspended list, so its slot frees up.
+        if (!isResuming && othersAlreadySuspended.Count >= GameSuspend.MaxSuspendedGames)
         {
             var xamlRootLimit = Content?.XamlRoot;
             if (xamlRootLimit == null) return true;
@@ -571,9 +583,23 @@ public sealed partial class MainWindow
             return limitRes == ContentDialogResult.Primary;
         }
 
+        async Task SuspendActiveAsync()
+        {
+            int prevMax = GameSuspend.MaxSuspendedGames;
+            if (isResuming) GameSuspend.MaxSuspendedGames = prevMax + 1;
+            try
+            {
+                await SuspendGameAsync(activeGames[0], skipPrompt: true, next: launchingCard, nextIsLaunched: !isResuming);
+            }
+            finally
+            {
+                if (isResuming) GameSuspend.MaxSuspendedGames = prevMax;
+            }
+        }
+
         if (string.Equals(pref, "Suspend", StringComparison.OrdinalIgnoreCase))
         {
-            await SuspendGameAsync(activeGames[0], skipPrompt: true, next: launchingCard, nextIsLaunched: true);
+            await SuspendActiveAsync();
             return true;
         }
 
@@ -590,7 +616,9 @@ public sealed partial class MainWindow
         var body = new StackPanel { Spacing = 8, MaxWidth = 440 };
         body.Children.Add(new TextBlock
         {
-            Text = L("{0} is currently running. Do you want to suspend it before launching {1}?", activeNames, launchingCard.GameName),
+            Text = isResuming
+                ? L("{0} is currently running. Do you want to suspend it before resuming {1}?", activeNames, launchingCard.GameName)
+                : L("{0} is currently running. Do you want to suspend it before launching {1}?", activeNames, launchingCard.GameName),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13,
         });
@@ -607,7 +635,7 @@ public sealed partial class MainWindow
         {
             Title = L("Another game is running"),
             Content = body,
-            PrimaryButtonText = L("Suspend & launch"),
+            PrimaryButtonText = isResuming ? L("Suspend & resume") : L("Suspend & launch"),
             SecondaryButtonText = L("Run both"),
             CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
@@ -625,7 +653,7 @@ public sealed partial class MainWindow
                 ViewModel.Settings.SwitchRunningGameAction = "Suspend";
                 ViewModel.SaveSettingsPublic();
             }
-            await SuspendGameAsync(activeGames[0], skipPrompt: true, next: launchingCard, nextIsLaunched: true);
+            await SuspendActiveAsync();
             return true;
         }
 

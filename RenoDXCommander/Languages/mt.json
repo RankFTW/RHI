@@ -6658,5 +6658,7 @@
   "Downloading ReShade Async {0} (32-bit)...": "Qed iniżżel ReShade Async {0} (32-bit)...",
   "Downloading ReShade Async {0} (64-bit)...": "Qed iniżżel ReShade Async {0} (64-bit)...",
   "ReShade Async ({0}) is current": "ReShade Async ({0}) huwa aġġornat",
-  "ReShade Async ({0}) ready!": "ReShade Async ({0}) lest!"
+  "ReShade Async ({0}) ready!": "ReShade Async ({0}) lest!",
+  "Suspend & resume": "Issospendi u kompli",
+  "{0} is currently running. Do you want to suspend it before resuming {1}?": "{0} bħalissa qed taħdem. Trid tissospendiha qabel tkompli {1}?"
 }

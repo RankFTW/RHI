@@ -145,6 +145,17 @@ public sealed class GameSuspendService : IGameSuspendService
     private static extern bool IsWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowTextLengthW(IntPtr hWnd);
+
+    private const uint GW_OWNER = 4;
+
+    [DllImport("user32.dll")]
     private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
@@ -765,15 +776,46 @@ public sealed class GameSuspendService : IGameSuspendService
             }
         }
 
-        IntPtr primary = IntPtr.Zero;
+        var liveHwnds = new List<IntPtr>();
         foreach (var hwndVal in entry.HiddenHwnds)
         {
             var ptr = new IntPtr(hwndVal);
             if (!IsWindow(ptr)) continue;
-            ShowWindowAsync(ptr, SW_SHOW);
-            ShowWindowAsync(ptr, SW_RESTORE);
-            if (primary == IntPtr.Zero) primary = ptr;
+            liveHwnds.Add(ptr);
+            ShowWindowAsync(ptr, IsIconic(ptr) ? SW_RESTORE : SW_SHOW);
         }
+
+        // Thawed processes paged out to pagefile.sys may take a moment before their message loop
+        // processes the first ShowWindowAsync; poll up to 500 ms and re-send SW_SHOW until visible.
+        if (liveHwnds.Count > 0)
+        {
+            var deadline = Environment.TickCount64 + 500;
+            int retries = 0;
+            while (Environment.TickCount64 < deadline)
+            {
+                bool allVisible = true;
+                foreach (var ptr in liveHwnds)
+                {
+                    if (!IsWindow(ptr)) continue;
+                    if (!IsWindowVisible(ptr))
+                    {
+                        allVisible = false;
+                        if (retries > 0 && retries % 5 == 0)
+                            ShowWindowAsync(ptr, IsIconic(ptr) ? SW_RESTORE : SW_SHOW);
+                    }
+                }
+                if (allVisible) break;
+                retries++;
+                Thread.Sleep(10);
+            }
+
+            int visibleCount = liveHwnds.Count(p => IsWindow(p) && IsWindowVisible(p));
+            if (visibleCount < liveHwnds.Count)
+                CrashReporter.Log($"[GameSuspendService.ResumeEntryCore] '{entry.GameName}': only {visibleCount}/{liveHwnds.Count} window(s) became visible within 500 ms");
+        }
+
+        IntPtr primary = liveHwnds.FirstOrDefault(p => IsWindow(p) && IsWindowVisible(p));
+        if (primary == IntPtr.Zero && liveHwnds.Count > 0) primary = liveHwnds[0];
 
         if (focusWindow && primary != IntPtr.Zero)
             NativeInterop.ForceToForeground(primary);
@@ -795,6 +837,22 @@ public sealed class GameSuspendService : IGameSuspendService
         return hwnds;
     }
 
+    private static List<long> CollectHiddenTopLevelWindows(HashSet<uint> pids)
+    {
+        var hwnds = new List<long>();
+        EnumWindows((hWnd, _) =>
+        {
+            if (IsWindowVisible(hWnd)) return true;
+            GetWindowThreadProcessId(hWnd, out uint wpid);
+            if (!pids.Contains(wpid)) return true;
+            // Only unowned titled top-level windows so we don't unhide hidden message/helper windows
+            if (GetWindow(hWnd, GW_OWNER) == IntPtr.Zero && GetWindowTextLengthW(hWnd) > 0)
+                hwnds.Add(hWnd.ToInt64());
+            return true;
+        }, IntPtr.Zero);
+        return hwnds;
+    }
+
     /// <summary>Returns true when any PID in <paramref name="pids"/> currently has a visible top-level window.</summary>
     internal static bool HasVisibleWindow(IEnumerable<int> pids)
     {
@@ -802,18 +860,20 @@ public sealed class GameSuspendService : IGameSuspendService
         return pidSet.Count > 0 && CollectVisibleWindows(pidSet).Count > 0;
     }
 
-    /// <summary>Brings the first visible top-level window of any PID in <paramref name="pids"/> to the foreground.</summary>
+    /// <summary>Brings the first visible top-level window of any PID in <paramref name="pids"/> to the foreground,
+    /// falling back to unhiding an unowned titled top-level window if the game got stuck hidden.</summary>
     internal static bool FocusProcessWindow(IEnumerable<int> pids)
     {
         var pidSet = pids.Where(p => p > 0).Select(p => (uint)p).ToHashSet();
         if (pidSet.Count == 0) return false;
         var hwnds = CollectVisibleWindows(pidSet);
+        if (hwnds.Count == 0)
+            hwnds = CollectHiddenTopLevelWindows(pidSet);
         if (hwnds.Count == 0) return false;
         var ptr = new IntPtr(hwnds[0]);
         if (!IsWindow(ptr)) return false;
-        ShowWindowAsync(ptr, SW_SHOW);
-        ShowWindowAsync(ptr, SW_RESTORE);
-        SetForegroundWindow(ptr);
+        ShowWindowAsync(ptr, IsIconic(ptr) ? SW_RESTORE : SW_SHOW);
+        NativeInterop.ForceToForeground(ptr);
         return true;
     }
 

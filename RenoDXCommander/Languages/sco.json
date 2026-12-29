@@ -6763,5 +6763,7 @@
   "Downloading ReShade Async {0} (32-bit)...": "Doonloadin' ReShade Async {0} (32-bit)...",
   "Downloading ReShade Async {0} (64-bit)...": "Doonloadin' ReShade Async {0} (64-bit)...",
   "ReShade Async ({0}) is current": "ReShade Async ({0}) is up tae date",
-  "ReShade Async ({0}) ready!": "ReShade Async ({0}) ready!"
+  "ReShade Async ({0}) ready!": "ReShade Async ({0}) ready!",
+  "Suspend & resume": "Suspend & resume",
+  "{0} is currently running. Do you want to suspend it before resuming {1}?": "{0} is runnin' right noo. Dae ye want tae suspend it afore resumin' {1}?"
 }

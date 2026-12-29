@@ -6795,5 +6795,7 @@
   "Downloading ReShade Async {0} (32-bit)...": "ReShade Async {0} (32-Bit) wird heruntergeladen...",
   "Downloading ReShade Async {0} (64-bit)...": "ReShade Async {0} (64-Bit) wird heruntergeladen...",
   "ReShade Async ({0}) is current": "ReShade Async ({0}) ist aktuell",
-  "ReShade Async ({0}) ready!": "ReShade Async ({0}) bereit!"
+  "ReShade Async ({0}) ready!": "ReShade Async ({0}) bereit!",
+  "Suspend & resume": "Pausieren & fortsetzen",
+  "{0} is currently running. Do you want to suspend it before resuming {1}?": "{0} läuft derzeit. Möchtest du es pausieren, bevor du {1} fortsetzt?"
 }
