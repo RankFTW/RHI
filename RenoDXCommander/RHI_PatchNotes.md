@@ -11,6 +11,10 @@
 
 - **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
 
+### Bug Fixes
+
+- **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
+
 ## v2.9.7.6
 
 ### Changes
