@@ -4,7 +4,7 @@
 
 RHI finds your games on eight storefronts, then installs, updates and removes the mods that make them look and run better. One click per game, with everything backed up and reversible.
 
-**[Download the latest release](https://github.com/RankFTW/RHI/releases/latest)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)** · **[Translate RHI](#translations)**
+**[Download & Patch Notes](https://rankftw.github.io/RHI/download/)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)** · **[Translate RHI](#translations)**
 
 ![RHI showcase cycling through the Spotlight, Tabs (Overview, Extras, Driver Settings) and Classic+ layouts](docs/images/rhi_showcase.gif)
 
@@ -44,21 +44,21 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - Swap **Super Resolution, Ray Reconstruction, Frame Generation and Streamline** versions per game. Originals are always restorable.
 - Set **presets** (including the DLSS 4.5 presets L and M) and **render scale** straight in the driver profile.
 - **Quick Apply** your favourite setup to a game in one click, or **Batch deploy** it to many.
-- **Neural Rendering (DLSS 5)** on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5 and multi-frame generation with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
+- **Neural Rendering (DLSS 5)** on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5 and multi-frame generation with no native DLSS required, per-game SR DLL version picker and HDR peak brightness), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
 - **[DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders)**: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method.
 
 ### Frame generation for any card
 
 - **Multi Frame Generation** (2x to 6x, fixed or dynamic) on RTX 50.
-- **HSF** and **RTX Encore**: frame generation on RTX cards in games that don't have it.
-- **Universal MFG Unlocker, MFG Unlock, DLSSG for SM86 and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards.
+- **HSF** and **RTX Encore**: frame generation on RTX cards in games that don't have it. HSF supports DLSS-G, Intel XeMFG, optional Apex Compute ANR (up to 6x) and optional NVIDIA Reflex 2 Frame Warp.
+- **Universal MFG Unlocker, MFG Unlock, DLSSG for SM86 and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards. MFG Unlock works as a ReShade add-on or standalone DLL (no ReShade needed), with experimental Add frame generation and 32-bit DX9/DX11 support.
 - **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin.
 
 ### NVIDIA driver settings, without the NVIDIA App
 
 - **Per game**: VSync, Low Latency, Smooth Motion, G-Sync, FPS limit, ReBAR, LOD bias and texture filtering.
 - **Global**: shader cache and **Compile shaders now**, G-SYNC on each monitor, DLDSR setups, digital vibrance, output colour depth, and RTX Video Super Resolution and HDR.
-- **Monitors**: resolution, refresh rate, HDR and colour profile for every connected display, plus Windows HDR Calibration in one click.
+- **Monitors & Windows HDR desktop controls**: resolution, refresh rate, HDR and colour profile for every connected display, Windows HDR Calibration in one click, plus **Desktop EOTF Boost** (experimental), **SDR gamma correction** (experimental) and **SDR paper white** in nits (80–480 nits).
 - **Driver updates**: RHI tells you when a new Game Ready or Studio driver is out and installs it for you: just the driver (no NVIDIA App or telemetry), the parts you pick, or NVIDIA's full installer. Your profile settings are backed up and put back.
 - Back up and restore your profiles after a driver reinstall.
 
@@ -74,15 +74,16 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - **[HDR Bridge](https://github.com/danyalziakhan/hdrbridge)**: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12).
 - **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings.
 - **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
-- **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)** and **Ultra+ Mod Manager**, one click away in the top bar.
+- **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)**, **Ultra+ Mod Manager** and **[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** (by Kronir — drive writes, per-app VRAM, SSD health and desktop widget), one click away in the top bar.
 - **VAC warning**: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them.
 
 ### A launcher you'll want to use
 
 - **Three layouts**: **Tabs** (the default), Classic+, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
-- **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes.
+- **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, choose **Background bleed**, **Fullscreen background** or a **Custom image** (with drag-and-zoom **Move background** in Edit layout, artwork brightness, card opacity and translucent bars/panels), toggle **Show buttons** / **Compact view** and **Hide scrollbars**, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots, notes and the **Console**.
 - **Suspend & Resume (Quick Switch)**: pause a running single-player game at 0% CPU and GPU, free its VRAM with RHI's bundled Quick Switch ReShade add-on, and jump straight back in — up to 2 suspended games and 1 active (3 total). Switch with a global hotkey or right from the **RHI Overlay** (which makes Suspend & Resume a much smoother, console-like experience).
-- **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, notes, mod setup, one-click **Quick switch**, and your 5 **Recently played** games (with a full-screen artwork loading splash so you never drop back to the desktop).
+- **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, controller battery level, notes, mod setup, one-click **Quick switch**, and your 5 **Recently played** games (with a full-screen artwork loading splash so you never drop back to the desktop).
+- **Built-in Console**: press **Ctrl + `** (or click **Console** in the status bar) to search the last 2,000 log lines and run `RHI.Cli` commands directly or from dropdowns.
 - **Display modes**: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click.
 - **HDR, resolution and display layout switching** when a game starts (for example from Duplicate to just your HDR display, or temporarily making a specific monitor the Windows **Main display**), and back when it closes.
 - **Collections**, Steam-style search (type `OptiScaler` or `ReLimiter` to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements (newer Xbox games through your own free OpenXBL key), saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it.
@@ -198,6 +199,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS |
+| [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) | Kronir (Kronir10) |
 | Ultra+ Mod Manager | The Ultra+ team |
 | [iMMERSE](https://github.com/martymcmodding/iMMERSE) | Marty McFly |
 | [7-Zip](https://www.7-zip.org/) | Igor Pavlov |
