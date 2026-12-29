@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56402,
-  "generated": "2026-12-28T18:30:19Z",
+  "generated": "2026-12-29T06:36:48Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -1867,10 +1867,10 @@
       "engine": "Unity"
     },
     "A Bird Story": {
-      "steam_appid": 327410,
       "opengl": true,
-      "config_path": "%APPDATA%\\A Bird Story\\",
-      "engine": "RPG Maker"
+      "steam_appid": 327410,
+      "engine": "RPG Maker",
+      "config_path": "%APPDATA%\\A Bird Story\\"
     },
     "A Bird Story (16:9 remaster)": {
       "steam_appid": 327410,
@@ -10682,8 +10682,8 @@
       "steam_appid": 580950
     },
     "Arcane PreRaise": {
-      "steam_appid": 603780,
       "dx9": true,
+      "steam_appid": 603780,
       "engine": "RPG Maker"
     },
     "Arcane Raise": {
@@ -12315,10 +12315,10 @@
       "engine": "AnvilNext"
     },
     "Assassin's Creed Rogue": {
-      "steam_appid": 311560,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed Rogue\\AssassinRogue.ini",
-      "engine": "AnvilNext"
+      "steam_appid": 311560,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed Rogue\\AssassinRogue.ini"
     },
     "Assassin's Creed Shadows": {
       "steam_appid": 3159330,
@@ -20071,10 +20071,12 @@
       "steam_appid": 1094730
     },
     "Black Mesa": {
-      "steam_appid": 362890,
       "dx9": true,
-      "config_path": "<path-to-game>\\bms\\cfg\\, <path-to-game>\\bms\\save\\",
-      "engine": "Source"
+      "vulkan": true,
+      "opengl": true,
+      "steam_appid": 362890,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\bms\\cfg\\, <path-to-game>\\bms\\save\\"
     },
     "Black Mirror": {
       "steam_appid": 581300,
@@ -27465,8 +27467,8 @@
       "engine": "Unreal Engine 5"
     },
     "Captain Tsubasa: Rise of New Champions": {
-      "steam_appid": 1163550,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 1163550
     },
     "Captain Wayne - Vacation Desperation": {
       "steam_appid": 2319790,
@@ -37093,10 +37095,10 @@
       "engine": "Blazing Renderer"
     },
     "Croc: Legend of the Gobbos (2025)": {
-      "steam_appid": 3043940,
       "dx12": true,
-      "config_path": "%APPDATA%\\CrocRemaster\\config.ini",
-      "engine": "Zetta Engine"
+      "steam_appid": 3043940,
+      "engine": "Zetta Engine",
+      "config_path": "%APPDATA%\\CrocRemaster\\config.ini"
     },
     "CrocApoca!! Crocodile Maiden at the End of the World": {
       "steam_appid": 1294620
@@ -40334,10 +40336,10 @@
       "steam_appid": 600580
     },
     "Dark Messiah of Might and Magic": {
-      "steam_appid": 2100,
       "dx9": true,
-      "config_path": "<path-to-game>\\mm\\cfg\\config.cfg, HKEY_CURRENT_USER\\Software\\Valve\\Source\\mm\\Settings\\",
-      "engine": "Source"
+      "steam_appid": 2100,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\mm\\cfg\\config.cfg, HKEY_CURRENT_USER\\Software\\Valve\\Source\\mm\\Settings\\"
     },
     "Dark Miasma": {
       "steam_appid": 1070440,
@@ -50826,10 +50828,10 @@
       "engine": "Build"
     },
     "Duke Nukem 3D: 20th Anniversary World Tour": {
-      "steam_appid": 434050,
       "dx11": true,
-      "config_path": "<path-to-game>\\DUKE3D.CFG, %LOCALAPPDATA%\\Gearbox\\DukeNukem\\profile.dat",
-      "engine": "Build"
+      "steam_appid": 434050,
+      "engine": "Build",
+      "config_path": "<path-to-game>\\DUKE3D.CFG, %LOCALAPPDATA%\\Gearbox\\DukeNukem\\profile.dat"
     },
     "Duke Nukem 3D: Megaton Edition": {
       "steam_appid": 225140,
@@ -61776,11 +61778,10 @@
       "config_path": "<path-to-game>\\Nemo.ini"
     },
     "Finding Paradise": {
-      "steam_appid": 337340,
-      "dx9": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\Finding Paradise - Freebird Games\\",
-      "engine": "RPG Maker"
+      "steam_appid": 337340,
+      "engine": "RPG Maker",
+      "config_path": "%APPDATA%\\Finding Paradise - Freebird Games\\"
     },
     "Finding Teddy": {
       "steam_appid": 259600,
@@ -64268,11 +64269,11 @@
       "steam_appid": 1122450
     },
     "Forspoken": {
-      "steam_appid": 1680880,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\FORSPOKEN\\Steam\\<user-id>\\savestorage\\",
+      "steam_appid": 1680880,
+      "engine": "Luminous Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\39EA002F.FORSPOKEN_n746a19ndrrjg\\SystemAppData\\wgs, %LOCALAPPDATA%\\FORSPOKEN\\MicrosoftStore\\<user-id>\\savestorage\\GraphicsOption.txt",
-      "engine": "Luminous Engine"
+      "config_path": "%LOCALAPPDATA%\\FORSPOKEN\\Steam\\<user-id>\\savestorage\\"
     },
     "Fort Awesome": {
       "steam_appid": 594120
@@ -71083,10 +71084,10 @@
       "engine": "ZenGin"
     },
     "Gothic 1 Remake": {
-      "steam_appid": 1297900,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\G1R\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\G1R\\Saved\\SaveGames\\EnhancedInputUserSettings.sav",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 1297900,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\G1R\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\G1R\\Saved\\SaveGames\\EnhancedInputUserSettings.sav"
     },
     "Gothic 3": {
       "steam_appid": 39500,
@@ -71359,10 +71360,10 @@
       "engine": "RAGE"
     },
     "Grand Theft Auto V Enhanced": {
-      "steam_appid": 3240220,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTAV Enhanced\\settings.xml",
-      "engine": "RAGE"
+      "steam_appid": 3240220,
+      "engine": "RAGE",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTAV Enhanced\\settings.xml"
     },
     "Grand Theft Auto VI": {
       "dx12": true,
@@ -71632,10 +71633,10 @@
       "steam_appid": 1143780
     },
     "Graveyard Keeper": {
-      "steam_appid": 599140,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Lazy Bear Games\\Graveyard Keeper\\",
-      "engine": "Unity"
+      "steam_appid": 599140,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Lazy Bear Games\\Graveyard Keeper\\"
     },
     "Graveyard Keeper 2": {
       "steam_appid": 4358690,
@@ -74461,10 +74462,10 @@
       "engine": "Phoenix (Ensemble Studios)"
     },
     "Halo: Campaign Evolved": {
-      "steam_appid": 2806050,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Meteorite\\Saved\\Config\\<user-id>, %LOCALAPPDATA%\\Meteorite\\Saved\\Config\\Windows\\GameUserSettings.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2806050,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Meteorite\\Saved\\Config\\<user-id>, %LOCALAPPDATA%\\Meteorite\\Saved\\Config\\Windows\\GameUserSettings.ini"
     },
     "Halo: Combat Evolved": {
       "dx9": true,
@@ -95478,10 +95479,10 @@
       "steam_appid": 923900
     },
     "Lightning Returns: Final Fantasy XIII": {
-      "steam_appid": 345350,
       "dx9": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\345350\\remote\\SquareEnix\\LightningReturnsFinalFantasyXIII",
-      "engine": "Crystal Tools"
+      "steam_appid": 345350,
+      "engine": "Crystal Tools",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\345350\\remote\\SquareEnix\\LightningReturnsFinalFantasyXIII"
     },
     "Lightning War": {
       "steam_appid": 788820
@@ -107824,9 +107825,10 @@
       "steam_appid": 936590
     },
     "Moonscars": {
+      "dx11": true,
       "steam_appid": 1374970,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Black Mermaid\\Moonscars\\CustomInputs.json, %USERPROFILE%\\AppData\\LocalLow\\Black Mermaid\\Moonscars\\GameOptions.json",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Black Mermaid\\Moonscars\\CustomInputs.json, %USERPROFILE%\\AppData\\LocalLow\\Black Mermaid\\Moonscars\\GameOptions.json"
     },
     "Moonshine Inc.": {
       "steam_appid": 1066760
@@ -116410,8 +116412,8 @@
       "engine": "Unity"
     },
     "Oceanhorn: Monster of Uncharted Seas": {
-      "steam_appid": 339200,
       "dx10": true,
+      "steam_appid": 339200,
       "config_path": "<path-to-game>\\SaveFiles\\metadata-local.sav"
     },
     "Oceanlust: Erotic Descent": {
@@ -130464,12 +130466,12 @@
       "engine": "Unity"
     },
     "Quantum Break": {
-      "steam_appid": 474960,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\QuantumBreak\\renderer.ini",
+      "steam_appid": 474960,
+      "engine": "Northlight",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.QuantumBreak_8wekyb3d8bbwe\\LocalState\\renderer.ini",
-      "engine": "Northlight"
+      "config_path": "%LOCALAPPDATA%\\QuantumBreak\\renderer.ini"
     },
     "Quantum Chess": {
       "steam_appid": 453870
@@ -130623,10 +130625,10 @@
       "engine": "Ren'Py"
     },
     "Queen's Domain": {
-      "steam_appid": 1799840,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\QueensDomain\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1799840,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\QueensDomain\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Queen's Garden: Halloween": {
       "steam_appid": 726100
@@ -133206,12 +133208,12 @@
       "steam_appid": 500170
     },
     "Ready or Not": {
-      "steam_appid": 1144200,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\Windows",
+      "steam_appid": 1144200,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\WinGDK",
-      "engine": "Unreal Engine 4"
+      "config_path": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\Windows"
     },
     "Ready to Read with Pooh": {},
     "Ready, Aim, Splat!": {
@@ -163797,8 +163799,8 @@
       "engine": "Unity"
     },
     "Tales of Zestiria": {
-      "steam_appid": 351970,
       "dx9": true,
+      "steam_appid": 351970,
       "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Games\\Tales of Zestiria\\"
     },
     "Tales of a Spymaster": {
@@ -176338,11 +176340,11 @@
       "steam_appid": 1031850
     },
     "The Witcher": {
-      "steam_appid": 20900,
       "dx9": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\CD Projekt RED\\Witcher\\Settings\\, HKEY_CURRENT_USER\\Software\\CD Projekt RED\\Witcher\\Bindings\\",
-      "engine": "Aurora"
+      "steam_appid": 20900,
+      "engine": "Aurora",
+      "config_path": "HKEY_CURRENT_USER\\Software\\CD Projekt RED\\Witcher\\Settings\\, HKEY_CURRENT_USER\\Software\\CD Projekt RED\\Witcher\\Bindings\\"
     },
     "The Witcher 2: Assassins of Kings": {
       "steam_appid": 20920,
@@ -177644,10 +177646,10 @@
       "steam_appid": 560300
     },
     "Thymesia": {
-      "steam_appid": 1343240,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\PlagueProject\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1343240,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\PlagueProject\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Tia.sav": {
       "steam_appid": 996230
@@ -179220,10 +179222,10 @@
       "engine": "Unreal Engine 3"
     },
     "Tom Clancy's Rainbow Six: Vegas 2": {
-      "steam_appid": 15120,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ubisoft\\R6Vegas2\\, <path-to-game>\\KellerGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 15120,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ubisoft\\R6Vegas2\\, <path-to-game>\\KellerGame\\Config\\"
     },
     "Tom Clancy's SSN": {},
     "Tom Clancy's Splinter Cell": {
@@ -179789,9 +179791,9 @@
     },
     "Torchlight III": {
       "steam_appid": 1030210,
-      "config_path": "<path-to-game>\\Frontiers\\Saved\\Config\\WindowsNoEditor\\",
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\PerfectWorldEntertainment.TorchlightFrontiers_jrajkyc4tsa6w\\LocalCache\\Local\\Frontiers\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "config_path": "<path-to-game>\\Frontiers\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Torchlight: Infinite": {
       "steam_appid": 1974050,
@@ -179853,10 +179855,10 @@
       "dx9": true
     },
     "Torment: Tides of Numenera": {
-      "steam_appid": 272270,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\InXile Entertainment\\Torment\\",
-      "engine": "Unity"
+      "steam_appid": 272270,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\InXile Entertainment\\Torment\\"
     },
     "Tormented 12": {
       "steam_appid": 391380
@@ -188954,7 +188956,8 @@
       "steam_appid": 1155620
     },
     "Vital Shell": {
-      "steam_appid": 3741860
+      "steam_appid": 3741860,
+      "config_path": "%APPDATA%\\Vital Shell"
     },
     "Vitamin Girl": {
       "steam_appid": 718910
@@ -189403,7 +189406,8 @@
       "steam_appid": 392600
     },
     "Volvy’s Adventure: Reslimed": {
-      "steam_appid": 4523120
+      "steam_appid": 4523120,
+      "config_path": "%LOCALAPPDATA%\\Volvys_Adventure_6\\default\\"
     },
     "Vomitoreum": {
       "steam_appid": 1549750,
@@ -190972,8 +190976,8 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\NeoCore Games\\Warhammer Martyr\\, %USERPROFILE%\\Documents\\NeocoreGames\\Warhammer Martyr\\"
     },
     "Warhammer 40,000: Kill Team": {
-      "steam_appid": 275610,
-      "dx10": true
+      "dx10": true,
+      "steam_appid": 275610
     },
     "Warhammer 40,000: Mechanicus": {
       "steam_appid": 673880,

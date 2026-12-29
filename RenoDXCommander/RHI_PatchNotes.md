@@ -5,9 +5,12 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## Unreleased
+## v2.9.7.7 Beta
 
 ### New
+
+- **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
+
 - **Play older games with NR Nexus Bridge.** Install NR Nexus from Neural Rendering as usual. RHI picks the matching Bridge for 32-bit games and older renderers, and offers to install the required graphics converter for DirectDraw, early Direct3D, DirectX 8 or Glide games in the same operation. It reuses compatible existing converters and keeps the 64-bit Carrier separate. In **Display → Fullscreen mode**, choose **Follow the game** or **Force borderless fullscreen**.
 - **Convert DirectDraw, early Direct3D, DirectX 8 and Glide games.** Choose a supported converter under **Extras → API Upgrades**, review the files and install one converter at a time. RHI checks for conflicting files and keeps track of what it installed.
 - **NR Nexus Bridge follows the selected Source renderer.** Installs use the renderer module and executable selected for the game, keeping the matching local proxy and launch options even when they live in different game folders.

@@ -131,7 +131,7 @@ RHI.Cli driver status | driver check         # installed vs. latest NVIDIA drive
 RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...|global] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30] [--present-method auto|native|dxgi|global]
 RHI.Cli driver-settings "<game>" --reset     # the game's NVIDIA profile back to defaults (needs Admin Mode)
 RHI.Cli settings                             # show RHI's global settings snapshot
-RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--global-present-method/--global-dxvk-as-native/--reshade-banner/--check-dxvk/--check-luma/--restart)
+RHI.Cli settings set --language es --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--global-present-method/--global-dxvk-as-native/--reshade-banner/--check-dxvk/--check-luma/--restart)
 RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
 RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
 RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of RHI
