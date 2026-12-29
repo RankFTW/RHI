@@ -6530,5 +6530,21 @@
   "Save snipped images to disk": "Issejvja stampi maqtugħa fuq id-disk",
   "this GPU": "din il-GPU",
   "When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.": "Meta Mixgħul, l-istampi maqtugħa jiġu ssejvjati fil-folder Screenshots u kkopjati fil-clipboard. Meta Mitfi, l-istampi maqtugħa jmorru direttament fil-clipboard mingħajr ma jissejvjaw fajl fuq id-disk.",
-  "Custom max size (MB)": "Daqs massimu personalizzat (MB)"
+  "Custom max size (MB)": "Daqs massimu personalizzat (MB)",
+  "Aim with your controller's motion sensors in supported games.": "Immina bis-sensuri tal-moviment tal-kontrollur tiegħek fil-logħob appoġġjat.",
+  "Another installation is in progress.": "Diġà għaddejja installazzjoni oħra.",
+  "Circle": "Ċirku",
+  "Cross": "Salib",
+  "Deadzone shape": "Forma taż-żona mejta",
+  "For offline games only. Increase anti-deadzone until small movements register. Raise the buffer if the stick drifts.": "Għal-logħob offline biss. Żid l-anti-deadzone sakemm jinqabdu movimenti żgħar. Żid il-buffer jekk l-istikka tiċċaqlaq waħedha.",
+  "Left stick anti-deadzone": "Anti-deadzone tal-istikka tax-xellug",
+  "Left stick buffer": "Buffer tal-istikka tax-xellug",
+  "Reduce the movement needed to register a stick input. Set each stick separately in the cog or RHI Overlay.": "Naqqas il-moviment meħtieġ biex tiġi rreġistrata azzjoni tal-istikka. Issettja kull stikka għal rasha mill-ingranaġġ jew mill-RHI Overlay.",
+  "Reset to defaults": "Irrisettja għall-valuri predefiniti",
+  "RHI cannot safely replace or remove {0}. Check the game folder for another mod or backup.": "RHI ma jistax jissostitwixxi jew ineħħi {0} b'mod sikur. Iċċekkja l-folder tal-logħba għal mod ieħor jew backup.",
+  "Right stick anti-deadzone": "Anti-deadzone tal-istikka tal-lemin",
+  "Right stick buffer": "Buffer tal-istikka tal-lemin",
+  "Square": "Kwadru",
+  "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Uża d-DLL ta' XInput li tgħabbi l-logħba. Għal Windows.Gaming.Input uża version.dll. Agħlaq il-logħba qabel tinstalla jew tneħħi.",
+  "{0} is used by {1}. Choose another DLL name.": "{1} juża {0}. Agħżel isem ieħor għad-DLL."
 }

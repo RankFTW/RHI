@@ -846,6 +846,7 @@ public partial class MainViewModel
         }
 
         ApplyGyro4AllRecord(card, Gyro4AllSvc.GetRecords());
+        card.AntiDeadzoneDll = Services.AntiDeadzoneService.Detect(card.InstallPath)?.Dll;
 
         // The ReShade, ReLimiter and Display Commander ⚙ buttons are greyed out until this ran. As in BuildCards: games
         // without DLSS never get it from ApplyDlssDetection. A few file checks, done before the game's page opens.

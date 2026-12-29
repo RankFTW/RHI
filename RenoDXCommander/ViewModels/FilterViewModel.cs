@@ -619,6 +619,7 @@ public partial class FilterViewModel : ObservableObject
             || (card.IsDofFixInstalled && (TagMatches("DOF Fix", q) || TagMatches("DOFFix", q)))
             || (card.IsRefInstalled && (TagMatches("RE Framework", q) || TagMatches("REFramework", q)))
             || (card.IsDxvkInstalled && TagMatches("DXVK", q))
+            || (card.AntiDeadzoneDll != null && TagMatches("Anti-Deadzone", q))
             || (card.IsGyro4AllInstalled && TagMatches("Gyro4All", q))
             || (card.MfgAdaInstalled && (TagMatches("MFG Unlock", q) || TagMatches("MFG", q)))
             || (card.Rtx40MfgInstalled && (TagMatches("Universal MFG", q) || TagMatches("Universal MFG Unlocker", q) || TagMatches("RTX 40 MFG", q) || TagMatches("MFG", q))))

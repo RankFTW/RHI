@@ -166,6 +166,7 @@ public static class GraphicsApiDetector
         public readonly HashSet<GraphicsApiType> All = [];
         public readonly HashSet<string> LegacyDlls = new(StringComparer.OrdinalIgnoreCase);
         public bool HasDxgi;
+        public string? XInput;
         public bool Engine, Core, IsDll;
         public int Bits;
         public GraphicsApiType? UnrealSelection;
@@ -208,6 +209,8 @@ public static class GraphicsApiDetector
             return [];
         }
     }
+
+    internal static string? ImportedXInput(string exe) => ReadImports(exe)?.XInput;
 
     private static Imports? ReadImports(string path)
     {
@@ -286,6 +289,8 @@ public static class GraphicsApiDetector
             int end = name[..count].IndexOf((byte)0);
             if (end <= 0) continue;
             var dll = Encoding.ASCII.GetString(name[..end]);
+            if (imports.XInput == null && dll.StartsWith("xinput", StringComparison.OrdinalIgnoreCase))
+                imports.XInput = AntiDeadzoneService.Names.FirstOrDefault(n => n.Equals(dll, StringComparison.OrdinalIgnoreCase));
             if (!delay && dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
             if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;
             if (!delay && dll.Equals("core.dll", StringComparison.OrdinalIgnoreCase)) imports.Core = true;

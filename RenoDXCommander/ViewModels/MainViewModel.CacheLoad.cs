@@ -809,6 +809,7 @@ public partial class MainViewModel
             }
 
             ApplyGyro4AllRecord(newCard, gyroRecords);
+            newCard.AntiDeadzoneDll = Services.AntiDeadzoneService.Detect(newCard.InstallPath)?.Dll;
 
             // DXVK state from pre-indexed tracking records: prefer Name+Store match, fallback to Name+InstallPath
             if (!dxvkByNameStore.TryGetValue((game.Name, gameStore), out var dxvkRec))

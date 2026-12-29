@@ -6667,5 +6667,21 @@
   "Save snipped images to disk": "Bild-Ausschnitte auf Festplatte speichern",
   "this GPU": "dieser GPU",
   "When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.": "Wenn Ein, werden Bild-Ausschnitte im Screenshots-Ordner gespeichert und in die Zwischenablage kopiert. Wenn Aus, landen sie direkt in der Zwischenablage, ohne eine Datei zu speichern.",
-  "Custom max size (MB)": "Benutzerdefinierte Maximalgröße (MB)"
+  "Custom max size (MB)": "Benutzerdefinierte Maximalgröße (MB)",
+  "Aim with your controller's motion sensors in supported games.": "Ziele in unterstützten Spielen mit den Bewegungssensoren deines Controllers.",
+  "Another installation is in progress.": "Eine andere Installation läuft bereits.",
+  "Circle": "Kreis",
+  "Cross": "Kreuz",
+  "Deadzone shape": "Form der Totzone",
+  "For offline games only. Increase anti-deadzone until small movements register. Raise the buffer if the stick drifts.": "Nur für Offline-Spiele. Erhöhe die Anti-Totzone, bis kleine Bewegungen erkannt werden. Erhöhe den Puffer, wenn der Stick driftet.",
+  "Left stick anti-deadzone": "Anti-Totzone des linken Sticks",
+  "Left stick buffer": "Puffer des linken Sticks",
+  "Reduce the movement needed to register a stick input. Set each stick separately in the cog or RHI Overlay.": "Verringere die Bewegung, die für eine Stick-Eingabe nötig ist. Stelle jeden Stick einzeln über das Zahnrad oder das RHI Overlay ein.",
+  "Reset to defaults": "Auf Standardwerte zurücksetzen",
+  "RHI cannot safely replace or remove {0}. Check the game folder for another mod or backup.": "RHI kann {0} nicht sicher ersetzen oder entfernen. Prüfe den Spielordner auf andere Mods oder Sicherungen.",
+  "Right stick anti-deadzone": "Anti-Totzone des rechten Sticks",
+  "Right stick buffer": "Puffer des rechten Sticks",
+  "Square": "Quadrat",
+  "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Verwende die XInput-DLL, die das Spiel lädt. Nutze für Windows.Gaming.Input die version.dll. Schließe das Spiel vor der Installation oder Deinstallation.",
+  "{0} is used by {1}. Choose another DLL name.": "{1} verwendet {0}. Wähle einen anderen DLL-Namen."
 }

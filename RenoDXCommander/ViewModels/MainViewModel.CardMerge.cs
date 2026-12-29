@@ -69,6 +69,7 @@ public partial class MainViewModel
             e.DxvkRecord = f.DxvkRecord;
             e.DxvkEnabled = f.DxvkEnabled;
         }
+        if (!keep.HasFlag(CardParts.AntiDeadzone)) e.AntiDeadzoneDll = f.AntiDeadzoneDll;
         if (!keep.HasFlag(CardParts.Gyro4All))
         {
             e.Gyro4AllRecord = f.Gyro4AllRecord;

@@ -99,7 +99,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]Unity Upscaler Bridge[/b]: DLSS, FSR and XeSS through OptiScaler in Unity games that only have TAA, or no TAA at all
 [*][b]HDR Bridge[/b]: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12)
-[*][b]Gyro4All[/b]: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings
+[*][b]Anti-Deadzone[/b] in Extras → Controller adjusts each stick separately, with live tuning in the RHI Overlay.
+[*][b]Gyro4All[/b]: aim with your controller's gyro in single-player games, managed from Extras → Controller
 [*][b]Custom DLLs[/b]: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one
 [*][b]ZeroHook[/b] and [b]Ultra+ Mod Manager[/b], one click away in the top bar
 [*][b]VAC warning[/b]: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them

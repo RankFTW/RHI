@@ -9,11 +9,12 @@ public partial record PipeCommand
 {
     private static readonly string[] ToolCommands =
     {
-        "tune", "untune", "display-layout", "monitor", "gyro4all", "app-update", "cache", "zerohook", "ultraplus-manager", "starlit-observatory", "capture",
+        "tune", "untune", "display-layout", "monitor", "anti-deadzone", "gyro4all", "app-update", "cache", "zerohook", "ultraplus-manager", "starlit-observatory", "capture",
     };
 
     /// <summary>Requests that can download, install or wait for Windows' permission prompt.</summary>
     private static bool IsLongToolRequest(string command) => command is
+        "anti-deadzone" or
         "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory" or "capture"
         or "display-mode-edit" or "display-mode-custom";
 
@@ -81,6 +82,8 @@ public partial record PipeCommand
                     _ => null,
                 };
 
+            case "anti-deadzone":
+                return rest.Count == 2 && IsOneOf(sub, "status", "install", "set", "reset", "uninstall") ? Make(command, sub, rest[1]) : null;
             case "gyro4all":
                 return rest.Count == 2 && IsOneOf(sub, "status", "install", "adopt", "uninstall", "fix-runtimes") ? Make("gyro4all", sub, rest[1]) : null;
 

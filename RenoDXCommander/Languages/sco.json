@@ -6635,5 +6635,21 @@
   "Save snipped images to disk": "Save snipped images tae disk",
   "this GPU": "this GPU",
   "When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.": "When On, snipped images are saved tae yer Screenshots folder an' copied tae the clipboard. When Off, snipped images gang straight tae the clipboard wi'oot savin' a file tae disk.",
-  "Custom max size (MB)": "Custom max size (MB)"
+  "Custom max size (MB)": "Custom max size (MB)",
+  "Aim with your controller's motion sensors in supported games.": "Aim wi' yer controller's motion sensors in supported games.",
+  "Another installation is in progress.": "Anither installation is under way.",
+  "Circle": "Circle",
+  "Cross": "Cross",
+  "Deadzone shape": "Deadzone shape",
+  "For offline games only. Increase anti-deadzone until small movements register. Raise the buffer if the stick drifts.": "For offline games only. Turn up anti-deadzone till wee movements register. Raise the buffer if the stick drifts.",
+  "Left stick anti-deadzone": "Left stick anti-deadzone",
+  "Left stick buffer": "Left stick buffer",
+  "Reduce the movement needed to register a stick input. Set each stick separately in the cog or RHI Overlay.": "Reduce the movement needed tae register a stick input. Set each stick separately in the cog or RHI Overlay.",
+  "Reset to defaults": "Reset tae defaults",
+  "RHI cannot safely replace or remove {0}. Check the game folder for another mod or backup.": "RHI cannae safely replace or remove {0}. Check the game folder for anither mod or backup.",
+  "Right stick anti-deadzone": "Right stick anti-deadzone",
+  "Right stick buffer": "Right stick buffer",
+  "Square": "Square",
+  "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game afore installing or removing.",
+  "{0} is used by {1}. Choose another DLL name.": "{0} is used by {1}. Pick anither DLL name."
 }

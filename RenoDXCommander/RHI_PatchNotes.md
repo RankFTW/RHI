@@ -5,9 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.7 Beta 2
+## v2.9.7.7 Beta 3
 
 ### New
+
+- **Controller tools in Extras.** Adjust the left and right sticks separately with **Anti-Deadzone**. Set a buffer to prevent drift, change the response shape or disable adjustments while playing from the RHI Overlay. RHI installs the component only in games you choose. For offline games using XInput or Windows.Gaming.Input. Based on [RicardoMercy's Anti-Deadzone Manager](https://github.com/RicardoMercy/Anti-Deadzone-Manager). **Gyro4All** has moved from Game Settings to **Extras → Controller**. Existing installs keep their settings.
 
 - **Built-in gameplay recording, Instant Replay, and HDR snipping (experimental).** Record gameplay, desktop monitors, or cropped regions to MP4 using your GPU's hardware encoder (NVIDIA NVENC, AMD AMF, or Intel QSV) — no NVIDIA App required, zero game DLL injection (anti-cheat safe), with native **10-bit HDR10 (HEVC Main10 / AV1)** and SDR support plus system audio and optional microphone track.
   - Turn it on under **Settings → Overlay, Quick Switch & Achievements → Capture & Instant Replay** (organised into **General & Instant Replay**, **Video & Quality**, **Audio**, **Indicators & Cursor**, and **Hotkeys**), pick your codec, HDR mode, frame rate, bitrate, **Max file size** cap (presets or **Custom** MB), replay length (15 s – 5 min), capture target (Auto game/desktop or full Desktop), optional corner status dots (green for Instant Replay, red for recording — excluded from recordings), completion ding sound, and hotkeys (defaults **Alt + Z** for the Recording flyout, **Alt + F9** to record, **Alt + F10** to save replay, **Shift + Alt + F9** to record a region, **Shift + Alt + S** to snip an HDR PNG image).
@@ -15,6 +17,8 @@
   - Open the right-side **Recording** flyout directly over any game with **Alt + Z** (or from the **RHI Overlay**) to change capture settings (Instant Replay automatically restarts with updated settings), record, snip, or save replays without pausing the game; browse saved `.mp4` clips in Spotlight's new **Clips** card, or drive it from `RHI.Cli` and MCP (`capture` / `rhi_capture`).
 
 - **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
+
+- **RHI.Cli and MCP.** Use `anti-deadzone` or `rhi_anti_deadzone` to install, inspect, adjust, reset or remove a game's controller profile and proxy.
 
 ### Bug Fixes
 

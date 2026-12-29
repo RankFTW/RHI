@@ -1253,6 +1253,7 @@ public partial class MainViewModel
                 }
             }
             ApplyGyro4AllRecord(newCard, gyroRecords);
+            newCard.AntiDeadzoneDll = Services.AntiDeadzoneService.Detect(newCard.InstallPath)?.Dll;
             LogPhase("OptiScaler");
 
             // ── DXVK detection ─────────────────────────────────────────────────

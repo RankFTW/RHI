@@ -78,6 +78,7 @@ public sealed partial class MainWindow
         Add("UE DOF Fix", c.DofFixStatus, c.DofFixInstalledVersion);
         Add("OptiScaler", c.OsStatus, c.OsInstalledVersion);
         Add("DXVK", c.DxvkStatus, c.DxvkInstalledVersion);
+        if (c.AntiDeadzoneDll is { } proxy) managed["Anti-Deadzone"] = proxy;
         if (c.Gyro4AllRecord is { } gyro) managed["Gyro4All"] = gyro.InstalledVersion ?? GameChangeLog.Unknown;
 
         var files = new Dictionary<string, string>(StringComparer.Ordinal);

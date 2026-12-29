@@ -429,6 +429,17 @@ internal sealed partial class OverlayWindow
         }
         if (MakeUltraPlusButton(card) is { } upButton) gameBody.Children.Add(upButton); // unlock_extra.txt only
         _gameBox.Children.Add(MakeCard(L("This game"), gameBody, stretch: true));
+        if (card.AntiDeadzoneDll != null && card.InstallPath is { Length: > 0 } dir)
+        {
+            var host = new StackPanel();
+            _gameBox.Children.Add(MakeCard(AntiDeadzoneService.Name, host, stretch: true));
+            UIFactory.Safe(async () =>
+            {
+                var profile = await Task.Run(() => AntiDeadzoneService.Detect(dir));
+                if (profile != null && ReferenceEquals(_game?.Card, card))
+                    host.Children.Add(new AntiDeadzoneEditor(profile.Settings, dir).Body);
+            });
+        }
     }
 
     // ── Info and links ────────────────────────────────────────────────────────

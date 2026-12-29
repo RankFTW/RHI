@@ -124,6 +124,7 @@ RHI.Cli tune game "<game>" [--preset "RHI Tuned"] [--dry-run]   # one-step setup
 RHI.Cli tune game "<game>" --update [--dry-run]   # after editing a preset: apply what changed to a game tuned with it
 RHI.Cli untune "<game>" [--dry-run]          # undo what Tune changed
 RHI.Cli tune preset add|edit "<name>" [--copy-from "<preset>"|empty] [--set Name=Value]... [--unset "A;B"]
+RHI.Cli anti-deadzone status|install|set|reset|uninstall "<game>" [--dll-name xinput1_3.dll] [--enabled on|off] [--shape circle|square|cross] [--left 12] [--left-buffer 2] [--right 8] [--right-buffer 1]
 RHI.Cli gyro4all status|install|adopt|uninstall|fix-runtimes "<game>" [--dll-name version.dll]
 RHI.Cli shaders remove "<game>"              # take RHI's shader packs out, Shaders = Off
 RHI.Cli report "<game>"                      # full diagnostic support report JSON
@@ -271,6 +272,7 @@ add-ons). Several options in one command are all checked before any is applied.
   alone.
 - **MFG**: `--fg-count` needs FG Mode Fixed; `--fg-max` and `--fg-target` need
   Dynamic. Changing the mode clears the other mode's values.
+- **Anti-Deadzone** (`rhi_anti_deadzone`) in Extras → Controller is per game and offline only. Install with the game closed. RHI checks executable imports and falls back to xinput1_4.dll. Override with xinput1_3.dll, xinput9_1_0.dll or version.dll for Windows.Gaming.Input. Set percentages from 0 to 100 live with install or set. Reset restores zero adjustment. Uninstall with the game closed.
 - **Gyro4All** is for offline single-player games. `status` shows the author's
   compatibility notes. A copy installed by hand has to be adopted before RHI
   can update or uninstall it.

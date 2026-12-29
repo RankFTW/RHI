@@ -163,6 +163,8 @@ public sealed partial class MainWindow
     private async Task<List<string>> InstalledLabelsAsync(GameCardViewModel card)
     {
         var names = ControlCommands.StatusComponents.Where(id => IsComponentInstalled(card, id)).Select(BackupComponents.Label).ToList();
+        if (card.AntiDeadzoneDll != null) names.Add("Anti-Deadzone");
+        if (card.IsGyro4AllInstalled) names.Add("Gyro4All");
         names.AddRange(await Task.Run(() => TuneExtraIds.All.Where(id => _detailPanelBuilder.TuneExtraInstalled(card, id))
             .Select(DetailPanelBuilder.TuneExtraLabel).ToList()));
         return names.Distinct().ToList();
@@ -389,6 +391,11 @@ public sealed partial class MainWindow
                 });
         foreach (var dll in await Task.Run(() => ViewModel.CustomDlls.GetRecords(card.GameName, store).ToList()))
             await Step(dll.Source, () => Task.Run(() => ViewModel.CustomDlls.Remove(MainViewModel.CustomDllGameFor(card), dll.Source)));
+        if (card.AntiDeadzoneDll != null) await Step("Anti-Deadzone", async () =>
+        {
+            if (await ViewModel.ChangeAntiDeadzoneAsync(card, remove: true) is { } error)
+                throw new InvalidOperationException(error);
+        });
         if (card.IsGyro4AllInstalled) await Step("Gyro4All", () => ViewModel.UninstallGyro4AllAsync(card));
 
         if (card.IsOsInstalled) await Now("OptiScaler", () => _installEventHandler.UninstallOptiScaler(card));

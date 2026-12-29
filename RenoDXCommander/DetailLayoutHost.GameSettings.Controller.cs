@@ -1,4 +1,4 @@
-// DetailLayoutHost.GameSettings.Controller.cs -- Game settings › Controller: Gyro4All (native gyro aiming mod).
+// DetailLayoutHost.GameSettings.Controller.cs -- Extras › Controller: Gyro4All (native gyro aiming mod).
 using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
@@ -15,7 +15,7 @@ internal sealed partial class DetailLayoutHost
     /// Gyro4All install row: DLL name (winmm.dll or version.dll), Install / Update, Uninstall, Open folder and a link
     /// to the supported games. The DLL name can only change while the mod isn't installed.
     /// </summary>
-    private void AddGyro4AllRow(StackPanel rows, GameCardViewModel card)
+    internal void AddGyro4AllRow(StackPanel rows, GameCardViewModel card)
     {
         var vm = _window.ViewModel;
         const double width = 330;

@@ -28,6 +28,8 @@ internal static class ExtraIds
     public const string HdrBridge = TuneExtraIds.HdrBridge;
     public const string Dxvk = TuneExtraIds.Dxvk;
     public const string DgVoodoo = TuneExtraIds.DgVoodoo;
+    public const string Gyro = "Gyro4All";
+    public const string AntiDeadzone = "AntiDeadzone";
     public const string CustomDlls = "CustomDlls";
 }
 
@@ -49,6 +51,8 @@ public partial class DetailPanelBuilder
     {
         ExtraIds.AsiLoader => "ASI Loader",
         ExtraIds.OptiScaler => "OptiScaler",
+        ExtraIds.Gyro => "Gyro4All",
+        ExtraIds.AntiDeadzone => AntiDeadzoneService.Name,
         ExtraIds.CustomDlls => L("Custom DLLs"),
         _ => TuneExtraLabel(id),
     };

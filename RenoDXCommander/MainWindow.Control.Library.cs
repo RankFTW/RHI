@@ -18,6 +18,7 @@ public sealed partial class MainWindow
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
         "display-mode-edit" or "display-mode-custom" or "display-mode-options" or "display-layout" or "monitors" or
+        "anti-deadzone" or
         "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory" or "capture";
 
     private Task<ControlReply> RunSettingsGameControlRequestAsync(string command, ControlRequest request) => command switch
@@ -50,6 +51,7 @@ public sealed partial class MainWindow
         "display-mode-options" => Task.FromResult(BuildDisplayModeOptionsReply()),
         "display-layout" => RunDisplayLayoutForControlAsync(request),
         "monitors" => RunMonitorsForControlAsync(request),
+        "anti-deadzone" => RunAntiDeadzoneAsync(request),
         "gyro4all" => RunGyro4AllForControlAsync(request),
         "shaders-remove" => RunShadersRemoveForControlAsync(request),
         "app-update" => RunAppUpdateForControlAsync(request),
@@ -86,7 +88,7 @@ public sealed partial class MainWindow
     }
 
     private ControlReply? ControlGameBusy(GameCardViewModel card)
-        => _tuneBusyGames.Contains(MainViewModel.DisplayModeKey(card)) || card.IsInstalling || card.RsIsInstalling
+        => _tuneBusyGames.Contains(MainViewModel.DisplayModeKey(card)) || card.AntiDeadzoneBusy || card.IsInstalling || card.RsIsInstalling
             ? ControlErrors.GameBusy(card.GameName) : null;
 
     private static ControlReply VacConfirmation(GameCardViewModel card) => ControlErrors.NeedsConfirmation(

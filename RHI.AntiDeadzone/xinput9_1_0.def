@@ -1,0 +1,5 @@
+EXPORTS
+    XInputGetCapabilities           @2
+    XInputGetDSoundAudioDeviceGuids @3
+    XInputGetState                  @4
+    XInputSetState                  @5

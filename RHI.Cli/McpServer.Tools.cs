@@ -83,6 +83,9 @@ public static partial class McpServer
                 return Send("monitors", QuickTimeout, null, "monitor", "color-profile", "sdr-gamma", "gamma", "black-floor", "pause-for-hdr", "restore-on-exit",
                     "eotf-boost", "boost-strength", "boost-peak", "boost-roll-off", "paper-white", "follow-windows");
 
+            case "rhi_anti_deadzone":
+                return Text("game") == null ? Wrong("Missing required argument 'game'.") : Send("anti-deadzone", InstallTimeout, action ?? "status",
+                    "dll-name", "enabled", "shape", "left", "left-buffer", "right", "right-buffer");
             case "rhi_gyro4all":
                 return Text("game") == null ? Wrong("Missing required argument 'game'.") : Send("gyro4all", InstallTimeout, action ?? "status", "dll-name", "force");
 
@@ -167,6 +170,18 @@ public static partial class McpServer
             ("boost-strength", "integer", "Boost strength from 0 to 100 percent", false),
             ("boost-peak", "integer", "Peak brightness in nits from 80 to 10000, or 0 for the profile peak", false),
             ("boost-roll-off", "boolean", "Gradually reduce boost near peak brightness", false)));
+
+        yield return Tool("rhi_anti_deadzone", "Offline games only. Manage RHI's stick adjustment proxy. Set and reset work live.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("action", "string", "status (default), install, set, reset, uninstall", false),
+            ("dll-name", "string", "Install only: xinput1_4.dll, xinput1_3.dll, xinput9_1_0.dll or version.dll (WGI)", false),
+            ("enabled", "boolean", "Enable processing", false),
+            ("shape", "string", "circle, square or cross", false),
+            ("left", "number", "Left anti-deadzone percent (0-100)", false),
+            ("left-buffer", "number", "Left buffer percent (0-100)", false),
+            ("right", "number", "Right anti-deadzone percent (0-100)", false),
+            ("right-buffer", "number", "Right buffer percent (0-100)", false)));
 
         yield return Tool("rhi_gyro4all", "Gyro4All (native gyro aiming for offline single-player games): status with its compatibility list entry, install or update, adopt a copy installed by hand, uninstall, or fix old Visual C++ files that turn gyro off.", Schema(
             ("game", "string", "Game name", true),

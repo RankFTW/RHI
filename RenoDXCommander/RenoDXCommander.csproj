@@ -42,6 +42,20 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <!-- Keep the game proxies inside RHI so Windows cannot load them beside the app. -->
+  <ItemGroup>
+    <ControllerSources Include="..\RHI.AntiDeadzone\*.cpp;..\RHI.AntiDeadzone\*.h;..\RHI.AntiDeadzone\*.def;..\RHI.AntiDeadzone\*.rc;..\RHI.AntiDeadzone\LICENSE;..\RHI.AntiDeadzone\build.ps1" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x64\xinput.dll" LogicalName="RHI.AntiDeadzone.x64.xinput.dll" WithCulture="false" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x64\xinput9_1_0.dll" LogicalName="RHI.AntiDeadzone.x64.xinput9_1_0.dll" WithCulture="false" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x64\version.dll" LogicalName="RHI.AntiDeadzone.x64.version.dll" WithCulture="false" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x86\xinput.dll" LogicalName="RHI.AntiDeadzone.x86.xinput.dll" WithCulture="false" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x86\xinput9_1_0.dll" LogicalName="RHI.AntiDeadzone.x86.xinput9_1_0.dll" WithCulture="false" />
+    <EmbeddedResource Include="..\RHI.AntiDeadzone\bin\x86\version.dll" LogicalName="RHI.AntiDeadzone.x86.version.dll" WithCulture="false" />
+  </ItemGroup>
+  <Target Name="BuildControllerProxies" BeforeTargets="PrepareForBuild" Inputs="@(ControllerSources)" Outputs="..\RHI.AntiDeadzone\bin\x64\xinput.dll;..\RHI.AntiDeadzone\bin\x64\xinput9_1_0.dll;..\RHI.AntiDeadzone\bin\x64\version.dll;..\RHI.AntiDeadzone\bin\x86\xinput.dll;..\RHI.AntiDeadzone\bin\x86\xinput9_1_0.dll;..\RHI.AntiDeadzone\bin\x86\version.dll" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\RHI.AntiDeadzone\build.ps1&quot;" />
+  </Target>
+
   <!-- UI translations (Services/Localization.cs, docs/localization-plan.md): built into RHI.exe, so single-file
        publish and the installer need nothing extra. en.json is the English list tools/i18n.py writes: embedded as
        "template" (only for the translated %), never used as a language. -->
