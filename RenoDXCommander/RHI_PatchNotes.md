@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.7 Beta 1
+## v2.9.7.7 Beta 2
 
 ### New
 
@@ -17,6 +17,8 @@
 - **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
 
 ### Bug Fixes
+
+- **Classic+ scrolling.** You can scroll the game page again with the mouse over the empty space on either side of the cards.
 
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
 
