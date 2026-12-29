@@ -23,9 +23,9 @@ public class PaperWhiteTests
             if (FailAfterWrite) throw new IOException();
         }
 
-        public (string State, double Nits) Run(bool hdr = true, bool exiting = false)
+        public (string State, double Nits) Run(bool hdr = true, bool exiting = false, bool resuming = false)
             => PaperWhiteEngine.Update(this, Saved, hdr, exiting, e =>
-                Saved = JsonSerializer.Deserialize<GammaEntry>(JsonSerializer.Serialize(e))!);
+                Saved = JsonSerializer.Deserialize<GammaEntry>(JsonSerializer.Serialize(e))!, resuming);
     }
 
     [Theory]
@@ -104,6 +104,34 @@ public class PaperWhiteTests
         Assert.Equal(2000u, d.Saved.White!.Pending);
         d.Run(exiting: true);
         Assert.Null(d.Saved.White);
+    }
+
+    [Theory]
+    [InlineData(3750, 1)] // Windows restored 300 nits.
+    [InlineData(1750, 0)] // The previous 140-nit override is still active.
+    public void InterruptedShutdownResumesManualWhite(uint raw, int writes)
+    {
+        var d = new Display { Raw = 3750, Saved = new(new(FollowWindows: false, PaperWhite: 140)) };
+        d.Run();
+        var restart = new Display { Raw = raw, Saved = d.Saved };
+        Assert.Equal(("Manual", 140d), restart.Run(resuming: true));
+        Assert.Equal(writes, restart.Writes);
+        Assert.False(restart.Saved.Options.FollowWindows);
+        restart.Run(exiting: true);
+        Assert.Equal(3750u, restart.Raw);
+    }
+
+    [Theory]
+    [InlineData(true, 4111)]
+    [InlineData(false, 2538)]
+    public void UnexpectedStartupLevelOrLiveSliderChangeWins(bool resuming, uint raw)
+    {
+        var d = new Display();
+        d.Run();
+        d.Raw = raw;
+        Assert.Equal("ExternalChange", d.Run(resuming: resuming).State);
+        Assert.True(d.Saved.Options.FollowWindows);
+        Assert.Equal(1, d.Writes);
     }
 
     [Fact]

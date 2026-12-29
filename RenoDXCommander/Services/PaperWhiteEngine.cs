@@ -15,7 +15,7 @@ internal static class PaperWhiteEngine
     internal static uint ToLevel(int nits) => checked((uint)((nits * 25 + 1) / 2));
 
     internal static (string State, double Nits) Update(IWhiteDisplay display, GammaEntry entry,
-        bool hdr, bool exiting, Action<GammaEntry> save)
+        bool hdr, bool exiting, Action<GammaEntry> save, bool resuming = false)
     {
         var lease = entry.White;
         var options = entry.Options;
@@ -23,7 +23,10 @@ internal static class PaperWhiteEngine
         if (!hdr) return (restore && lease != null ? "RestorePending" : "HdrOff", 0);
         if (restore && lease == null) return ("Windows", 0);
         uint current = display.ReadLevel();
-        if (lease != null && current != lease.Applied && current != lease.Pending)
+        // A reboot can restore the pre-RHI level without letting RHI finish shutdown.
+        // Only accept that baseline on startup. Later slider changes still take precedence.
+        if (lease != null && current != lease.Applied && current != lease.Pending
+            && !(resuming && current == lease.Original))
         {
             // The slider moved independently. Never put an old value back over the new one.
             save(entry with { White = null, Options = options with { FollowWindows = true } });

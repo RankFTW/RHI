@@ -16,6 +16,7 @@ internal static class GammaService
     private static readonly ConcurrentDictionary<string, GammaStatus> States = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, DateTime> Retry = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, DateTime> WhiteRetry = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> ResumeWhite = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Recover = new(StringComparer.OrdinalIgnoreCase);
     private static DispatcherQueueTimer? _timer;
     private static DispatcherQueue? _queue;
@@ -81,9 +82,8 @@ internal static class GammaService
                         }
                         foreach (var (key, e) in data)
                         {
-                            // A surviving white lease means shutdown could not finish.
-                            // Restore before allowing any new override.
-                            Entries[key] = e.White == null ? e : e with { Options = e.Options with { FollowWindows = true } };
+                            Entries[key] = e;
+                            if (e.White != null && !e.Options.FollowWindows) ResumeWhite.Add(key);
                             if (e.Lease != null && (e.Options.RestoreOnExit || e.Options.EotfBoost || e.Lease.Boost || !e.Options.AnyEnabled)) Recover.Add(key);
                         }
                     }
@@ -294,7 +294,9 @@ internal static class GammaService
             return (previous.PaperWhiteState, 0);
         try
         {
-            var result = PaperWhiteEngine.Update(display, entry, hdr, exiting, persist);
+            // Wait for the first usable HDR reading, even if the monitor reconnects later.
+            bool resuming = hdr && ResumeWhite.Remove(path);
+            var result = PaperWhiteEngine.Update(display, entry, hdr, exiting, persist, resuming);
             WhiteRetry.Remove(path);
             if (result.State != previous.PaperWhiteState || result.Nits != previous.WindowsWhiteNits)
                 CrashReporter.Log($"[GammaService.PaperWhite] {result.State} {result.Nits} nits");

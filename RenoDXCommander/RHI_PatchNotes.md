@@ -33,6 +33,7 @@
 
 ### Bug Fixes
 
+- **SDR paper white.** Fixed RHI switching back to Windows brightness after an interrupted shutdown. RHI now resumes your manual setting if Windows restores the previous brightness or keeps the level you chose.
 - **Classic+ scrolling.** You can scroll the game page again with the mouse over the empty space on either side of the cards.
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
 - **RHI.Cli.** Fixed a race when turning the control pipe off and back on while a previous request was still finishing. RHI now verifies pipe ownership on every restart.
