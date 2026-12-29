@@ -42,7 +42,12 @@ internal sealed partial class OverlayWindow : Window
     private readonly TextBlock _batteryText = new();
     private readonly TextBlock _hint = new();
     private readonly Button _suspendButton;
+    private readonly Button _recordButton;
+    private readonly Button _replayButton;
+    private readonly Button _captureSettingsButton;
     private readonly Button _backButton;
+    internal Func<Task<CaptureSaveResult>>? OnToggleCaptureRecord { get; set; }
+    internal Func<Task<CaptureSaveResult>>? OnSaveCaptureReplay { get; set; }
     private readonly DispatcherQueueTimer _timer;
     private ForegroundGame? _game;
     private DateTime? _gameStart;
@@ -111,6 +116,44 @@ internal sealed partial class OverlayWindow : Window
             _onSuspendGame(g.Card, g.ProcessId);
         };
 
+        _recordButton = new Button { Content = L("Record"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_recordButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        _recordButton.Click += async (_, _) =>
+        {
+            if (OnToggleCaptureRecord == null) return;
+            _recordButton.IsEnabled = false;
+            try
+            {
+                await OnToggleCaptureRecord();
+                UpdateCaptureButtons();
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.RecordButton] {ex.Message}"); }
+            finally { _recordButton.IsEnabled = true; }
+        };
+
+        _replayButton = new Button { Content = L("Save replay"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_replayButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        _replayButton.Click += async (_, _) =>
+        {
+            if (OnSaveCaptureReplay == null) return;
+            _replayButton.IsEnabled = false;
+            _replayButton.Content = L("Saving...");
+            try
+            {
+                var res = await OnSaveCaptureReplay();
+                _replayButton.Content = res.Ok ? L("Replay saved") : L("Save failed");
+                await Task.Delay(1500);
+                UpdateCaptureButtons();
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.ReplayButton] {ex.Message}"); }
+            finally { _replayButton.IsEnabled = true; }
+        };
+
+        _captureSettingsButton = new Button { Content = L("Recording"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_captureSettingsButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        ToolTipService.SetToolTip(_captureSettingsButton, L("Open Recording & Instant Replay settings flyout"));
+        _captureSettingsButton.Click += (_, _) => EnterCaptureFlyout();
+
         _backButton = new Button { Content = L("Back to game") };
         TabsTheme.Apply(_backButton, TabsTheme.BlueButton, height: 44, fontSize: 15);
         _backButton.Click += (_, _) => Close(returnToGame: true);
@@ -178,6 +221,9 @@ internal sealed partial class OverlayWindow : Window
         _clock.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
         _clock.VerticalAlignment = VerticalAlignment.Center;
         right.Children.Add(_clock);
+        right.Children.Add(_recordButton);
+        right.Children.Add(_replayButton);
+        right.Children.Add(_captureSettingsButton);
         right.Children.Add(_suspendButton);
         right.Children.Add(_backButton);
         Grid.SetColumn(right, 1);
@@ -227,6 +273,7 @@ internal sealed partial class OverlayWindow : Window
         }
 
         UpdateHint();
+        UpdateCaptureButtons();
         // Enforce mandatory VRAM Evict add-on and 2-suspended-game cap (3 games total) in the overlay header.
         const int maxSuspended = 2;
         var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
@@ -271,7 +318,7 @@ internal sealed partial class OverlayWindow : Window
         }
         _backButton.Focus(FocusState.Programmatic);
         if (swapped) // content just put back isn't loaded yet, so the focus above may not have taken
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode) _backButton.Focus(FocusState.Programmatic); });
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode && !_capFlyoutMode) _backButton.Focus(FocusState.Programmatic); });
 
         int openSeq = _openCount;
         _batteryTick = 0;
@@ -307,7 +354,7 @@ internal sealed partial class OverlayWindow : Window
             CrashReporter.Log($"[OverlayWindow.PauseGameAsync] '{card.GameName}' not paused — anti-cheat");
             return;
         }
-        if (openSeq != _openCount || !IsOpen || _upMode || _allowDestroy) return;
+        if (openSeq != _openCount || !IsOpen || _upMode || _capFlyoutMode || _allowDestroy) return;
         GamePauser.Pause(game.ProcessId);
     }
 
@@ -320,6 +367,7 @@ internal sealed partial class OverlayWindow : Window
         StopShotWatcher();
         _upReopenFor = _upMode ? _game?.Card?.GameName : null;
         ExitUltraPlus(closing: true);
+        ExitCaptureFlyout(closing: true);
         IsOpen = false;
         _closing = true;
         _timer.Stop();
@@ -360,11 +408,33 @@ internal sealed partial class OverlayWindow : Window
             return;
         }
         UpdateSessionText();
+        UpdateCaptureButtons();
         if (++_batteryTick >= 10)
         {
             _batteryTick = 0;
             RefreshBatteryAsync(_openCount);
         }
+    }
+
+    private void UpdateCaptureButtons()
+    {
+        var st = _settings();
+        var cap = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ICaptureService>(App.Services);
+        bool show = st.CaptureEnabled && cap.IsHelperAvailable;
+        _recordButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        _captureSettingsButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            _replayButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var status = cap.LastStatus;
+        if (_recordButton.IsEnabled)
+            _recordButton.Content = status.Recording ? L("Stop REC") : L("Record");
+        _replayButton.Visibility = status.ReplayArmed ? Visibility.Visible : Visibility.Collapsed;
+        if (_replayButton.IsEnabled && status.ReplayArmed)
+            _replayButton.Content = L("Save replay");
+        UpdateOverlayCaptureCard();
     }
 
     private void BuildBatteryPill()
@@ -463,6 +533,7 @@ internal sealed partial class OverlayWindow : Window
     private void GoBack()
     {
         if (_upMode) { ExitUltraPlus(); return; }
+        if (_capFlyoutMode) { ExitCaptureFlyout(); return; }
         if (ViewerOpen) { CloseViewer(); return; }
         Close(returnToGame: true);
     }
@@ -482,6 +553,7 @@ internal sealed partial class OverlayWindow : Window
         if (!IsOpen || Content?.XamlRoot is not { } xamlRoot) return;
         // Ultra+ settings: no controller yet (the game reads the pad too); B still goes back to the dashboard
         if (_upMode) { if (action == PadAction.Back) ExitUltraPlus(); return; }
+        if (_capFlyoutMode) { if (action == PadAction.Back) ExitCaptureFlyout(); return; }
         if (!_padUsed) { _padUsed = true; UpdateHint(); }
         var focused = FocusManager.GetFocusedElement(xamlRoot) as DependencyObject;
         switch (action)

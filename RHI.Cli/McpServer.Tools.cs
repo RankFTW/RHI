@@ -104,6 +104,9 @@ public static partial class McpServer
             case "rhi_starlit_observatory":
                 return Send("starlit-observatory", InstallTimeout, action ?? "status", "force");
 
+            case "rhi_capture":
+                return Send("capture", QuickTimeout, action ?? "status");
+
             default: return null;
         }
     }
@@ -195,6 +198,9 @@ public static partial class McpServer
         yield return Tool("rhi_starlit_observatory", "Starlit Observatory (PC monitor for drive writes, per-app VRAM, drive health and desktop widget): status, download and open it, update it, or remove the copy RHI downloaded.", Schema(
             ("action", "string", "status (default), open, update or remove", false),
             ("force", "boolean", "Confirm opening it for the first time, or removing it", false)));
+
+        yield return Tool("rhi_capture", "Built-in zero-copy gameplay recorder and Instant Replay (RHI.Capture): check status/GPU capabilities, start or stop recording, arm or disarm Instant Replay, or save a replay clip.", Schema(
+            ("action", "string", "status (default), capabilities, record-start, record-stop, replay-start, replay-stop or replay-save", false)));
     }
 
     private static void AddSetProperties(JsonObject schema, string setHelp, string unsetHelp)

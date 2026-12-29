@@ -1,0 +1,191 @@
+// CaptureProtocol.cs — JSON protocol models and pure helpers shared between CaptureService and tests.
+// Matches docs/specs/rhi-capture/protocol-and-handoff.md (v1).
+
+using System.Security.Principal;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace RenoDXCommander.Services;
+
+public static class CaptureProtocol
+{
+    public const int ProtocolVersion = 1;
+    public const string HelperExeName = "RHI.Capture.exe";
+
+    public const string CodecHevc = "hevc";
+    public const string CodecAv1  = "av1";
+    public const string CodecH264 = "h264";
+
+    public const string HdrAuto    = "auto";
+    public const string HdrTonemap = "tonemap";
+    public const string HdrSdr     = "sdr";
+
+    public const string TargetAuto    = "auto";
+    public const string TargetDesktop = "desktop";
+
+    internal static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>Per-user pipe short name: RHI_Capture_&lt;CurrentUserSID&gt;.</summary>
+    public static string PipeNameForCurrentUser()
+    {
+        try
+        {
+            var sid = WindowsIdentity.GetCurrent().User?.Value;
+            if (!string.IsNullOrWhiteSpace(sid)) return "RHI_Capture_" + sid;
+        }
+        catch { /* fallback below */ }
+        return "RHI_Capture_" + Environment.UserName;
+    }
+
+    /// <summary>Sanitizes a game name for use as a subfolder and filename prefix.</summary>
+    public static string SanitizeName(string? gameName)
+    {
+        if (string.IsNullOrWhiteSpace(gameName)) return "Desktop";
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(gameName.Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim('.', ' ');
+        return cleaned.Length > 0 ? cleaned : "Desktop";
+    }
+
+    /// <summary>Default output directory when the user hasn't picked a custom folder: %USERPROFILE%\Videos\RHI.</summary>
+    public static string DefaultOutputFolder()
+    {
+        var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        if (string.IsNullOrEmpty(videos)) videos = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(videos, "RHI");
+    }
+
+    /// <summary>Builds a safe output .mp4 path under <paramref name="rootFolder"/>\&lt;GameName&gt;\.</summary>
+    public static string BuildOutputPath(string? rootFolder, string? gameName, bool isReplay, DateTime? timestamp = null, bool isSnip = false)
+    {
+        var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultOutputFolder() : rootFolder.Trim();
+        var safeGame = SanitizeName(gameName);
+        var ts = (timestamp ?? DateTime.Now).ToString("yyyy-MM-dd_HH-mm-ss");
+        var suffix = isReplay ? "_Replay_" : isSnip ? "_Snip_" : "_";
+        var fileName = $"{safeGame}{suffix}{ts}.mp4";
+        return FileHelper.SafeCombine(root, Path.Combine(safeGame, fileName))
+            ?? Path.Combine(root, fileName);
+    }
+
+    /// <summary>Builds a safe output .png path under <paramref name="rootFolder"/>\Screenshots\.</summary>
+    public static string BuildScreenshotPath(string? rootFolder, string? gameName, DateTime? timestamp = null)
+    {
+        var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultOutputFolder() : rootFolder.Trim();
+        var safeGame = SanitizeName(gameName);
+        var ts = (timestamp ?? DateTime.Now).ToString("yyyy-MM-dd_HH-mm-ss");
+        var fileName = $"{safeGame}_Snip_{ts}.png";
+        return FileHelper.SafeCombine(root, Path.Combine("Screenshots", fileName))
+            ?? Path.Combine(root, fileName);
+    }
+
+    public static string NormalizeTarget(string? target) =>
+        string.Equals((target ?? "").Trim(), TargetDesktop, StringComparison.OrdinalIgnoreCase)
+            ? TargetDesktop
+            : TargetAuto;
+
+    /// <summary>Rough RAM estimate (in MB) for an Instant Replay ring buffer at the given duration, bitrate, and optional file size cap.</summary>
+    public static int EstimateReplayRamMb(int durationSeconds, int bitrateMbps, int maxFileSizeMb = 0)
+    {
+        if (durationSeconds <= 0 || bitrateMbps <= 0) return 0;
+        // Video + ~0.5 Mbps audio + ~15% container/ring overhead
+        double mbPerSec = (bitrateMbps + 0.5) / 8.0 * 1.15;
+        int est = Math.Max(16, (int)Math.Ceiling(mbPerSec * durationSeconds));
+        return maxFileSizeMb > 0 ? Math.Min(est, maxFileSizeMb) : est;
+    }
+
+    public static string NormalizeCodec(string? codec) => (codec ?? "").Trim().ToLowerInvariant() switch
+    {
+        CodecAv1 => CodecAv1,
+        CodecH264 => CodecH264,
+        _ => CodecHevc,
+    };
+
+    public static string NormalizeHdrMode(string? mode) => (mode ?? "").Trim().ToLowerInvariant() switch
+    {
+        HdrTonemap => HdrTonemap,
+        HdrSdr => HdrSdr,
+        _ => HdrAuto,
+    };
+
+    public static string SerializeRequest(string cmd, Action<JsonObject>? populate = null)
+    {
+        var obj = new JsonObject
+        {
+            ["v"] = ProtocolVersion,
+            ["cmd"] = cmd,
+        };
+        populate?.Invoke(obj);
+        return obj.ToJsonString();
+    }
+}
+
+public sealed record CaptureCapabilities(
+    string GpuVendor,
+    string GpuName,
+    IReadOnlyList<string> Codecs,
+    bool Hdr10Supported,
+    bool Av1Hdr10Supported,
+    bool WgcBorderlessSupported);
+
+public sealed record CaptureAudioDevice(
+    string Id,
+    string Name,
+    bool IsDefault);
+
+public sealed record CaptureStatus(
+    bool Recording,
+    bool ReplayArmed,
+    string? RecordingPath,
+    double RecordingSeconds,
+    double ReplayBufferedSeconds,
+    long ReplayMemoryBytes,
+    bool HdrActive,
+    string? ActiveCodec,
+    double Fps,
+    long DroppedFrames);
+
+public sealed record CaptureStartOptions(
+    long Hwnd = 0,
+    int MonitorIndex = 0,
+    string Codec = CaptureProtocol.CodecHevc,
+    string HdrMode = CaptureProtocol.HdrAuto,
+    int Fps = 60,
+    int MaxHeight = 0,
+    int BitrateMbps = 40,
+    bool IncludeCursor = false,
+    bool CaptureAudio = true,
+    bool CaptureMic = false,
+    string MicDeviceId = "",
+    bool SeparateMicTrack = true,
+    int ReplaySeconds = 60,
+    int MaxMemoryMb = 1024,
+    int MaxFileSizeMb = 0,
+    int CropX = 0,
+    int CropY = 0,
+    int CropW = 0,
+    int CropH = 0);
+
+public sealed record CaptureScreenshotResult(
+    bool Ok,
+    string? OutputPath,
+    int Width,
+    int Height,
+    long SizeBytes,
+    bool Hdr,
+    string? ErrorCode,
+    string? Error);
+
+public sealed record CaptureSaveResult(
+    bool Ok,
+    string? OutputPath,
+    double DurationSec,
+    long SizeBytes,
+    bool Hdr,
+    long DroppedFrames,
+    string? ErrorCode,
+    string? Error);

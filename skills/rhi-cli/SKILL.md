@@ -166,6 +166,7 @@ RHI.Cli cache clear staging|nvidia-shaders   # RHI's downloads, or NVIDIA's shad
 RHI.Cli zerohook [status|open|update|remove]
 RHI.Cli ultraplus-manager [status|open|install]
 RHI.Cli starlit-observatory [status|open|update|remove]
+RHI.Cli capture [status|capabilities|record-start|record-stop|replay-start|replay-stop|replay-save]
 RHI.Cli mcp [--start]                        # run as a native stdio MCP server for AI clients
 ```
 

@@ -35,6 +35,7 @@ public partial class SettingsHandler
             if (_rhiOverlayHotkeyBox != null) _rhiOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
             if (_quickSwitchHotkeyBox != null) _quickSwitchHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey);
             UpdateRhiOverlayStatus();
+            RefreshCaptureCard();
             return;
         }
         if (_rhiOverlaySectionFailed) return;
@@ -266,6 +267,8 @@ public partial class SettingsHandler
             _quickSwitchStatus = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
             qsBody.Children.Add(_quickSwitchStatus);
             section.Children.Add(qsCard);
+
+            AddCaptureCard(section);
 
             UpdateRhiOverlayStatus();
             panel.Children.Insert(toolsIndex, section);

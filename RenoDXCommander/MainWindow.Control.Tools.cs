@@ -439,4 +439,78 @@ public sealed partial class MainWindow
             finally { _starlitObservatoryBusy = false; }
         });
     }
+
+    private async Task<ControlReply> RunCaptureForControlAsync(ControlRequest request)
+    {
+        var action = (request.Value ?? "status").Trim().ToLowerInvariant();
+        if (action is not ("status" or "capabilities" or "record-start" or "record-stop" or "replay-start" or "replay-stop" or "replay-save"))
+            return ControlErrors.Usage($"Unknown capture action '{request.Value}'.",
+                "Use status, capabilities, record-start, record-stop, replay-start, replay-stop or replay-save.");
+
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (action == "status")
+        {
+            var st = await svc.RefreshStatusAsync() ?? svc.LastStatus;
+            return ControlReply.Success(new JsonObject
+            {
+                ["helperAvailable"] = svc.IsHelperAvailable,
+                ["helperRunning"] = svc.IsHelperRunning,
+                ["enabled"] = ViewModel.Settings.CaptureEnabled,
+                ["recording"] = st.Recording,
+                ["replayArmed"] = st.ReplayArmed,
+                ["recordingPath"] = st.RecordingPath,
+                ["recordingSeconds"] = st.RecordingSeconds,
+                ["replayBufferedSeconds"] = st.ReplayBufferedSeconds,
+                ["replayMemoryBytes"] = st.ReplayMemoryBytes,
+                ["hdrActive"] = st.HdrActive,
+                ["activeCodec"] = st.ActiveCodec,
+                ["droppedFrames"] = st.DroppedFrames,
+            });
+        }
+        if (action == "capabilities")
+        {
+            if (!svc.IsHelperAvailable) return ControlErrors.Failed("RHI.Capture.exe isn't installed next to RHI.exe.");
+            var caps = await svc.ProbeCapabilitiesAsync();
+            if (caps == null) return ControlErrors.Failed("Couldn't probe RHI.Capture capabilities.");
+            return ControlReply.Success(new JsonObject
+            {
+                ["gpuVendor"] = caps.GpuVendor,
+                ["gpuName"] = caps.GpuName,
+                ["codecs"] = JsonNames(caps.Codecs),
+                ["hdr10Supported"] = caps.Hdr10Supported,
+                ["av1Hdr10Supported"] = caps.Av1Hdr10Supported,
+                ["wgcBorderlessSupported"] = caps.WgcBorderlessSupported,
+            });
+        }
+
+        if (!svc.IsHelperAvailable) return ControlErrors.Failed("RHI.Capture.exe isn't installed next to RHI.exe.");
+        return await RunGatedControlChangeAsync($"capture {action}", async () =>
+        {
+            CaptureSaveResult res = action switch
+            {
+                "record-start" => await svc.StartRecordingAsync(
+                    CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, ResolveCaptureTarget().GameName, isReplay: false),
+                    BuildCaptureStartOptions(ResolveCaptureTarget().Hwnd)),
+                "record-stop" => await svc.StopRecordingAsync(),
+                "replay-start" => await svc.StartReplayAsync(BuildCaptureStartOptions()),
+                "replay-stop" => await svc.StopReplayAsync(),
+                "replay-save" => await SaveCaptureReplayAsync(),
+                _ => new CaptureSaveResult(false, null, 0, 0, false, 0, "bad_request", "Unknown action"),
+            };
+            if (!res.Ok) return ControlErrors.Failed(res.Error ?? $"capture {action} failed.");
+            if (action is "record-stop" or "replay-save")
+                _detailPanelBuilder.Layout.RefreshClipsCard();
+            return ControlReply.Success(new JsonObject
+            {
+                ["action"] = action,
+                ["outputPath"] = res.OutputPath,
+                ["durationSec"] = res.DurationSec,
+                ["sizeBytes"] = res.SizeBytes,
+                ["hdr"] = res.Hdr,
+                ["droppedFrames"] = res.DroppedFrames,
+                ["recording"] = svc.LastStatus.Recording,
+                ["replayArmed"] = svc.LastStatus.ReplayArmed,
+            });
+        });
+    }
 }

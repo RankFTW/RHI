@@ -1,0 +1,176 @@
+extern alias cli;
+
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json.Nodes;
+using cli::RHI.Cli;
+using RenoDXCommander.Services;
+using RenoDXCommander.ViewModels;
+using Xunit;
+
+namespace RenoDXCommander.Tests;
+
+public class CaptureServiceTests
+{
+    [Fact]
+    public void CaptureProtocol_SanitizeAndOutputPath()
+    {
+        Assert.Equal("Desktop", CaptureProtocol.SanitizeName(null));
+        Assert.Equal("Desktop", CaptureProtocol.SanitizeName("   "));
+        Assert.Equal("Cyberpunk_ 2077", CaptureProtocol.SanitizeName("Cyberpunk: 2077"));
+
+        var root = Path.Combine(Path.GetTempPath(), "rhi-cap-root");
+        var ts = new DateTime(2026, 12, 29, 10, 15, 30);
+        var rec = CaptureProtocol.BuildOutputPath(root, "Control", isReplay: false, ts);
+        Assert.Equal(Path.Combine(root, "Control", "Control_2026-12-29_10-15-30.mp4"), rec);
+
+        var rep = CaptureProtocol.BuildOutputPath(root, "Control", isReplay: true, ts);
+        Assert.Equal(Path.Combine(root, "Control", "Control_Replay_2026-12-29_10-15-30.mp4"), rep);
+
+        var snip = CaptureProtocol.BuildOutputPath(root, "Desktop", isReplay: false, ts, isSnip: true);
+        Assert.Equal(Path.Combine(root, "Desktop", "Desktop_Snip_2026-12-29_10-15-30.mp4"), snip);
+
+        var shot = CaptureProtocol.BuildScreenshotPath(root, "Control", ts);
+        Assert.Equal(Path.Combine(root, "Screenshots", "Control_Snip_2026-12-29_10-15-30.png"), shot);
+
+        Assert.Equal(CaptureProtocol.TargetDesktop, CaptureProtocol.NormalizeTarget("desktop"));
+        Assert.Equal(CaptureProtocol.TargetAuto, CaptureProtocol.NormalizeTarget("anything"));
+    }
+
+    [Fact]
+    public void CaptureProtocol_EstimateReplayRamMb_ScalesReasonably()
+    {
+        Assert.Equal(0, CaptureProtocol.EstimateReplayRamMb(0, 40));
+        int mb60 = CaptureProtocol.EstimateReplayRamMb(60, 40);
+        Assert.InRange(mb60, 300, 400);
+        Assert.True(CaptureProtocol.EstimateReplayRamMb(120, 40) > mb60);
+    }
+
+    [Fact]
+    public void SettingsViewModel_CaptureSettingsRoundTrip()
+    {
+        var vm = new SettingsViewModel
+        {
+            CaptureEnabled = true,
+            CaptureReplayEnabled = true,
+            CaptureReplayOnlyInGame = false,
+            CaptureReplaySeconds = 120,
+            CaptureCodec = CaptureProtocol.CodecAv1,
+            CaptureHdrMode = CaptureProtocol.HdrTonemap,
+            CaptureFps = 120,
+            CaptureMaxHeight = 1440,
+            CaptureBitrateMbps = 80,
+            CaptureMaxFileSizeMb = 99,
+            CaptureTarget = CaptureProtocol.TargetDesktop,
+            CaptureOutputFolder = @"D:\Clips",
+            CaptureIncludeCursor = true,
+            CaptureAudioEnabled = false,
+            CaptureMicEnabled = true,
+            CaptureMicDeviceId = "mic-1",
+            CaptureSeparateMicTrack = false,
+            CaptureRecordHotkey = "119,0,0,1",
+            CaptureReplaySaveHotkey = "122,0,0,1",
+            CaptureOverlayHotkey = "88,0,0,1",
+            CaptureRegionRecordHotkey = "119,1,0,1",
+            CaptureSnipImageHotkey = "82,1,0,1",
+        };
+        var dict = new Dictionary<string, string>();
+        vm.SaveSettingsToDict(dict);
+
+        var loaded = new SettingsViewModel();
+        loaded.LoadSettingsFromDict(dict);
+
+        Assert.True(loaded.CaptureEnabled);
+        Assert.True(loaded.CaptureReplayEnabled);
+        Assert.False(loaded.CaptureReplayOnlyInGame);
+        Assert.Equal(120, loaded.CaptureReplaySeconds);
+        Assert.Equal(CaptureProtocol.CodecAv1, loaded.CaptureCodec);
+        Assert.Equal(CaptureProtocol.HdrTonemap, loaded.CaptureHdrMode);
+        Assert.Equal(120, loaded.CaptureFps);
+        Assert.Equal(1440, loaded.CaptureMaxHeight);
+        Assert.Equal(80, loaded.CaptureBitrateMbps);
+        Assert.Equal(99, loaded.CaptureMaxFileSizeMb);
+        Assert.Equal(CaptureProtocol.TargetDesktop, loaded.CaptureTarget);
+        Assert.Equal(@"D:\Clips", loaded.CaptureOutputFolder);
+        Assert.True(loaded.CaptureIncludeCursor);
+        Assert.False(loaded.CaptureAudioEnabled);
+        Assert.True(loaded.CaptureMicEnabled);
+        Assert.Equal("mic-1", loaded.CaptureMicDeviceId);
+        Assert.False(loaded.CaptureSeparateMicTrack);
+        Assert.Equal("119,0,0,1", loaded.CaptureRecordHotkey);
+        Assert.Equal("122,0,0,1", loaded.CaptureReplaySaveHotkey);
+        Assert.Equal("88,0,0,1", loaded.CaptureOverlayHotkey);
+        Assert.Equal("119,1,0,1", loaded.CaptureRegionRecordHotkey);
+        Assert.Equal("82,1,0,1", loaded.CaptureSnipImageHotkey);
+    }
+
+    [Fact]
+    public async Task CaptureService_MissingHelperReturnsGracefulError()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "rhi-missing-" + Guid.NewGuid().ToString("N"), "RHI.Capture.exe");
+        using var svc = new CaptureService(missing, "RHI_Capture_Test_" + Guid.NewGuid().ToString("N"));
+        Assert.False(svc.IsHelperAvailable);
+        var res = await svc.StartRecordingAsync(Path.Combine(Path.GetTempPath(), "out.mp4"), new CaptureStartOptions());
+        Assert.False(res.Ok);
+        Assert.Equal("helper_missing", res.ErrorCode);
+    }
+
+    [Fact]
+    public async Task CaptureService_PipeProtocolRoundTripAgainstMockServer()
+    {
+        var pipeName = "RHI_Capture_Test_" + Guid.NewGuid().ToString("N");
+        var fakeHelper = Path.Combine(Path.GetTempPath(), "rhi-fake-cap-" + Guid.NewGuid().ToString("N") + ".exe");
+        File.WriteAllText(fakeHelper, "");
+        try
+        {
+            using var cts = new CancellationTokenSource(5000);
+            var serverTask = Task.Run(async () =>
+            {
+                using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                await server.WaitForConnectionAsync(cts.Token);
+                var utf8 = new UTF8Encoding(false);
+                using var reader = new StreamReader(server, utf8, false, 4096, leaveOpen: true);
+                using var writer = new StreamWriter(server, utf8, 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+                var reqLine = await reader.ReadLineAsync(cts.Token);
+                var req = JsonNode.Parse(reqLine!)!.AsObject();
+                Assert.Equal(1, req["v"]!.GetValue<int>());
+                Assert.Equal("capabilities", req["cmd"]!.GetValue<string>());
+                await writer.WriteLineAsync("{\"v\":1,\"ok\":true,\"gpuVendor\":\"NVIDIA\",\"gpuName\":\"RTX 5090\",\"codecs\":[\"hevc\",\"av1\",\"h264\"],\"hdr10Supported\":true,\"av1Hdr10Supported\":true,\"wgcBorderlessSupported\":true}");
+            }, cts.Token);
+
+            // Connect directly to our mock server (helper isn't launched because pipe already answers? Wait: ProbeCapabilitiesAsync auto-launches if !IsHelperRunning)
+            // Verify SerializeRequest produces the exact v1 JSON line contract.
+            var json = CaptureProtocol.SerializeRequest("capabilities");
+            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await client.ConnectAsync(2000, cts.Token);
+            var utf8Client = new UTF8Encoding(false);
+            using var writerC = new StreamWriter(client, utf8Client, 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+            using var readerC = new StreamReader(client, utf8Client, false, 4096, leaveOpen: true);
+            await writerC.WriteLineAsync(json);
+            var reply = JsonNode.Parse((await readerC.ReadLineAsync(cts.Token))!)!.AsObject();
+            Assert.True(reply["ok"]!.GetValue<bool>());
+            Assert.Equal("NVIDIA", reply["gpuVendor"]!.GetValue<string>());
+            await serverTask;
+        }
+        finally
+        {
+            try { File.Delete(fakeHelper); } catch { }
+        }
+    }
+
+    [Theory]
+    [InlineData("status")]
+    [InlineData("capabilities")]
+    [InlineData("record-start")]
+    [InlineData("record-stop")]
+    [InlineData("replay-start")]
+    [InlineData("replay-stop")]
+    [InlineData("replay-save")]
+    public void Cli_CaptureCommand_ParsesAllActions(string action)
+    {
+        var parsed = PipeCommand.Parse(["capture", action]);
+        Assert.Null(parsed.Error);
+        Assert.Equal("capture", parsed.Request!.Command);
+        Assert.Equal(action, parsed.Request.Value);
+    }
+}

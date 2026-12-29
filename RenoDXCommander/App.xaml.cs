@@ -127,6 +127,7 @@ public partial class App : Application
         services.AddSingleton<NeuralSlidersService>();
         services.AddSingleton<GameUninstallService>();
         services.AddSingleton<IGameSuspendService, GameSuspendService>();
+        services.AddSingleton<ICaptureService, CaptureService>();
         services.AddSingleton<Rtx40MfgService>();
         services.AddSingleton<AnrFgService>();
         services.AddSingleton<Dlssg20_30Service>();
