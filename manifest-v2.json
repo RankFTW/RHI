@@ -410,7 +410,8 @@
     "Outlast": "Unreal (Legacy)",
     "The Witcher 3: Wild Hunt — Remastered": "REDengine 3",
     "Lords of the Fallen": "Unreal Engine 5.1.1",
-    "Hela": "Unreal Engine 5.6.1"
+    "Hela": "Unreal Engine 5.6.1",
+    "The Sinking City 2": "Unreal Engine 5.8"
   },
   "engineIniPathOverrides": {
     "Clive Barker's Hellraiser: Revival Demo": "Hellraiser_Demo",
