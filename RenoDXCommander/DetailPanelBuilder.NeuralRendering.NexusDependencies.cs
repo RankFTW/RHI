@@ -149,6 +149,7 @@ public partial class DetailPanelBuilder
         {
             if (NrNexusBridgeInstall.HasLayout(folder))
                 throw new IOException("An interrupted NR Nexus Bridge installation needs repair before changing its graphics converter.");
+            backup?.ValidateBackups();
             if (link != null) await ReleaseNexusConverterAsync(card, folder, rollback: true).ConfigureAwait(false);
             if (backup != null) RestorePreviousNr(card, backup);
         }
@@ -224,12 +225,12 @@ public partial class DetailPanelBuilder
                 var link = GraphicsDependencyLinks.Read(folder).Single(row => row.Plugin == plan!.Plugin);
                 GraphicsDependencyLinks.Put(folder, link with { Pending = false, Files = NrNexusBridgeInstall.InstalledTarget(folder).Converters });
             }
-            backup?.Complete();
         }
         catch (Exception failure)
         {
             try
             {
+                backup?.ValidateBackups();
                 if (changedDependency)
                 {
                     if (NrNexusBridgeInstall.HasLayout(folder)) await service.UninstallAsync(folder).ConfigureAwait(false);
@@ -243,6 +244,8 @@ public partial class DetailPanelBuilder
             }
             throw;
         }
+        // The install and dependency record have committed; cleanup cannot undo them.
+        backup?.Complete();
     }
 
 }
