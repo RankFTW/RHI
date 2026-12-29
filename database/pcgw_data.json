@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56402,
-  "generated": "2026-12-29T06:36:48Z",
+  "game_count": 56403,
+  "generated": "2026-12-29T12:32:55Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -34828,12 +34828,12 @@
       "steam_appid": 803960
     },
     "Control": {
-      "steam_appid": 870780,
       "dx11": true,
       "dx12": true,
-      "config_path": "<path-to-game>\\renderer.ini, <Steam-folder>\\userdata\\<user-id>\\870780\\remote\\preferences_data",
+      "steam_appid": 870780,
+      "engine": "Northlight",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\505GAMESS.P.A.ControlPCGP_tefn33qh9azfc\\SystemAppData\\wgs\\",
-      "engine": "Northlight"
+      "config_path": "<path-to-game>\\renderer.ini, <Steam-folder>\\userdata\\<user-id>\\870780\\remote\\preferences_data"
     },
     "Control Craft 2": {
       "steam_appid": 439930
@@ -53060,6 +53060,10 @@
     },
     "Eden's Frontier": {
       "steam_appid": 3397010
+    },
+    "Eden's Guardian": {
+      "steam_appid": 2589980,
+      "engine": "Unity"
     },
     "Eden's Ritter: Paladins of Ecstasy": {
       "steam_appid": 1127540
@@ -83483,10 +83487,10 @@
       "steam_appid": 359450
     },
     "In Stars and Time": {
-      "steam_appid": 1677310,
       "dx11": true,
-      "config_path": "<path-to-game>\\www\\save\\config.rpgsave",
-      "engine": "RPG Maker"
+      "steam_appid": 1677310,
+      "engine": "RPG Maker",
+      "config_path": "<path-to-game>\\www\\save\\config.rpgsave"
     },
     "In The Bag": {
       "steam_appid": 1166430
@@ -171915,10 +171919,10 @@
       "engine": "Unity"
     },
     "The Long Drive": {
-      "steam_appid": 1017180,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\TheLongDrive\\*.tldc, HKEY_CURRENT_USER\\Software\\Genesz\\TheLongDrive\\",
-      "engine": "Unity"
+      "steam_appid": 1017180,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\Documents\\TheLongDrive\\*.tldc, HKEY_CURRENT_USER\\Software\\Genesz\\TheLongDrive\\"
     },
     "The Long Gate": {
       "steam_appid": 1147110
@@ -190132,10 +190136,10 @@
       "engine": "Crystal Engine"
     },
     "Waltz and Jam": {
-      "steam_appid": 2686570,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Flyway Games\\WaltzAndJam",
-      "engine": "Unity"
+      "steam_appid": 2686570,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Flyway Games\\WaltzAndJam"
     },
     "Waltz of the Wizard (Legacy demo)": {
       "steam_appid": 436820,
@@ -198211,10 +198215,10 @@
       "steam_appid": 5309720
     },
     "Zero Hour": {
-      "steam_appid": 1359090,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\M7 production & Attrito\\Zero Hour",
-      "engine": "Unity"
+      "steam_appid": 1359090,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\M7 production & Attrito\\Zero Hour"
     },
     "Zero Hour Night": {
       "steam_appid": 4724610,

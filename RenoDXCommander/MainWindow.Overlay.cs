@@ -40,6 +40,7 @@ public sealed partial class MainWindow
             _overlayHotkey = new OverlayHotkeyService(_windowStateManager.Hwnd,
                 action => DispatcherQueue.TryEnqueue(() => action()), ToggleRhiOverlay, TriggerQuickSwitchHotkey);
             ApplyRhiOverlaySetting();
+            ApplyCaptureSettings();
         }
         catch (Exception ex)
         {
@@ -181,7 +182,19 @@ public sealed partial class MainWindow
                 CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Overlay off for '{game.Card.GameName}' — not opened");
                 return;
             }
-            _overlayWindow ??= new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
+            EnsureOverlayWindow().Open(game);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Failed — {ex}");
+        }
+    }
+
+    internal OverlayWindow EnsureOverlayWindow()
+    {
+        if (_overlayWindow == null)
+        {
+            _overlayWindow = new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
                 () => ViewModel.Settings, ViewModel.SaveSettingsPublic, BuildScreenshotSavePath,
                 (name, store) => ViewModel.GetScreenshotFolder(name, store),
                 SuspendGameFromOverlay,
@@ -192,12 +205,14 @@ public sealed partial class MainWindow
                 LaunchRecentGameFromOverlay,
                 () => GamepadBatteryService.Read(_psPad),
                 ViewModel.StoreFolderOf);
-            _overlayWindow.Open(game);
+            _overlayWindow.OnToggleCaptureRecord = ToggleCaptureRecordingAsync;
+            _overlayWindow.OnSaveCaptureReplay = SaveCaptureReplayAsync;
+            _overlayWindow.OnToggleCaptureReplay = ToggleCaptureReplayAsync;
+            _overlayWindow.OnRecordRegion = StartRegionRecordingAsync;
+            _overlayWindow.OnSnipImage = SnipScreenshotAsync;
+            _overlayWindow.OnCaptureSettingsChanged = () => { ApplyCaptureSettings(); ScheduleCaptureReplayRestart(); };
         }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Failed — {ex}");
-        }
+        return _overlayWindow;
     }
 
     private void UpdateOverlayTimers()
@@ -359,6 +374,7 @@ public sealed partial class MainWindow
             _playtimeTimer?.Stop();
             RemoveForegroundHook();
             _overlayHotkey?.Dispose();
+            ShutdownCapture();
             _overlayHotkey = null;
             _overlayWindow?.Destroy(); // saves the notes being typed into the journal
             DestroySwitchTransition();

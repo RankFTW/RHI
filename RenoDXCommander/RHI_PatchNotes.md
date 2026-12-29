@@ -5,9 +5,14 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.7 Beta
+## v2.9.7.7 Beta 1
 
 ### New
+
+- **Built-in gameplay recording, Instant Replay, and HDR snipping (experimental).** Record gameplay, desktop monitors, or cropped regions to MP4 using your GPU's hardware encoder (NVIDIA NVENC, AMD AMF, or Intel QSV) — no NVIDIA App required, zero game DLL injection (anti-cheat safe), with native **10-bit HDR10 (HEVC Main10 / AV1)** and SDR support plus system audio and optional microphone track.
+  - Turn it on under **Settings → Overlay, Quick Switch & Achievements → Capture & Instant Replay**, pick your codec, HDR mode, frame rate, bitrate, **Max file size** cap (e.g. 99 MB), replay length (15 s – 5 min), capture target (Auto game/desktop or full Desktop), and hotkeys (defaults **Alt + Z** for the Recording flyout, **Alt + F9** to record, **Alt + F10** to save replay, **Alt + Shift + F9** to record a region, **Alt + Shift + S** to snip an HDR PNG image).
+  - **Region recording & HDR PNG snips (ShareX-style):** Hover over any open window, panel, or monitor and click once — or click-and-drag a custom box — on the desktop or over a game window to record just that region (with a non-focus-stealing outline excluded from the video, using VBR with area-scaled bitrate) or capture a 16-bit **HDR PNG** (`cICP` PQ/BT.2020) / SDR PNG. Snipped videos and images are saved to your capture folder and copied straight to the clipboard for instant pasting.
+  - Open the right-side **Recording** flyout directly over any game with **Alt + Z** (or from the **RHI Overlay**) to change capture settings (Instant Replay automatically restarts with updated settings), record, snip, or save replays without pausing the game; browse saved `.mp4` clips in Spotlight's new **Clips** card, or drive it from `RHI.Cli` and MCP (`capture` / `rhi_capture`).
 
 - **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
 

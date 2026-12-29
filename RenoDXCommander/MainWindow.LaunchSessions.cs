@@ -351,6 +351,7 @@ public sealed partial class MainWindow
                         _gameSuspendService?.ClearIfExited(Models.GameKey.FromCard(card.GameName, card.Source).ToKey());
                     }
                 }
+            OnGameRunningStateChanged();
         });
     }
 }

@@ -15,7 +15,7 @@ namespace RenoDXCommander;
 internal sealed partial class DetailLayoutHost
 {
     /// <summary>Every card there is, in the order they're shown.</summary>
-    internal static readonly string[] CardKeys = { TimeToBeatKey, ActivityKey, ScreenshotsKey, NewsKey, NotesKey, ChangesKey, AboutKey, AchievementsKey, ConsoleKey };
+    internal static readonly string[] CardKeys = { TimeToBeatKey, ActivityKey, ScreenshotsKey, ClipsKey, NewsKey, NotesKey, ChangesKey, AboutKey, AchievementsKey, ConsoleKey };
 
     private readonly Dictionary<string, (Border Root, ScaleBox Box)> _spotCards = new(StringComparer.Ordinal);
     private bool _blocksHadGame;
@@ -84,6 +84,7 @@ internal sealed partial class DetailLayoutHost
         RefreshTimeToBeatCard();
         RefreshActivityCard();
         RefreshScreenshotsCard();
+        RefreshClipsCard();
         RefreshNewsCard();
         RefreshNotesCard();
         RefreshChangesCard();
@@ -130,6 +131,7 @@ internal sealed partial class DetailLayoutHost
         TimeToBeatKey => BuildTimeToBeatCard(),
         ActivityKey => BuildActivityCard(),
         ScreenshotsKey => BuildScreenshotsCard(),
+        ClipsKey => BuildClipsCard(),
         NewsKey => BuildNewsCard(),
         NotesKey => BuildNotesCard(),
         ChangesKey => BuildChangesCard(),
@@ -147,6 +149,7 @@ internal sealed partial class DetailLayoutHost
             case TimeToBeatKey: DropTimeToBeatCard(); break;
             case ActivityKey: DropActivityCard(); break;
             case ScreenshotsKey: DropScreenshotsCard(); break;
+            case ClipsKey: DropClipsCard(); break;
             case NewsKey: DropNewsCard(); break;
             case NotesKey: DropNotesCard(); break;
             case ChangesKey: DropChangesCard(); break;

@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
         "display-mode-edit" or "display-mode-custom" or "display-mode-options" or "display-layout" or "monitors" or
-        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory";
+        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory" or "capture";
 
     private Task<ControlReply> RunSettingsGameControlRequestAsync(string command, ControlRequest request) => command switch
     {
@@ -57,6 +57,7 @@ public sealed partial class MainWindow
         "zerohook" => RunZeroHookForControlAsync(request),
         "ultraplus-manager" => RunUltraPlusManagerForControlAsync(request),
         "starlit-observatory" => RunStarlitObservatoryForControlAsync(request),
+        "capture" => RunCaptureForControlAsync(request),
         _ => Task.FromResult(ControlErrors.UnknownCommand(request.Command)),
     };
 
