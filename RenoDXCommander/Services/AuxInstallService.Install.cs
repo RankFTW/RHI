@@ -89,6 +89,18 @@ public partial class AuxInstallService
             }
         }
 
+        // If this is the Async channel and not staged yet, download it on-demand
+        if (!File.Exists(rsStagedPath) && !useNormalReShade
+            && string.Equals(effectiveChannel, ChannelAsync, StringComparison.OrdinalIgnoreCase))
+        {
+            var asyncSvc = App.Services?.GetService(typeof(ReShadeAsyncService)) as ReShadeAsyncService;
+            if (asyncSvc != null)
+            {
+                await asyncSvc.EnsureLatestAsync(progress);
+                rsStagedPath = GetStagedPathForChannel(effectiveChannel, use32Bit);
+            }
+        }
+
         // If this is a legacy version and not cached, download it on-demand
         if (!File.Exists(rsStagedPath) && (!useNormalReShade || legacyNoAddon) && IsLegacyVersion(effectiveChannel))
         {
@@ -297,7 +309,8 @@ public partial class AuxInstallService
         // Legacy versions are pinned — never show update available
         if (!string.IsNullOrEmpty(record.Channel)
             && !string.Equals(record.Channel, ChannelStable, StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(record.Channel, ChannelNightly, StringComparison.OrdinalIgnoreCase))
+            && !string.Equals(record.Channel, ChannelNightly, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(record.Channel, ChannelAsync, StringComparison.OrdinalIgnoreCase))
             return false;
 
         var localFile = Path.Combine(record.InstallPath, record.InstalledAs);
@@ -316,6 +329,11 @@ public partial class AuxInstallService
         {
             staged64 = RsNightlyStagedPath64;
             staged32 = RsNightlyStagedPath32;
+        }
+        else if (string.Equals(record.Channel, ChannelAsync, StringComparison.OrdinalIgnoreCase))
+        {
+            staged64 = RsAsyncStagedPath64;
+            staged32 = RsAsyncStagedPath32;
         }
         else
         {
@@ -358,15 +376,17 @@ public partial class AuxInstallService
         var altPaths = new List<string>();
         if (record.AddonType == TypeReShadeNormal)
         {
-            altPaths.AddRange(new[] { RsStagedPath64, RsStagedPath32, RsNightlyStagedPath64, RsNightlyStagedPath32 });
+            altPaths.AddRange(new[] { RsStagedPath64, RsStagedPath32, RsNightlyStagedPath64, RsNightlyStagedPath32, RsAsyncStagedPath64, RsAsyncStagedPath32 });
         }
         else
         {
-            // Check both the other addon channel and normal staging
+            // Check all other addon channels and normal staging
+            if (!string.Equals(record.Channel, ChannelStable, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(record.Channel))
+                altPaths.AddRange(new[] { RsStagedPath64, RsStagedPath32 });
             if (!string.Equals(record.Channel, ChannelNightly, StringComparison.OrdinalIgnoreCase))
                 altPaths.AddRange(new[] { RsNightlyStagedPath64, RsNightlyStagedPath32 });
-            else
-                altPaths.AddRange(new[] { RsStagedPath64, RsStagedPath32 });
+            if (!string.Equals(record.Channel, ChannelAsync, StringComparison.OrdinalIgnoreCase))
+                altPaths.AddRange(new[] { RsAsyncStagedPath64, RsAsyncStagedPath32 });
             altPaths.AddRange(new[] { RsNormalStagedPath64, RsNormalStagedPath32 });
         }
 

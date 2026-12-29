@@ -445,7 +445,17 @@ public partial class MainViewModel
                     // Always download both stable and nightly so per-game overrides work
                     var stableTask = _rsUpdateService.EnsureLatestAsync();
                     var nightlyTask = _rsNightlyService.EnsureLatestAsync();
-                    await Task.WhenAll(stableTask, nightlyTask);
+                    Task asyncTask = Task.CompletedTask;
+                    if (_reShadeChannelOverrides.Values.Any(v => string.Equals(v, AuxInstallService.ChannelAsync, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        asyncTask = Task.Run(async () =>
+                        {
+                            await App.GitHubTokenReadyTask;
+                            var asyncSvc = App.Services.GetService<ReShadeAsyncService>();
+                            if (asyncSvc != null) await asyncSvc.EnsureLatestAsync();
+                        });
+                    }
+                    await Task.WhenAll(stableTask, nightlyTask, asyncTask);
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] ReShade update task failed — {ex.Message}"); }
             });

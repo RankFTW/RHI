@@ -95,6 +95,11 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
     public static string RsNightlyStagedPath64 => Path.Combine(RsNightlyStagingDir, RsStaged64);
     public static string RsNightlyStagedPath32 => Path.Combine(RsNightlyStagingDir, RsStaged32);
 
+    // Async (MohannedElfatih/reshade) ReShade staging folder: %LocalAppData%\RHI\reshade-async\
+    public static readonly string RsAsyncStagingDir = RhiPaths.Combine("reshade-async");
+    public static string RsAsyncStagedPath64 => Path.Combine(RsAsyncStagingDir, RsStaged64);
+    public static string RsAsyncStagedPath32 => Path.Combine(RsAsyncStagingDir, RsStaged32);
+
     // Legacy ReShade staging base folder: %LocalAppData%\RHI\LegacyReshade\
     public static readonly string RsLegacyStagingBaseDir = RhiPaths.Combine("LegacyReshade");
 
@@ -108,13 +113,14 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
     }
 
     /// <summary>
-    /// Returns true if the channel value is a legacy version string (not null, not "Stable", not "Nightly", not "Custom").
+    /// Returns true if the channel value is a legacy version string (not null, not "Stable", not "Nightly", not "Async", not "Custom").
     /// </summary>
     public static bool IsLegacyVersion(string? channel)
     {
         if (string.IsNullOrEmpty(channel)) return false;
         return !string.Equals(channel, ChannelStable, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(channel, ChannelNightly, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(channel, ChannelAsync, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(channel, ChannelCustom, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -181,16 +187,19 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
     // Channel constants
     public const string ChannelStable = "Stable";
     public const string ChannelNightly = "Nightly";
+    public const string ChannelAsync = "Async";
     public const string ChannelCustom = "Custom";
 
     /// <summary>
     /// Returns the correct staged DLL path for the given channel and bitness.
-    /// Handles "Stable", "Nightly", "Custom", and legacy version strings (e.g. "6.4.1").
+    /// Handles "Stable", "Nightly", "Async", "Custom", and legacy version strings (e.g. "6.4.1").
     /// </summary>
     public static string GetStagedPathForChannel(string channel, bool use32Bit)
     {
         if (string.Equals(channel, ChannelNightly, StringComparison.OrdinalIgnoreCase))
             return use32Bit ? RsNightlyStagedPath32 : RsNightlyStagedPath64;
+        if (string.Equals(channel, ChannelAsync, StringComparison.OrdinalIgnoreCase))
+            return use32Bit ? RsAsyncStagedPath32 : RsAsyncStagedPath64;
         if (string.Equals(channel, ChannelStable, StringComparison.OrdinalIgnoreCase))
             return use32Bit ? RsStagedPath32 : RsStagedPath64;
         if (string.Equals(channel, ChannelCustom, StringComparison.OrdinalIgnoreCase))

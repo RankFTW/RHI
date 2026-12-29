@@ -248,11 +248,12 @@ public partial class AuxInstallService
         // in config comments but are not actually ReShade.
         if (fileSize > 15 * 1024 * 1024) return false;
 
-        // Exact size match against the 4 staged ReShade DLLs (cached briefly so scanning 50+ games
-        // doesn't re-stat all 4 staged files on every proxy DLL candidate).
+        // Exact size match against the staged ReShade DLLs (cached briefly so scanning 50+ games
+        // doesn't re-stat all staged files on every proxy DLL candidate).
         var stagedSizes = GetStagedReShadeSizes();
         if (stagedSizes.S64 == fileSize || stagedSizes.S32 == fileSize
-            || stagedSizes.N64 == fileSize || stagedSizes.N32 == fileSize)
+            || stagedSizes.N64 == fileSize || stagedSizes.N32 == fileSize
+            || stagedSizes.A64 == fileSize || stagedSizes.A32 == fileSize)
             return true;
 
         // Binary string scan for ReShade markers (streamed in 64 KB pooled chunks — zero LOH allocation).
@@ -270,7 +271,7 @@ public partial class AuxInstallService
         return false;
     }
 
-    private sealed record StagedReShadeSizes(long Tick, long S64, long S32, long N64, long N32);
+    private sealed record StagedReShadeSizes(long Tick, long S64, long S32, long N64, long N32, long A64, long A32);
     private static StagedReShadeSizes? s_stagedSizesCache;
 
     private static StagedReShadeSizes GetStagedReShadeSizes()
@@ -291,7 +292,9 @@ public partial class AuxInstallService
             LenOrNeg(RsStagedPath64),
             LenOrNeg(RsStagedPath32),
             LenOrNeg(RsNightlyStagedPath64),
-            LenOrNeg(RsNightlyStagedPath32));
+            LenOrNeg(RsNightlyStagedPath32),
+            LenOrNeg(RsAsyncStagedPath64),
+            LenOrNeg(RsAsyncStagedPath32));
         Volatile.Write(ref s_stagedSizesCache, fresh);
         return fresh;
     }
@@ -320,7 +323,8 @@ public partial class AuxInstallService
         // use the size heuristic. This only triggers on first run before staging.
         var fileSize = new FileInfo(filePath).Length;
         bool hasStagedCopies = File.Exists(RsStagedPath64) || File.Exists(RsStagedPath32)
-            || File.Exists(RsNightlyStagedPath64) || File.Exists(RsNightlyStagedPath32);
+            || File.Exists(RsNightlyStagedPath64) || File.Exists(RsNightlyStagedPath32)
+            || File.Exists(RsAsyncStagedPath64) || File.Exists(RsAsyncStagedPath32);
         if (!hasStagedCopies && fileSize > 2 * 1024 * 1024)
             return true;
 

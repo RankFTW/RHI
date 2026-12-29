@@ -6652,5 +6652,11 @@
   "Square": "Kwadru",
   "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Uża d-DLL ta' XInput li tgħabbi l-logħba. Għal Windows.Gaming.Input uża version.dll. Agħlaq il-logħba qabel tinstalla jew tneħħi.",
   "{0} is used by {1}. Choose another DLL name.": "{1} juża {0}. Agħżel isem ieħor għad-DLL.",
-  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Uża d-DLL ta' XInput li tgħabbi l-logħba, dinput8.dll għal-logħob DirectInput, jew version.dll għal Windows.Gaming.Input u logħob nattiv DualSense / DualShock 4 (USB u Bluetooth). Agħlaq il-logħba qabel tinstalla jew tneħħi."
+  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Uża d-DLL ta' XInput li tgħabbi l-logħba, dinput8.dll għal-logħob DirectInput, jew version.dll għal Windows.Gaming.Input u logħob nattiv DualSense / DualShock 4 (USB u Bluetooth). Agħlaq il-logħba qabel tinstalla jew tneħħi.",
+  "Async": "Async",
+  "Checking for ReShade Async builds...": "Qed jiċċekkja għal builds ta' ReShade Async...",
+  "Downloading ReShade Async {0} (32-bit)...": "Qed iniżżel ReShade Async {0} (32-bit)...",
+  "Downloading ReShade Async {0} (64-bit)...": "Qed iniżżel ReShade Async {0} (64-bit)...",
+  "ReShade Async ({0}) is current": "ReShade Async ({0}) huwa aġġornat",
+  "ReShade Async ({0}) ready!": "ReShade Async ({0}) lest!"
 }

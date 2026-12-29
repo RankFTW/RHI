@@ -24,6 +24,8 @@
 
 - **Spanish translation & translation updates.** You can now select Español in **Settings → General → Language and appearance** (thanks to Chace2005), alongside updated Russian translations (evstouq) and the French Detailed Guide (Ilithy).
 
+- **ReShade Async build channel.** Select **Async** in ReShade's ⚙ under **Channel** (DirectX or Vulkan) to download and install [MohannedElfatih's ReShade Async](https://github.com/MohannedElfatih/reshade/releases) builds on demand, with automatic update detection and updates whenever new releases are posted. Also supported in `RHI.Cli reshade-settings --channel async` and MCP.
+
 - **RHI.Cli and MCP.** Added `capture` / `rhi_capture`, `anti-deadzone` / `rhi_anti_deadzone`, and `game-graphics` / `rhi_game_graphics` (plus `--graphics-route` on `install neural-rendering`).
 
 ### Changes

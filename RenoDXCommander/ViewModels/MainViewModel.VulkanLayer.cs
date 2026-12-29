@@ -36,6 +36,19 @@ public partial class MainViewModel
         var channel = ResolveVulkanLayerChannel(preferred);
         try
         {
+            if (string.Equals(channel, AuxInstallService.ChannelAsync, StringComparison.OrdinalIgnoreCase)
+                && !ReShadeAsyncService.IsStaged)
+            {
+                var asyncSvc = App.Services?.GetService(typeof(ReShadeAsyncService)) as ReShadeAsyncService;
+                if (asyncSvc != null)
+                    await asyncSvc.EnsureLatestAsync();
+                if (!ReShadeAsyncService.IsStaged)
+                {
+                    CrashReporter.Log("[MainViewModel.SyncVulkanLayerAsync] ReShade Async download failed — layer left unchanged");
+                    return true;
+                }
+            }
+
             if (IsLegacyVersion(channel) && !AuxInstallService.IsLegacyVersionCached(channel))
             {
                 if (!await AuxInstallService.DownloadLegacyReShadeAsync(channel, _http))

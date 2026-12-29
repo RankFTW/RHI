@@ -124,7 +124,7 @@ public static partial class ControlCommands
 
     // ── ReShade channel ──────────────────────────────────────────────────────
 
-    public enum RsChannelKind { Stable, Nightly, NoAddons, Legacy, LegacyNoAddons, Custom }
+    public enum RsChannelKind { Stable, Nightly, Async, NoAddons, Legacy, LegacyNoAddons, Custom }
 
     /// <summary>
     /// Reads a ReShade channel. A version number ("6.3.3") means Legacy with that version. Null when it isn't one.
@@ -136,6 +136,7 @@ public static partial class ControlCommands
         {
             case "stable" or "default" or "addon" or "addons": return (RsChannelKind.Stable, null);
             case "nightly": return (RsChannelKind.Nightly, null);
+            case "async": return (RsChannelKind.Async, null);
             case "noaddons" or "noaddon": return (RsChannelKind.NoAddons, null);
             case "legacy": return (RsChannelKind.Legacy, null);
             case "legacynoaddons" or "legacynoaddon": return (RsChannelKind.LegacyNoAddons, null);

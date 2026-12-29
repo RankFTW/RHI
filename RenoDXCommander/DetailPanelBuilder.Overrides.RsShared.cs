@@ -86,7 +86,7 @@ public partial class DetailPanelBuilder
     internal (List<string> Items, string Selected) GetRsChannelChoices(GameCardViewModel card)
     {
         var gameName = card.GameName;
-        var items = new List<string> { N("Stable"), N("Nightly"), N("Custom"), N("No Addons"), RsChannelLegacyItem };
+        var items = new List<string> { N("Stable"), N("Nightly"), N("Async"), N("Custom"), N("No Addons"), RsChannelLegacyItem };
         // Vulkan games share one layer and are never set to No Addons, so the legacy No Addons builds aren't offered
         if (!card.RequiresVulkanInstall) items.Add(RsChannelLegacyNoAddonItem);
         // For Vulkan games, show the effective Vulkan-wide override (any Vulkan game's override applies to all)
@@ -115,13 +115,14 @@ public partial class DetailPanelBuilder
             items.Insert(items.IndexOf(RsChannelLegacyItem), current!);
             return (items, current!);
         }
+        if (string.Equals(current, AuxInstallService.ChannelAsync, StringComparison.OrdinalIgnoreCase)) return (items, "Async");
         return (items, current == "Nightly" ? "Nightly" : "Stable");
     }
 
     /// <summary>True when picking this channel opens a dialog (picker or the Vulkan "apply to all" confirmation).</summary>
     internal static bool RsChannelPickNeedsDialog(GameCardViewModel card, string selected) =>
         selected == RsChannelLegacyItem || selected == RsChannelLegacyNoAddonItem || selected == "Custom"
-        || (card.RequiresVulkanInstall && selected == "Nightly");
+        || (card.RequiresVulkanInstall && (selected == "Nightly" || selected == "Async"));
 
     // Bridge uses a private layer. Keep it out of the shared channel and status updates.
     private Task<GameCardViewModel[]> SharedVulkanCardsAsync()
@@ -212,7 +213,7 @@ public partial class DetailPanelBuilder
             return await ApplyLegacyNoAddonChannelAsync(card, capturedName, pick);
 
         // ── An active legacy version picked again: nothing to do ──
-        if (selected != "Stable" && selected != "Nightly" && selected != "No Addons" && selected != "Custom"
+        if (selected != "Stable" && selected != "Nightly" && selected != "Async" && selected != "No Addons" && selected != "Custom"
             && MainViewModel.IsLegacyVersion(selected))
             return true;
 
@@ -249,7 +250,21 @@ public partial class DetailPanelBuilder
             _window.ViewModel.SetUseNormalReShade(targetCard, false);
         }
 
-        string? channelValue = selected == "Nightly" ? "Nightly" : null; // "Stable" = default, clears the per-game override
+        if (selected == "Async")
+        {
+            var asyncSvc = App.Services?.GetService(typeof(ReShadeAsyncService)) as ReShadeAsyncService;
+            if (asyncSvc != null)
+                await asyncSvc.EnsureLatestAsync();
+            if (!ReShadeAsyncService.IsStaged)
+            {
+                CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}': ReShade Async couldn't be downloaded — channel unchanged");
+                return false;
+            }
+        }
+
+        string? channelValue = selected == "Nightly" ? "Nightly"
+            : selected == "Async" ? AuxInstallService.ChannelAsync
+            : null; // "Stable" = default, clears the per-game override
         CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → channelValue={channelValue ?? "Stable (null)"}");
 
         if (targetCard?.RequiresVulkanInstall == true)

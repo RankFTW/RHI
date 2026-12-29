@@ -204,7 +204,7 @@ public static partial class McpServer
         var presets = Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
-            ("channel", "string", "'stable', 'nightly', 'no-addons', 'legacy', 'legacy-no-addons', 'custom', or a legacy version such as '6.3.3'", false),
+            ("channel", "string", "'stable', 'nightly', 'async', 'no-addons', 'legacy', 'legacy-no-addons', 'custom', or a legacy version such as '6.3.3'", false),
             ("legacy-version", "string", "Version for channel legacy / legacy-no-addons", false),
             ("custom-file", "string", "DLL from RHI's custom ReShade folder, for channel custom", false),
             ("dll-name", "string", "ReShade's file name in the game folder, or 'default'", false),

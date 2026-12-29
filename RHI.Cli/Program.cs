@@ -128,7 +128,7 @@ public static class Program
           custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]
           custom-dll uninstall <dll>|all <game>
-          reshade-settings <game> [--channel stable|nightly|no-addons|legacy|legacy-no-addons|custom|6.3.3] [--legacy-version 6.3.3]
+          reshade-settings <game> [--channel stable|nightly|async|no-addons|legacy|legacy-no-addons|custom|6.3.3] [--legacy-version 6.3.3]
                    [--custom-file <dll>] [--dll-name d3d11.dll|default] [--shaders global|custom|off|id1,id2|global+id1,id2]
                    [--presets "A.ini;B.ini" [--preset-shaders]] [--ini <file>] [--force]
                                                 Read or set a game's ReShade channel, DLL name, shaders and presets;

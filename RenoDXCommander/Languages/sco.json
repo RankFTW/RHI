@@ -6757,5 +6757,11 @@
   "Square": "Square",
   "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game afore installing or removing.",
   "{0} is used by {1}. Choose another DLL name.": "{0} is used by {1}. Pick anither DLL name.",
-  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input an' native DualSense / DualShock 4 games (USB & Bluetooth). Close the game afore installin' or removin'."
+  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input an' native DualSense / DualShock 4 games (USB & Bluetooth). Close the game afore installin' or removin'.",
+  "Async": "Async",
+  "Checking for ReShade Async builds...": "Checkin' for ReShade Async builds...",
+  "Downloading ReShade Async {0} (32-bit)...": "Doonloadin' ReShade Async {0} (32-bit)...",
+  "Downloading ReShade Async {0} (64-bit)...": "Doonloadin' ReShade Async {0} (64-bit)...",
+  "ReShade Async ({0}) is current": "ReShade Async ({0}) is up tae date",
+  "ReShade Async ({0}) ready!": "ReShade Async ({0}) ready!"
 }

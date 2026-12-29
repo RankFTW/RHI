@@ -151,6 +151,14 @@ public partial class MainViewModel
             }
         }
 
+        if (!_settingsViewModel.GlobalSkipRsUpdates
+            && cards.Any(c => string.Equals(ResolveReShadeChannel(c.GameName, c.Source ?? ""), AuxInstallService.ChannelAsync, StringComparison.OrdinalIgnoreCase)))
+        {
+            var asyncSvc = App.Services.GetService<ReShadeAsyncService>();
+            if (asyncSvc != null)
+                await asyncSvc.EnsureLatestAsync();
+        }
+
         await _updateOrchestrationService.CheckForUpdatesAsync(
             cards, records, auxRecords, DispatcherQueue,
             () =>

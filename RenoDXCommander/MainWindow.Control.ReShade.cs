@@ -62,13 +62,14 @@ public sealed partial class MainWindow
         {
             if (ControlCommands.ParseRsChannel(channelOpt) is not { } parsed)
                 return ControlErrors.Usage($"Unknown ReShade channel '{channelOpt}'.",
-                    "Use stable, nightly, no-addons, legacy, legacy-no-addons, custom, or a version such as 6.3.3.");
+                    "Use stable, nightly, async, no-addons, legacy, legacy-no-addons, custom, or a version such as 6.3.3.");
             var current = _detailPanelBuilder.GetRsChannelChoices(card).Selected;
             string target;
             switch (parsed.Kind)
             {
                 case ControlCommands.RsChannelKind.Stable: channelItem = target = "Stable"; break;
                 case ControlCommands.RsChannelKind.Nightly: channelItem = target = "Nightly"; break;
+                case ControlCommands.RsChannelKind.Async: channelItem = target = "Async"; break;
                 case ControlCommands.RsChannelKind.NoAddons: channelItem = target = "No Addons"; break;
                 case ControlCommands.RsChannelKind.Custom:
                     if (customFiles.Count == 0)

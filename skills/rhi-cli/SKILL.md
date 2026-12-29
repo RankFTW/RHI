@@ -286,7 +286,7 @@ changing its converter. Refer incomplete layouts to RHI for repair.
 current values and what's `available` (channels, versions, DLL names, presets,
 add-ons). Several options in one command are all checked before any is applied.
 
-- **ReShade channel**: `stable`, `nightly`, `no-addons`, `legacy`,
+- **ReShade channel**: `stable`, `nightly`, `async`, `no-addons`, `legacy`,
   `legacy-no-addons` (both with `--legacy-version`; a bare version such as
   `6.3.3` means legacy), or `custom` (`--custom-file`). The No Addons builds
   remove RenoDX, ReLimiter and Display Commander. Vulkan games share one

@@ -611,7 +611,8 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                 var vChannel = VulkanLayerService.ResolveLayerChannel(
                     vulkanInstalled.Select(c => vulkanChannelResolver?.Invoke(c.GameName, c.Source)));
                 bool checkable = string.Equals(vChannel, AuxInstallService.ChannelStable, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(vChannel, AuxInstallService.ChannelNightly, StringComparison.OrdinalIgnoreCase);
+                    || string.Equals(vChannel, AuxInstallService.ChannelNightly, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(vChannel, AuxInstallService.ChannelAsync, StringComparison.OrdinalIgnoreCase);
                 bool outdated = checkable && await Task.Run(() => VulkanLayerService.IsLayerOutdated(vChannel)).ConfigureAwait(false);
                 _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Vulkan layer ({vulkanInstalled.Count} games, channel={vChannel}): {(outdated ? "update available" : checkable ? "up to date" : "fixed version, not checked")}");
                 if (outdated)
