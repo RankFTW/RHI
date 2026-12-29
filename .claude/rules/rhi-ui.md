@@ -23,6 +23,8 @@ paths:
 - `BuildOverridesPanel()` (`DetailPanelBuilder.Overrides.cs`) fills the DLSS / Driver Settings panels (`.Overrides.NvidiaProfile.cs`, `.Overrides.DriverSettings.cs`) and `ManagementPanel` (`.Overrides.Dxvk.cs`). Neural Rendering is built by `DetailPanelBuilder.NeuralRendering*.cs`, Extras by `DetailPanelBuilder.Extras*.cs`, Experimental by `DetailPanelBuilder.Experimental*.cs`.
 
 ## Detail Panel Section Layout
+
+- Keep `DetailScrollViewer.Background` transparent even when the Spotlight backdrop is off. A null brush stops wheel input over the empty margins around the centred Classic+ cards.
 There is only one layout (Detail). `DetailPanel` StackPanel = 2 header Grids (game info) at index 0–1, then 7 section Borders. Default order (`SettingsViewModel.DefaultSectionOrder`, key → container → panel):
 1. `Components` → `DetailComponentSection` — component install rows (in XAML)
 2. `NeuralRendering` → `NeuralRenderingContainer` → `NeuralRenderingPanel`

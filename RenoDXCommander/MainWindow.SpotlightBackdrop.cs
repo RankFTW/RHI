@@ -271,7 +271,7 @@ public sealed partial class MainWindow
         if (GameViewPanel != null)
             GameViewPanel.Background = active ? transparent : UIFactory.Brush(ResourceKeys.SurfaceBaseBrush);
         if (DetailScrollViewer != null)
-            DetailScrollViewer.Background = active ? transparent : null;
+            DetailScrollViewer.Background = transparent; // Keep empty margins hit-testable for wheel scrolling in every layout.
         if (_contentColumn != null)
             _contentColumn.Background = active ? transparent : (_tabsChromeOn ? TabsTheme.B(TabsTheme.Page) : null);
 
