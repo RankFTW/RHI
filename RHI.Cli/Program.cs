@@ -85,6 +85,8 @@ public static class Program
           tune preset add|edit <name> [--copy-from <preset>|empty] [--set Name=Value]... [--unset "A;B"]
           tune preset rename <name> <new name> | move <name> up|down | hide|show|reset|delete <name> [--force]
                                                 Create and edit Tune presets
+          anti-deadzone status|install|set|reset|uninstall <game> [--dll-name xinput1_4.dll|xinput1_3.dll|xinput9_1_0.dll|version.dll]
+            install/set: [--enabled on|off] [--shape circle|square|cross] [--left PCT] [--left-buffer PCT] [--right PCT] [--right-buffer PCT]
           gyro4all status|install|adopt|uninstall|fix-runtimes <game> [--dll-name winmm.dll|version.dll|gyro4all.asi] [--force]
                                                 Gyro aiming: install, or take over a copy installed by hand
           report <game>                         Return RHI's full diagnostic report JSON

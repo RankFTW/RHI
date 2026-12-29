@@ -471,6 +471,8 @@ public class ControlPresetsTests
     [Fact]
     public void Cli_ToolsAndDriver()
     {
+        var stick = Cli("anti-deadzone", "install", "Control", "--dll-name", "version.dll", "--left", "14", "--right-buffer", "2");
+        Assert.Equal(("anti-deadzone", "install", "Control", "14", "2"), (stick.Command, stick.Value, stick.Game, stick.Options!["left"], stick.Options["right-buffer"]));
         var gyro = Cli("gyro4all", "install", "Control", "--dll-name", "version.dll");
         Assert.Equal(("gyro4all", "install", "Control", "version.dll"), (gyro.Command, gyro.Value, gyro.Game, gyro.Options!["dll-name"]));
         Assert.Equal("shaders-remove", Cli("shaders", "remove", "Control").Command);
@@ -518,6 +520,10 @@ public class ControlPresetsTests
         Assert.Equal("display-mode-custom", (await Mcp("rhi_display_mode_edit", new JsonObject { ["action"] = "custom", ["game"] = "Control" })).Sent!.Command);
         Assert.Equal(("display-layout", "default"), (await Mcp("rhi_display_layout", new JsonObject { ["action"] = "default", ["layout"] = "extend" })).Sent is { } l ? (l.Command, l.Value) : default);
         Assert.Equal("monitors", (await Mcp("rhi_monitors", new JsonObject())).Sent!.Command);
+        var stick = (await Mcp("rhi_anti_deadzone", new JsonObject { ["game"] = "Control", ["action"] = "set", ["left"] = 13, ["enabled"] = false })).Sent!;
+        Assert.Equal("anti-deadzone", stick.Command);
+        Assert.Equal("13", stick.Options!["left"]);
+        Assert.Equal("false", stick.Options["enabled"].ToLowerInvariant());
         Assert.Equal("status", (await Mcp("rhi_gyro4all", new JsonObject { ["game"] = "Control" })).Sent!.Value);
         Assert.Equal("staging", (await Mcp("rhi_cache_clear", new JsonObject { ["cache"] = "staging" })).Sent!.Value);
         Assert.Equal("shaders-remove", (await Mcp("rhi_shaders_remove", new JsonObject { ["game"] = "Control" })).Sent!.Command);
@@ -539,6 +545,7 @@ public class ControlPresetsTests
             ("rhi_display_mode_edit", new() { ["action"] = "add" }),
             ("rhi_display_mode_edit", new()),
             ("rhi_display_layout", new() { ["action"] = "save" }),
+            ("rhi_anti_deadzone", new()),
             ("rhi_gyro4all", new()),
             ("rhi_cache_clear", new()),
             ("rhi_shaders_remove", new()),

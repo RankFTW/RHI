@@ -139,6 +139,12 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli settings` | Show RHI's current global settings snapshot |
 | `.\RHI.Cli settings set [--language en\|ar\|de\|es\|fr\|mt\|pl\|pt-BR\|ru\|sco\|zh-CN] [--beta on\|off] [--driver-branch GameReady\|Studio] [--default-* ...] [--restart]` | Change global RHI settings (pass `--restart` to apply language changes) |
 
+### Anti-Deadzone
+
+For offline games, `RHI.Cli anti-deadzone install <game> --left 10 --left-buffer 2` installs a proxy. Use `--dll-name` to select xinput1_4.dll, xinput1_3.dll, xinput9_1_0.dll or version.dll (Windows.Gaming.Input). Close the game for install and uninstall.
+
+Use `status`, `set`, `reset` or `uninstall` in place of `install`. Both install and set accept `--enabled on|off`, `--shape circle|square|cross` and percentages (0–100) for `--left`, `--left-buffer`, `--right`, `--right-buffer`. Set changes only the options you provide. The MCP tool is `rhi_anti_deadzone`.
+
 ### Gyro4All, Updates & Tools
 
 | Command | Description |

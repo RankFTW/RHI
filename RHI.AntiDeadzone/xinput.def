@@ -1,0 +1,15 @@
+EXPORTS
+    XInputGetState                  @2
+    XInputSetState                  @3
+    XInputGetCapabilities           @4
+    XInputEnable                    @5
+    XInputGetDSoundAudioDeviceGuids @6
+    XInputGetBatteryInformation     @7
+    XInputGetKeystroke              @8
+    XInputGetAudioDeviceIds         @10
+    XInputGetStateEx                @100 NONAME
+    XInputWaitForGuideButton        @101 NONAME
+    XInputCancelGuideButtonWait     @102 NONAME
+    XInputPowerOffController        @103 NONAME
+    XInputGetBaseBusInformation     @104 NONAME
+    XInputGetCapabilitiesEx         @108 NONAME

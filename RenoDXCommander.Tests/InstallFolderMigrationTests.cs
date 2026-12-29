@@ -324,6 +324,27 @@ public class InstallFolderMigrationTests : IDisposable
     }
 
     [Fact]
+    public void ControllerProxySafeModeAndMovePreserveOwnership()
+    {
+        var (svc, _) = MakeService([]);
+        var request = new FolderMigrationRequest { GameName = "Controller move test", OldDir = _old, NewDir = _new };
+        var profile = AntiDeadzoneService.Install(_old, "version.dll", false, new(Left: 12));
+        var files = SafeModeService.PlanFiles(svc.BuildPlan(request), null);
+        Assert.Equal(Path.Combine(_old, "version.dll"), Assert.Single(files).Path);
+        var collision = Path.Combine(_new, "version.dll");
+        Put(collision, "foreign");
+        Assert.False(svc.Migrate(request).Success);
+        Assert.Equal("foreign", File.ReadAllText(collision));
+        File.Delete(collision);
+        var outcome = svc.Migrate(request);
+        Assert.True(outcome.Success, outcome.Reason);
+        Assert.Null(AntiDeadzoneService.Read(_old));
+        Assert.Equal(profile, AntiDeadzoneService.Read(_new));
+        AntiDeadzoneService.Remove(_new);
+        Assert.False(File.Exists(collision));
+    }
+
+    [Fact]
     public void Nothing_of_rhis_means_nothing_to_move()
     {
         Put(Path.Combine(_old, "game.exe"), "exe");

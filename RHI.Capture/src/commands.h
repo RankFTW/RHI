@@ -166,6 +166,7 @@ JsonObject summary(const wstring &path, Summary s, bool hdr, Tick dropped = -1) 
 }
 struct Commands {
     unique_ptr<Session> record, replay;
+    vector<FrozenMonitor> frozen;
     mutex serial;
     atomic<bool> quitting = false;
     void shutdown() {
@@ -173,6 +174,7 @@ struct Commands {
             record->stop();
         if (replay)
             replay->stop();
+        frozen.clear();
     }
     JsonObject status() {
         auto j = reply();
@@ -210,7 +212,8 @@ struct Commands {
         auto cmd = str(r, L"cmd");
         bool start = cmd == L"start-record" || cmd == L"start-replay";
         bool ring = cmd == L"start-replay";
-        bool shot = cmd == L"screenshot";
+        bool shot = cmd == L"screenshot" || cmd == L"save-frozen";
+        bool freeze = cmd == L"freeze-screen";
         for (auto pair : r) {
             auto key = pair.Key();
             wstring_view k = key;
@@ -219,6 +222,8 @@ struct Commands {
             if (k == L"outputPath" && (cmd == L"start-record" || cmd == L"save-replay" || shot))
                 continue;
             if (ring && (k == L"replaySeconds" || k == L"maxMemoryMb"))
+                continue;
+            if (freeze && k == L"includeCursor")
                 continue;
             if ((start || shot) &&
                 (k == L"hwnd" || k == L"monitorIndex" || k == L"hdrMode" || k == L"includeCursor" ||
@@ -241,9 +246,18 @@ struct Commands {
             return audioDevices();
         else if (cmd == L"status")
             return status();
-        else if (shot) {
+        else if (freeze) {
+            frozen = freezeAllMonitors(flag(r, L"includeCursor", false));
+            put(j, L"monitors", int(frozen.size()));
+        } else if (cmd == L"clear-frozen") {
+            frozen.clear();
+        } else if (shot) {
             auto opts = options(r, false, true);
-            auto res = takeScreenshot(opts, opts.path);
+            auto res = (cmd == L"save-frozen")
+                ? saveFrozenScreenshot(frozen, opts, opts.path)
+                : takeScreenshot(opts, opts.path);
+            if (cmd == L"save-frozen")
+                frozen.clear();
             put(j, L"outputPath", opts.path);
             put(j, L"width", res.width);
             put(j, L"height", res.height);

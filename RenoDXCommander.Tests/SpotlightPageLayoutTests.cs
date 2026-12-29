@@ -8,7 +8,7 @@ namespace RenoDXCommander.Tests;
 
 public class SpotlightPageLayoutTests
 {
-    private const string DefaultText = "blocks=Hero:0+68;Installed:0+68;Tune:0+68;TimeToBeat:68+28;PlayActivity:68+28;Screenshots:68+28;GameNews:68+28;GameNotes:68+28;RecentChanges:68+28;AboutGame:68+28;Achievements:68+28;Console:68+28";
+    private const string DefaultText = "blocks=Hero:0+68;Installed:0+68;Tune:0+68;TimeToBeat:68+28;PlayActivity:68+28;Screenshots:68+28;Clips:68+28;GameNews:68+28;GameNotes:68+28;RecentChanges:68+28;AboutGame:68+28;Achievements:68+28;Console:68+28";
     private static readonly string[] Page = { "Hero", "Installed", "Tune" };
     private static Func<string, bool> With(params string[] cards) => k => Page.Contains(k) || cards.Contains(k);
     private const double Gap = 18, Width = 2000;

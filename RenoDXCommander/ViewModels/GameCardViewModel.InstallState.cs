@@ -19,10 +19,14 @@ public enum CardParts
     DofFix = 128,
     Dxvk = 256,
     Gyro4All = 512,
+    AntiDeadzone = 1024,
 }
 
 public partial class GameCardViewModel
 {
+    internal string? AntiDeadzoneDll { get; set; }
+    internal bool AntiDeadzoneBusy { get; set; }
+
     /// <summary>The components being installed, updated or removed right now.</summary>
     internal CardParts InstallingParts =>
         (IsInstalling ? CardParts.RenoDx : 0)
@@ -35,6 +39,7 @@ public partial class GameCardViewModel
         | (DofFixIsInstalling ? CardParts.DofFix : 0)
         // DXVK's install also switches ReShade over
         | (DxvkIsInstalling ? CardParts.Dxvk | CardParts.ReShade : 0)
+        | (AntiDeadzoneBusy ? CardParts.AntiDeadzone : 0)
         | (Gyro4AllIsInstalling ? CardParts.Gyro4All : 0);
 }
 
@@ -83,6 +88,7 @@ internal sealed class CardInstallSnapshot
             (CardParts.Luma, (Is(c.LumaStatus), c.LumaRecord)),
             (CardParts.DofFix, (Is(c.DofFixStatus), c.DofFixInstalledVersion)),
             (CardParts.Dxvk, (Is(c.DxvkStatus), c.DxvkRecord, c.DxvkInstalledVersion, c.DxvkEnabled)),
+            (CardParts.AntiDeadzone, ValueTuple.Create(c.AntiDeadzoneDll)),
             (CardParts.Gyro4All, ValueTuple.Create(c.Gyro4AllRecord)),
         ];
     }

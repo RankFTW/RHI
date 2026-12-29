@@ -67,6 +67,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--eotf-boost" or "--boost-strength" or "--boost-peak" or "--boost-roll-off"
                     or "--paper-white" or "--follow-windows"
                     or "--as" or "--exe" or "--api" or "--bitness" or "--exclude-updates" or "--include-updates"
+                    or "--enabled" or "--shape" or "--left" or "--right" or "--left-buffer" or "--right-buffer"
                     or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
                     or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset" or "--sr-version" or "--anr"

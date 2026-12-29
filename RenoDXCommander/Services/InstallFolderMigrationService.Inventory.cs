@@ -341,6 +341,14 @@ public partial class InstallFolderMigrationService
             b.File(g, "dinput8.dll.rhi_standard_backup", suffix: null);
         }
 
+        // This inventory also drives safe mode. A profile alone never proves DLL ownership.
+        if (AntiDeadzoneService.Detect(oldDir) is { } stick && AntiDeadzoneService.Owns(oldDir, stick))
+        {
+            var controller = b.Group(AntiDeadzoneService.Name);
+            b.File(controller, stick.Dll, requireBackup: true);
+            b.File(controller, AntiDeadzoneService.Ini, suffix: null);
+        }
+
         // ── Gyro4All (proxy DLL + its folder) ────────────────────────────────
         if (_gyro != null)
         {

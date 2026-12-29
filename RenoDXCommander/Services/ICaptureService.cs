@@ -31,6 +31,9 @@ public interface ICaptureService : IDisposable
     Task<CaptureSaveResult> SaveReplayAsync(string outputPath, CancellationToken ct = default);
 
     Task<CaptureScreenshotResult> TakeScreenshotAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default);
+    Task<bool> FreezeScreenAsync(bool includeCursor = false, CancellationToken ct = default);
+    Task<CaptureScreenshotResult> SaveFrozenScreenshotAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default);
+    Task ClearFrozenScreenAsync(CancellationToken ct = default);
 
     Task ShutdownAsync();
 }

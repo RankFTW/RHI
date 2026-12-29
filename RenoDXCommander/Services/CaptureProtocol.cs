@@ -24,6 +24,11 @@ public static class CaptureProtocol
     public const string TargetAuto    = "auto";
     public const string TargetDesktop = "desktop";
 
+    public const string CornerTopLeft     = "TopLeft";
+    public const string CornerTopRight    = "TopRight";
+    public const string CornerBottomLeft  = "BottomLeft";
+    public const string CornerBottomRight = "BottomRight";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -87,6 +92,14 @@ public static class CaptureProtocol
         string.Equals((target ?? "").Trim(), TargetDesktop, StringComparison.OrdinalIgnoreCase)
             ? TargetDesktop
             : TargetAuto;
+
+    public static string NormalizeCorner(string? corner) => (corner ?? "").Trim().ToLowerInvariant() switch
+    {
+        "topleft" => CornerTopLeft,
+        "topright" => CornerTopRight,
+        "bottomleft" => CornerBottomLeft,
+        _ => CornerBottomRight,
+    };
 
     /// <summary>Rough RAM estimate (in MB) for an Instant Replay ring buffer at the given duration, bitrate, and optional file size cap.</summary>
     public static int EstimateReplayRamMb(int durationSeconds, int bitrateMbps, int maxFileSizeMb = 0)

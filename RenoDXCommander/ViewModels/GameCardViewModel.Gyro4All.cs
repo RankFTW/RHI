@@ -3,7 +3,7 @@ using RenoDXCommander.Models;
 
 namespace RenoDXCommander.ViewModels;
 
-// Gyro4All (per-game gyro aiming mod, installed from the Game settings cog)
+// Gyro4All (per-game gyro aiming mod, installed from Extras → Controller)
 public partial class GameCardViewModel
 {
     /// <summary>The Gyro4All install RHI placed in this game, or null.</summary>

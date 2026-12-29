@@ -74,6 +74,15 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
             return outcome;
         }
 
+        foreach (var entry in plan.Groups.Where(g => g.Name == AntiDeadzoneService.Name).SelectMany(g => g.Entries))
+        {
+            if (Path.Exists(entry.Dest) || Path.Exists(entry.Dest + ".original"))
+            {
+                outcome.Reason = Localization.L("RHI cannot safely replace or remove {0}. Check the game folder for another mod or backup.", Path.GetFileName(entry.Dest));
+                return outcome;
+            }
+        }
+
         var running = FindRunningProcess(new[] { request.GameRoot, oldDir, newDir });
         if (running != null)
         {

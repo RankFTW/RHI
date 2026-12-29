@@ -14,6 +14,8 @@ public sealed partial class MainWindow
     private bool _captureBusy;
     private CancellationTokenSource? _replayRestartCts;
     private RegionBorderOverlay? _regionBorderOverlay;
+    private CaptureIndicatorOverlay? _captureIndicator;
+    private bool _captureStateHooked;
     private bool _activeRecordingIsRegion;
 
     internal bool CaptureRecordHotkeyActive => _overlayHotkey?.IsCaptureRecordRegistered == true;
@@ -65,10 +67,18 @@ public sealed partial class MainWindow
             _overlayHotkey.UnregisterCaptureRegionRecord();
             _overlayHotkey.UnregisterCaptureSnipImage();
             DismissRegionBorder();
+            _captureIndicator?.Update(false, false, st.CaptureIndicatorCorner);
             var cap = App.Services.GetRequiredService<ICaptureService>();
             if (cap.IsHelperRunning)
                 _ = cap.ShutdownAsync();
             return;
+        }
+
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (!_captureStateHooked)
+        {
+            _captureStateHooked = true;
+            svc.StateChanged += OnCaptureStateChanged;
         }
 
         _overlayHotkey.RegisterCaptureRecord(st.CaptureRecordHotkey, () =>
@@ -81,7 +91,8 @@ public sealed partial class MainWindow
         _overlayHotkey.RegisterCaptureSnipImage(st.CaptureSnipImageHotkey, () =>
             SnipScreenshotAsync().SafeFireAndForget("MainWindow.CaptureSnipImageHotkey"));
 
-        var svc = App.Services.GetRequiredService<ICaptureService>();
+        UpdateCaptureIndicator(svc.LastStatus);
+
         if (st.CaptureReplayEnabled && !st.CaptureReplayOnlyInGame && svc.IsHelperAvailable && !svc.LastStatus.ReplayArmed)
         {
             _ = Task.Run(async () =>
@@ -141,7 +152,11 @@ public sealed partial class MainWindow
                 DismissRegionBorder();
                 var stopped = await svc.StopRecordingAsync();
                 if (stopped.Ok && wasRegion && !string.IsNullOrEmpty(stopped.OutputPath))
+                {
                     CaptureClipboardHelper.CopyFileToClipboard(stopped.OutputPath);
+                    if (ViewModel.Settings.CaptureSoundEnabled)
+                        CaptureSoundHelper.PlayDing();
+                }
                 ViewModel.StatusText = stopped.Ok
                     ? (wasRegion
                         ? L("Saved snipped video ({0:0.0}s) & copied to clipboard → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? ""))
@@ -209,35 +224,67 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Opens the ShareX-style drag-box selector and captures a single HDR PNG (16-bit PQ BT.2020 with cICP when
-    /// HDR is active, or 8-bit sRGB PNG in SDR), saving it to the Screenshots folder and copying it to clipboard.
+    /// Freezes the screen immediately (capturing fleeting tooltips/menus/frames in full 16-bit HDR), opens the
+    /// ShareX-style region selector on the frozen backdrop, and saves the chosen region as an HDR PNG (or SDR PNG)
+    /// to the Screenshots folder + Windows clipboard.
     /// </summary>
-    internal async Task<CaptureScreenshotResult> SnipScreenshotAsync()
+    internal async Task<CaptureScreenshotResult> SnipScreenshotAsync(bool closeOverlayFirst = false)
     {
         var svc = App.Services.GetRequiredService<ICaptureService>();
         if (_captureBusy) return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "busy", L("Capture is busy."));
         _captureBusy = true;
+        bool frozen = false;
         try
         {
-            if (_overlayWindow?.IsOpen == true)
+            if (closeOverlayFirst && _overlayWindow?.IsOpen == true)
+            {
                 _overlayWindow.Close(returnToGame: false);
+                await Task.Delay(35);
+            }
 
             var (gameName, _) = ResolveCaptureTarget();
-            var selection = await RegionSelectorOverlay.SelectAsync();
+
+            // Freeze all monitors in RHI.Capture BEFORE showing the selector so transient popups/tooltips are preserved
+            frozen = await svc.FreezeScreenAsync(ViewModel.Settings.CaptureIncludeCursor);
+
+            var selection = await RegionSelectorOverlay.SelectAsync(freezeScreen: true);
             if (selection == null)
+            {
+                if (frozen) _ = svc.ClearFrozenScreenAsync();
                 return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "cancelled", L("Selection cancelled."));
+            }
 
-            // Let DWM remove the selector overlay cleanly before grabbing the frame
-            await Task.Delay(50);
-
-            var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName);
-            var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(0, selection));
+            bool saveToDisk = ViewModel.Settings.CaptureSaveSnipToDisk;
+            var outPath = saveToDisk
+                ? CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName)
+                : Path.Combine(Path.GetTempPath(), $"rhi_snip_{Guid.NewGuid():N}.png");
+            CaptureScreenshotResult res;
+            if (frozen)
+            {
+                res = await svc.SaveFrozenScreenshotAsync(outPath, BuildCaptureStartOptions(0, selection));
+            }
+            else
+            {
+                await Task.Delay(50);
+                res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(0, selection));
+            }
             if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
             {
-                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true);
-                ViewModel.StatusText = res.Hdr
-                    ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
-                    : L("Saved screenshot ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath));
+                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: saveToDisk);
+                if (!saveToDisk)
+                {
+                    try { File.Delete(res.OutputPath); }
+                    catch (IOException) { }
+                }
+                if (ViewModel.Settings.CaptureSoundEnabled)
+                    CaptureSoundHelper.PlayDing();
+                ViewModel.StatusText = saveToDisk
+                    ? (res.Hdr
+                        ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
+                        : L("Saved screenshot ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath)))
+                    : (res.Hdr
+                        ? L("Copied HDR PNG ({0}×{1}) to clipboard", res.Width, res.Height)
+                        : L("Copied screenshot ({0}×{1}) to clipboard", res.Width, res.Height));
             }
             else
             {
@@ -284,6 +331,8 @@ public sealed partial class MainWindow
             var (gameName, _) = ResolveCaptureTarget();
             var outPath = CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, gameName, isReplay: true);
             var saved = await svc.SaveReplayAsync(outPath);
+            if (saved.Ok && ViewModel.Settings.CaptureSoundEnabled)
+                CaptureSoundHelper.PlayDing();
             ViewModel.StatusText = saved.Ok
                 ? L("Saved replay ({0:0.0}s) → {1}", saved.DurationSec, Path.GetFileName(saved.OutputPath ?? ""))
                 : saved.Error ?? L("Couldn't save replay.");
@@ -359,12 +408,47 @@ public sealed partial class MainWindow
         }, token);
     }
 
+    private void OnCaptureStateChanged(CaptureStatus status)
+    {
+        if (IsShuttingDown) return;
+        UpdateCaptureIndicator(status);
+    }
+
+    private readonly object _captureIndicatorLock = new();
+
+    internal void UpdateCaptureIndicator(CaptureStatus? status = null)
+    {
+        if (IsShuttingDown) return;
+        var st = ViewModel.Settings;
+        var s = status ?? App.Services.GetRequiredService<ICaptureService>().LastStatus;
+        bool showGreen = st.CaptureEnabled && st.CaptureReplayIndicator && s.ReplayArmed;
+        bool showRed = st.CaptureEnabled && st.CaptureRecordIndicator && s.Recording;
+        if (!showGreen && !showRed)
+        {
+            _captureIndicator?.Update(false, false, st.CaptureIndicatorCorner);
+            return;
+        }
+        CaptureIndicatorOverlay ind;
+        lock (_captureIndicatorLock)
+            ind = _captureIndicator ??= new CaptureIndicatorOverlay();
+        var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
+        var targetHwnd = fg?.Hwnd ?? OverlayNative.GetForegroundWindow();
+        ind.Update(showGreen, showRed, st.CaptureIndicatorCorner, targetHwnd);
+    }
+
     private void ShutdownCapture()
     {
         DismissRegionBorder();
+        var ind = Interlocked.Exchange(ref _captureIndicator, null);
+        ind?.Dispose();
         try
         {
             var svc = App.Services.GetRequiredService<ICaptureService>();
+            if (_captureStateHooked)
+            {
+                _captureStateHooked = false;
+                svc.StateChanged -= OnCaptureStateChanged;
+            }
             if (svc.IsHelperRunning) svc.Dispose();
         }
         catch (Exception ex)

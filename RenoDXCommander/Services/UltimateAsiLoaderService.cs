@@ -548,6 +548,7 @@ public partial class UltimateAsiLoaderService
         Add(card.OsInstalledFile, "OptiScaler");
         Add(card.DcInstalledFile, "Display Commander");
         if (card.RefRecord != null || card.IsRefInstalled) Add(REFrameworkService.DllFileName, "RE Framework");
+        if (card.AntiDeadzoneDll != null) Add(card.AntiDeadzoneDll, AntiDeadzoneService.Name);
         if (card.Gyro4AllRecord != null) Add(card.Gyro4AllRecord.DllName, Gyro4AllService.ComponentName);
         if (card.DxvkRecord != null)
             foreach (var dll in card.DxvkRecord.InstalledDlls) Add(dll, "DXVK");

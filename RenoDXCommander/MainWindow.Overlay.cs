@@ -209,7 +209,7 @@ public sealed partial class MainWindow
             _overlayWindow.OnSaveCaptureReplay = SaveCaptureReplayAsync;
             _overlayWindow.OnToggleCaptureReplay = ToggleCaptureReplayAsync;
             _overlayWindow.OnRecordRegion = StartRegionRecordingAsync;
-            _overlayWindow.OnSnipImage = SnipScreenshotAsync;
+            _overlayWindow.OnSnipImage = () => SnipScreenshotAsync(closeOverlayFirst: true);
             _overlayWindow.OnCaptureSettingsChanged = () => { ApplyCaptureSettings(); ScheduleCaptureReplayRestart(); };
         }
         return _overlayWindow;

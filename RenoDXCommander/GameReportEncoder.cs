@@ -346,6 +346,8 @@ public static class GameReportEncoder
         if (card.IsREEngineGame)
             components.Add(new() { ["name"] = "RE Framework", ["status"] = card.RefStatusText, ["version"] = "", ["filename"] = "" });
 
+        if (card.AntiDeadzoneDll is { } proxy)
+            components.Add(new() { ["name"] = "Anti-Deadzone", ["status"] = "Installed", ["filename"] = proxy });
         if (card.Gyro4AllRecord is { } gyro)
             components.Add(new() { ["name"] = "Gyro4All", ["status"] = "Installed", ["version"] = gyro.InstalledVersion, ["filename"] = gyro.DllName });
 

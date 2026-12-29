@@ -399,3 +399,9 @@ Any future per-game toggle fields must also be preserved here.
 - Dropped archives are deleted only after a successful install. Dropping a file that's already in the game folder must not delete it.
 - "Uninstall everything" paths call `UninstallLuma(card, restoreReShade: false)` and `UninstallDxvkAsync(card, deployShaders: false)`: otherwise ReShade or its shaders are put back in the background after they were removed.
 - Automatic backups are named `RHI-backup-auto-...`, and only those are pruned (user decision, Dec 2026: never delete a backup the user made).
+
+## Extras → Controller (29 Dec 2026)
+
+- Gyro4All moved from Game Settings to Extras. Keep the existing install, adoption and runtime repair logic in the cog.
+- Anti-Deadzone uses one embedded game proxy, a zero-byte .original marker and RHI.AntiDeadzone.ini. Check the installed hash and DLL identity before removing or moving it. Never chain or take over a foreign proxy. Keep the local profile independent of the upstream manager. The Extras cog and RHI Overlay share AntiDeadzoneEditor. See RHI.AntiDeadzone/README.md for native tests and supported APIs.
+- **Testing with RHI_DATA_DIR** redirects RHI's own data only. The normal background scan still finds local games and can deploy shaders, Quick Switch and OptiPatcher using the test settings. Use a VM or an isolated game library with discovery and background deployment disabled for end-to-end tests. For file operations prefer the temporary folder tests in AntiDeadzoneTests and InstallFolderMigrationTests.

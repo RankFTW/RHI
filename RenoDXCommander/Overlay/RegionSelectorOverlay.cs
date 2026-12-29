@@ -54,6 +54,8 @@ internal static class RegionSelectorOverlay
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_TRANSPARENT_STYLE = 0x00000020L;
     private const long WS_EX_NOACTIVATE_STYLE = 0x08000000L;
+    private const uint SRCCOPY = 0x00CC0020;
+    private const uint CAPTUREBLT = 0x40000000;
     private const int DragThresholdPx = 6;
 
     private sealed class WindowSnapshot
@@ -83,12 +85,16 @@ internal static class RegionSelectorOverlay
     private static IntPtr _hBmp;
     private static IntPtr _oldBmp;
     private static IntPtr _bitsPtr;
+    // Frozen screen pixels (bright + dimmed) when freezeScreen=true so disappearing tooltips/menus stay visible
+    private static uint[]? _frozenBright;
+    private static uint[]? _frozenDim;
 
     /// <summary>
     /// Opens the fullscreen region selector and awaits the user's click (detected window/section)
     /// or drag (custom box), or null if cancelled with Esc / right-click.
+    /// When <paramref name="freezeScreen"/> is true, freezes the screen immediately before showing the overlay.
     /// </summary>
-    public static Task<RegionSelection?> SelectAsync()
+    public static Task<RegionSelection?> SelectAsync(bool freezeScreen = false)
     {
         if (Interlocked.CompareExchange(ref _active, 1, 0) != 0)
             return Task.FromResult<RegionSelection?>(null);
@@ -115,6 +121,8 @@ internal static class RegionSelectorOverlay
                 // Snapshot visible windows & child regions in Z-order BEFORE creating our overlay
                 _monitors = EnumerateMonitorsPrimaryFirst();
                 _windows = SnapshotWindows();
+                if (freezeScreen)
+                    CaptureFrozenBackdrop();
 
                 _hCrossCursor = LoadCursorW(IntPtr.Zero, (IntPtr)IDC_CROSS);
                 var hInst = GetModuleHandleW(null);
@@ -173,6 +181,8 @@ internal static class RegionSelectorOverlay
             finally
             {
                 FreeSurface();
+                _frozenBright = null;
+                _frozenDim = null;
                 _windows.Clear();
                 Interlocked.Exchange(ref _active, 0);
             }
@@ -504,6 +514,58 @@ internal static class RegionSelectorOverlay
         _bitsPtr = IntPtr.Zero;
     }
 
+    private static unsafe void CaptureFrozenBackdrop()
+    {
+        var screenDc = GetDC(IntPtr.Zero);
+        var capDc = CreateCompatibleDC(screenDc);
+        var bmi = new BITMAPINFO
+        {
+            bmiHeader = new BITMAPINFOHEADER
+            {
+                biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
+                biWidth = _vw,
+                biHeight = -_vh,
+                biPlanes = 1,
+                biBitCount = 32,
+                biCompression = 0,
+            }
+        };
+        var hBmp = CreateDIBSection(capDc, ref bmi, 0, out var bits, IntPtr.Zero, 0);
+        if (hBmp == IntPtr.Zero || bits == IntPtr.Zero)
+        {
+            DeleteDC(capDc);
+            ReleaseDC(IntPtr.Zero, screenDc);
+            return;
+        }
+        var old = SelectObject(capDc, hBmp);
+        try
+        {
+            BitBlt(capDc, 0, 0, _vw, _vh, screenDc, _vx, _vy, SRCCOPY | CAPTUREBLT);
+            int total = _vw * _vh;
+            var bright = new uint[total];
+            var dim = new uint[total];
+            uint* src = (uint*)bits;
+            for (int i = 0; i < total; i++)
+            {
+                uint c = src[i];
+                uint b = c & 0xFFu;
+                uint g = (c >> 8) & 0xFFu;
+                uint r = (c >> 16) & 0xFFu;
+                bright[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+                dim[i] = 0xFF000000u | (((r * 120u) >> 8) << 16) | (((g * 120u) >> 8) << 8) | ((b * 120u) >> 8);
+            }
+            _frozenBright = bright;
+            _frozenDim = dim;
+        }
+        finally
+        {
+            SelectObject(capDc, old);
+            DeleteObject(hBmp);
+            DeleteDC(capDc);
+            ReleaseDC(IntPtr.Zero, screenDc);
+        }
+    }
+
     private static unsafe void RenderOverlay(IntPtr hwnd)
     {
         var screenDc = GetDC(IntPtr.Zero);
@@ -511,11 +573,19 @@ internal static class RegionSelectorOverlay
         {
             if (!EnsureSurface(screenDc)) return;
 
-            // Fill entire overlay with subtle dark dim (premultiplied BGRA: alpha=105)
-            uint dimPixel = (105u << 24) | (4u << 16) | (6u << 8) | 10u;
             uint* px = (uint*)_bitsPtr;
             int total = _vw * _vh;
-            new Span<uint>(px, total).Fill(dimPixel);
+            bool hasFrozen = _frozenBright != null && _frozenDim != null && _frozenDim.Length == total;
+            if (hasFrozen)
+            {
+                _frozenDim!.AsSpan().CopyTo(new Span<uint>(px, total));
+            }
+            else
+            {
+                // Fill entire overlay with subtle dark dim (premultiplied BGRA: alpha=105)
+                uint dimPixel = (105u << 24) | (4u << 16) | (6u << 8) | 10u;
+                new Span<uint>(px, total).Fill(dimPixel);
+            }
 
             bool showBox = false;
             int rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0;
@@ -540,12 +610,23 @@ internal static class RegionSelectorOverlay
 
             if (showBox)
             {
-                // Alpha = 1 (0x01000000): visually invisible, but solid for Win32 mouse hit-testing!
-                // (Alpha = 0 makes a layered window click-through, which broke mouse hover/clicks.)
-                const uint clearHitPixel = 0x01000000u;
                 int spanW = rx1 - rx0 + 1;
-                for (int y = ry0; y <= ry1; y++)
-                    new Span<uint>(px + y * _vw + rx0, spanW).Fill(clearHitPixel);
+                if (hasFrozen)
+                {
+                    var brightSpan = _frozenBright!.AsSpan();
+                    for (int y = ry0; y <= ry1; y++)
+                    {
+                        int off = y * _vw + rx0;
+                        brightSpan.Slice(off, spanW).CopyTo(new Span<uint>(px + off, spanW));
+                    }
+                }
+                else
+                {
+                    // Alpha = 1 (0x01000000): visually invisible, but solid for Win32 mouse hit-testing!
+                    const uint clearHitPixel = 0x01000000u;
+                    for (int y = ry0; y <= ry1; y++)
+                        new Span<uint>(px + y * _vw + rx0, spanW).Fill(clearHitPixel);
+                }
                 DrawRectBorder(px, _vw, _vh, rx0, ry0, rx1, ry1, 2, borderPixel);
             }
 
@@ -660,5 +741,6 @@ internal static class RegionSelectorOverlay
     [DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFO pbmi, uint usage, out IntPtr ppvBits, IntPtr hSection, uint offset);
     [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr hdc, IntPtr h);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr ho);
+    [DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr hdcDest, int xDest, int yDest, int w, int h, IntPtr hdcSrc, int xSrc, int ySrc, uint rop);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? lpModuleName);
 }

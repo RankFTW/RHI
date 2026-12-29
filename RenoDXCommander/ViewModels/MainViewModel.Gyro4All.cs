@@ -5,7 +5,7 @@ using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
-// Gyro4All: per-game install from the Game settings cog (DetailLayoutHost.GameSettings.Controller.cs)
+// Gyro4All: per-game install from Extras → Controller (DetailLayoutHost.GameSettings.Controller.cs)
 public partial class MainViewModel
 {
     private IGyro4AllService? _gyro4AllService;

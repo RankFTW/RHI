@@ -31,7 +31,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [DLSS / Streamline](#dlss--streamline) · [Neural Rendering (DLSS 5)](#neural-rendering-dlss-5) · [Driver Settings](#driver-settings) · [Driver updates](#nvidia-driver-updates) · [Multi Frame Generation](#multi-frame-generation-rtx-50-series)
 
 **[Part 7: Extras](#part-7-extras)**
-- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Unity Upscaler Bridge](#unity-upscaler-bridge) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
+- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Unity Upscaler Bridge](#unity-upscaler-bridge) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Anti-Deadzone](#anti-deadzone) · [Gyro4All](#gyro4all-controller-gyro-aiming)
 
 **[Part 8: Experimental](#part-8-experimental)**
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
@@ -240,7 +240,6 @@ The cog beside a game's name, in every layout. It holds settings that apply to t
 | | **Install folder** | Shows the game's folder. **Change** points RHI at a different one, **Reset** goes back to the one RHI detected. See [When a game moves](#when-a-game-moves). |
 | | **Display layout on launch** | Which displays are on while this game runs, or **Follow Settings**. See [Display layout on launch](#display-layout-on-launch). |
 | | **Block Steam updates** | Steam games only. Makes the game's Steam app manifest read-only so Steam can't update the game, which keeps mods working until they're updated. Turn it off to let Steam update again. |
-| **Controller** | **Gyro4All** | Install, update or remove [Gyro4All](#gyro4all-controller-gyro-aiming) and pick its DLL name. |
 | **Overlay and display** | **RHI overlay** | Turns the [RHI overlay](#rhi-overlay) off for this game. Its hotkey then goes to the game. |
 | | **Display modes** | **Choose...** opens this game's [display mode](#display-modes-monitor--tv) settings. |
 | **Reset** | **Reset this game's settings** | Click **Reset** twice. Resets the name, bitness, Graphics API, ReShade channel, shaders and addons, DLL names, launch options, Update All choices, DXVK, DLSS and Neural Rendering presets and display mode, sets the HDR and RES buttons back to what Settings says, and turns the overlay back on. Vulkan games share one ReShade, so resetting the ReShade channel of one changes it for all of them. Your screenshot folder isn't affected. |
@@ -1399,11 +1398,20 @@ Put your own DLLs (mods RHI doesn't install, such as Special K) into games throu
 - Drop a newer file with the same name into the folder and RHI updates it in every game it's in. Copies you replaced or deleted by hand are left alone.
 - Single DLL files only.
 
+## Anti-Deadzone
+
+Use **Extras → Controller → Anti-Deadzone** when small stick movements do nothing in an offline game. This component adapts [RicardoMercy's Anti-Deadzone Manager](https://github.com/RicardoMercy/Anti-Deadzone-Manager) for RHI. You can close RHI after setup. Avoid games with anti-cheat.
+
+1. Close the game. Select **Install Anti-Deadzone**. RHI looks for XInput imports in the game executable and suggests a DLL. If it can't find one it suggests `xinput1_4.dll`. Some games use `xinput1_3.dll` or `xinput9_1_0.dll`. For Windows.Gaming.Input Gamepad support, choose `version.dll` if the game loads it. A DLL name already in use is left alone.
+2. Increase anti-deadzone gradually for the stick you want to adjust. At zero the stick is unchanged. If the camera or character starts moving by itself, increase that stick's buffer. Circle uses the distance from the centre. Cross and Square use the same per-axis calculation in this version.
+3. Confirm the install, launch the game, then adjust live from the cog or the **RHI Overlay**. Switch off processing to compare. Reset restores zero adjustment on both sticks.
+4. To change the DLL, close the game, uninstall and install again. Uninstall removes the proxy and its local profile. If another mod replaced the DLL, RHI leaves it alone.
+
 ## Gyro4All (controller gyro aiming)
 
 [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard lets your controller's gyro aim the camera alongside the sticks. It's for **offline single-player games only**.
 
-1. Open the game's settings (⚙ beside its name) → **Controller**.
+1. Open **Extras → Controller → Gyro4All** and select its settings cog.
 2. Pick the DLL name: `winmm.dll`, `version.dll`, or `gyro4all.asi` (needs an ASI loader).
 3. Click **Install**. **Supported games** opens Gyro4All's list of games.
 
@@ -2127,6 +2135,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | See repository |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | See repository |
 | [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW | MIT |
+| [Anti-Deadzone Manager](https://github.com/RicardoMercy/Anti-Deadzone-Manager) | RicardoMercy | MIT |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard | See repository |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS | See repository |
 | [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) | Kronir (Kronir10) | See repository |

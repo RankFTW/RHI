@@ -72,7 +72,8 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **[Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge)**: DLSS, FSR and XeSS through OptiScaler in Unity games that only have TAA, or no TAA at all.
 - **[HDR Bridge](https://github.com/danyalziakhan/hdrbridge)**: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12).
-- **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings.
+- **Anti-Deadzone** in Extras → Controller adjusts each stick separately, with live tuning in the RHI Overlay.
+- **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, managed from Extras → Controller.
 - **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
 - **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)**, **Ultra+ Mod Manager** and **[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** (by Kronir — drive writes, per-app VRAM, SSD health and desktop widget), one click away in the top bar.
 - **VAC warning**: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them.
@@ -198,6 +199,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler |
 | [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW |
+| [Anti-Deadzone Manager](https://github.com/RicardoMercy/Anti-Deadzone-Manager) | RicardoMercy |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS |
 | [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) | Kronir (Kronir10) |
