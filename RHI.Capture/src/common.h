@@ -106,7 +106,8 @@ struct Handle {
 struct Options {
     wstring codec = L"hevc", hdrMode = L"auto", mic, path;
     HWND hwnd = nullptr;
-    int monitor = 0, fps = 60, height = 0, mbps = 40, seconds = 60, memory = 1024;
+    int monitor = 0, fps = 60, height = 0, mbps = 40, seconds = 60, memory = 1024, maxFileSizeMb = 0;
+    int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
     bool cursor = false, audio = true, microphone = false, separate = true;
 };
 struct Format {

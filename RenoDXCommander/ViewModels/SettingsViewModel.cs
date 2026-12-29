@@ -240,16 +240,24 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _captureFps = 60;
     [ObservableProperty] private int _captureMaxHeight;
     [ObservableProperty] private int _captureBitrateMbps = 40;
+    [ObservableProperty] private int _captureMaxFileSizeMb;
+    [ObservableProperty] private string _captureTarget = Services.CaptureProtocol.TargetAuto;
     [ObservableProperty] private string _captureOutputFolder = "";
     [ObservableProperty] private bool _captureIncludeCursor;
     [ObservableProperty] private bool _captureAudioEnabled = true;
     [ObservableProperty] private bool _captureMicEnabled;
     [ObservableProperty] private string _captureMicDeviceId = "";
     [ObservableProperty] private bool _captureSeparateMicTrack = true;
-    public const string DefaultCaptureRecordHotkey = "120,0,0,1";     // Alt + F9
-    public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1"; // Alt + F10
+    public const string DefaultCaptureRecordHotkey = "120,0,0,1";        // Alt + F9
+    public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1";    // Alt + F10
+    public const string DefaultCaptureOverlayHotkey = "90,0,0,1";        // Alt + Z
+    public const string DefaultCaptureRegionRecordHotkey = "120,1,0,1";  // Alt + Shift + F9
+    public const string DefaultCaptureSnipImageHotkey = "83,1,0,1";      // Alt + Shift + S
     [ObservableProperty] private string _captureRecordHotkey = DefaultCaptureRecordHotkey;
     [ObservableProperty] private string _captureReplaySaveHotkey = DefaultCaptureReplaySaveHotkey;
+    [ObservableProperty] private string _captureOverlayHotkey = DefaultCaptureOverlayHotkey;
+    [ObservableProperty] private string _captureRegionRecordHotkey = DefaultCaptureRegionRecordHotkey;
+    [ObservableProperty] private string _captureSnipImageHotkey = DefaultCaptureSnipImageHotkey;
 
     /// <summary>
     /// Effective Quick Switch hotkey: the user's custom combo, or the Overlay hotkey with Ctrl added
@@ -786,6 +794,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureFps", out var cfpsVal) && int.TryParse(cfpsVal, out var cfps) && cfps is 30 or 60 or 120) CaptureFps = cfps;
         if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
         if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
+        if (s.TryGetValue("CaptureMaxFileSizeMb", out var cmfsVal) && int.TryParse(cmfsVal, out var cmfs)) CaptureMaxFileSizeMb = Math.Clamp(cmfs, 0, 102400);
+        if (s.TryGetValue("CaptureTarget", out var capTgtVal)) CaptureTarget = Services.CaptureProtocol.NormalizeTarget(capTgtVal);
         if (s.TryGetValue("CaptureOutputFolder", out var cofVal)) CaptureOutputFolder = cofVal ?? "";
         if (s.TryGetValue("CaptureIncludeCursor", out var cicVal)) CaptureIncludeCursor = cicVal == "true";
         if (s.TryGetValue("CaptureAudioEnabled", out var caeVal)) CaptureAudioEnabled = caeVal != "false";
@@ -794,6 +804,9 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureSeparateMicTrack", out var csmtVal)) CaptureSeparateMicTrack = csmtVal != "false";
         if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
         if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
+        if (s.TryGetValue("CaptureOverlayHotkey", out var cohVal) && !string.IsNullOrWhiteSpace(cohVal)) CaptureOverlayHotkey = cohVal;
+        if (s.TryGetValue("CaptureRegionRecordHotkey", out var crrhVal) && !string.IsNullOrWhiteSpace(crrhVal)) CaptureRegionRecordHotkey = crrhVal;
+        if (s.TryGetValue("CaptureSnipImageHotkey", out var csihVal) && !string.IsNullOrWhiteSpace(csihVal)) CaptureSnipImageHotkey = csihVal;
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
         if (s.TryGetValue("SpotlightListPosition", out var slpVal))
             SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
@@ -1102,6 +1115,8 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureFps"] = CaptureFps.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureMaxFileSizeMb"] = CaptureMaxFileSizeMb.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureTarget"] = Services.CaptureProtocol.NormalizeTarget(CaptureTarget);
         s["CaptureOutputFolder"] = CaptureOutputFolder ?? "";
         s["CaptureIncludeCursor"] = CaptureIncludeCursor ? "true" : "false";
         s["CaptureAudioEnabled"] = CaptureAudioEnabled ? "true" : "false";
@@ -1110,6 +1125,9 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureSeparateMicTrack"] = CaptureSeparateMicTrack ? "true" : "false";
         s["CaptureRecordHotkey"] = CaptureRecordHotkey;
         s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
+        s["CaptureOverlayHotkey"] = CaptureOverlayHotkey;
+        s["CaptureRegionRecordHotkey"] = CaptureRegionRecordHotkey;
+        s["CaptureSnipImageHotkey"] = CaptureSnipImageHotkey;
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
         if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");

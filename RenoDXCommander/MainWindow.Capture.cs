@@ -12,29 +12,44 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     private bool _captureBusy;
+    private CancellationTokenSource? _replayRestartCts;
+    private RegionBorderOverlay? _regionBorderOverlay;
+    private bool _activeRecordingIsRegion;
 
     internal bool CaptureRecordHotkeyActive => _overlayHotkey?.IsCaptureRecordRegistered == true;
     internal bool CaptureReplaySaveHotkeyActive => _overlayHotkey?.IsCaptureReplaySaveRegistered == true;
 
-    internal CaptureStartOptions BuildCaptureStartOptions(long hwnd = 0)
+    internal CaptureStartOptions BuildCaptureStartOptions(long hwnd = 0, RegionSelection? region = null)
     {
         var st = ViewModel.Settings;
-        int estMb = CaptureProtocol.EstimateReplayRamMb(st.CaptureReplaySeconds, st.CaptureBitrateMbps);
+        int bitrateMbps = st.CaptureBitrateMbps;
+        if (region != null)
+        {
+            // Scale target bitrate proportionally to the cropped area so small snips don't burn full-screen 4K bitrate
+            double areaRatio = Math.Clamp((double)(region.CropW * region.CropH) / Math.Max(1.0, region.MonitorW * region.MonitorH), 0.05, 1.0);
+            bitrateMbps = Math.Clamp((int)Math.Round(st.CaptureBitrateMbps * areaRatio), 3, st.CaptureBitrateMbps);
+        }
+        int estMb = CaptureProtocol.EstimateReplayRamMb(st.CaptureReplaySeconds, bitrateMbps, st.CaptureMaxFileSizeMb);
         return new CaptureStartOptions(
-            Hwnd: hwnd,
-            MonitorIndex: 0,
+            Hwnd: region != null ? 0 : hwnd,
+            MonitorIndex: region?.MonitorIndex ?? 0,
             Codec: st.CaptureCodec,
             HdrMode: st.CaptureHdrMode,
             Fps: st.CaptureFps,
-            MaxHeight: st.CaptureMaxHeight,
-            BitrateMbps: st.CaptureBitrateMbps,
+            MaxHeight: region != null ? 0 : st.CaptureMaxHeight,
+            BitrateMbps: bitrateMbps,
             IncludeCursor: st.CaptureIncludeCursor,
             CaptureAudio: st.CaptureAudioEnabled,
             CaptureMic: st.CaptureMicEnabled,
             MicDeviceId: st.CaptureMicDeviceId,
             SeparateMicTrack: st.CaptureSeparateMicTrack,
             ReplaySeconds: st.CaptureReplaySeconds,
-            MaxMemoryMb: Math.Clamp(Math.Max(estMb + 128, 512), 256, 4096));
+            MaxMemoryMb: Math.Clamp(Math.Max(estMb + 128, 512), 256, 4096),
+            MaxFileSizeMb: st.CaptureMaxFileSizeMb,
+            CropX: region?.CropX ?? 0,
+            CropY: region?.CropY ?? 0,
+            CropW: region?.CropW ?? 0,
+            CropH: region?.CropH ?? 0);
     }
 
     /// <summary>Registers/unregisters global capture hotkeys and arms/disarms Instant Replay when always-on.</summary>
@@ -46,6 +61,10 @@ public sealed partial class MainWindow
         {
             _overlayHotkey.UnregisterCaptureRecord();
             _overlayHotkey.UnregisterCaptureReplaySave();
+            _overlayHotkey.UnregisterCaptureOverlay();
+            _overlayHotkey.UnregisterCaptureRegionRecord();
+            _overlayHotkey.UnregisterCaptureSnipImage();
+            DismissRegionBorder();
             var cap = App.Services.GetRequiredService<ICaptureService>();
             if (cap.IsHelperRunning)
                 _ = cap.ShutdownAsync();
@@ -56,6 +75,11 @@ public sealed partial class MainWindow
             ToggleCaptureRecordingAsync().SafeFireAndForget("MainWindow.CaptureRecordHotkey"));
         _overlayHotkey.RegisterCaptureReplaySave(st.CaptureReplaySaveHotkey, () =>
             SaveCaptureReplayAsync().SafeFireAndForget("MainWindow.CaptureReplayHotkey"));
+        _overlayHotkey.RegisterCaptureOverlay(st.CaptureOverlayHotkey, ToggleCaptureFlyout);
+        _overlayHotkey.RegisterCaptureRegionRecord(st.CaptureRegionRecordHotkey, () =>
+            StartRegionRecordingAsync().SafeFireAndForget("MainWindow.CaptureRegionRecordHotkey"));
+        _overlayHotkey.RegisterCaptureSnipImage(st.CaptureSnipImageHotkey, () =>
+            SnipScreenshotAsync().SafeFireAndForget("MainWindow.CaptureSnipImageHotkey"));
 
         var svc = App.Services.GetRequiredService<ICaptureService>();
         if (st.CaptureReplayEnabled && !st.CaptureReplayOnlyInGame && svc.IsHelperAvailable && !svc.LastStatus.ReplayArmed)
@@ -72,6 +96,37 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Dedicated Recording menu hotkey (default Alt+Z): opens the right-side Recording &amp; Instant Replay
+    /// flyout directly over the active game/monitor, bypassing the full RHI Overlay. Pressing it again closes it.
+    /// </summary>
+    private void ToggleCaptureFlyout()
+    {
+        if (IsShuttingDown || !ViewModel.Settings.CaptureEnabled) return;
+        var cap = App.Services.GetRequiredService<ICaptureService>();
+        if (!cap.IsHelperAvailable) return;
+        try
+        {
+            if (_overlayWindow?.IsCaptureFlyoutOpen == true)
+            {
+                _overlayWindow.Close(returnToGame: true);
+                return;
+            }
+            if (_overlayWindow?.IsOpen == true)
+            {
+                _overlayWindow.EnterCaptureFlyout();
+                return;
+            }
+            var fgHwnd = OverlayNative.GetForegroundWindow();
+            var fgGame = ForegroundGameResolver.Resolve(ViewModel.AllCards);
+            EnsureOverlayWindow().OpenCaptureFlyoutDirect(fgGame, fgHwnd);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.ToggleCaptureFlyout] {ex.Message}");
+        }
+    }
+
     internal async Task<CaptureSaveResult> ToggleCaptureRecordingAsync()
     {
         var svc = App.Services.GetRequiredService<ICaptureService>();
@@ -81,14 +136,23 @@ public sealed partial class MainWindow
         {
             if (svc.LastStatus.Recording)
             {
+                bool wasRegion = _activeRecordingIsRegion;
+                _activeRecordingIsRegion = false;
+                DismissRegionBorder();
                 var stopped = await svc.StopRecordingAsync();
+                if (stopped.Ok && wasRegion && !string.IsNullOrEmpty(stopped.OutputPath))
+                    CaptureClipboardHelper.CopyFileToClipboard(stopped.OutputPath);
                 ViewModel.StatusText = stopped.Ok
-                    ? L("Saved recording ({0:0.0}s) → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? ""))
+                    ? (wasRegion
+                        ? L("Saved snipped video ({0:0.0}s) & copied to clipboard → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? ""))
+                        : L("Saved recording ({0:0.0}s) → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? "")))
                     : stopped.Error ?? L("Couldn't stop recording.");
                 if (stopped.Ok) _detailPanelBuilder.Layout.RefreshClipsCard();
                 return stopped;
             }
 
+            _activeRecordingIsRegion = false;
+            DismissRegionBorder();
             var (gameName, hwnd) = ResolveCaptureTarget();
             var outPath = CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, gameName, isReplay: false);
             var started = await svc.StartRecordingAsync(outPath, BuildCaptureStartOptions(hwnd));
@@ -98,6 +162,96 @@ public sealed partial class MainWindow
             return started;
         }
         finally { _captureBusy = false; }
+    }
+
+    /// <summary>
+    /// Opens the ShareX-style drag-box selector and starts recording that exact region (works on Desktop and
+    /// over game windows, in SDR or 10-bit HDR10). Pressing again while recording stops and copies the MP4 to clipboard.
+    /// </summary>
+    internal async Task<CaptureSaveResult> StartRegionRecordingAsync()
+    {
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (svc.LastStatus.Recording)
+            return await ToggleCaptureRecordingAsync();
+
+        if (_captureBusy) return new CaptureSaveResult(false, null, 0, 0, false, 0, "busy", L("Capture is busy."));
+        _captureBusy = true;
+        try
+        {
+            if (_overlayWindow?.IsOpen == true)
+                _overlayWindow.Close(returnToGame: false);
+
+            var (gameName, _) = ResolveCaptureTarget();
+            var selection = await RegionSelectorOverlay.SelectAsync();
+            if (selection == null)
+                return new CaptureSaveResult(false, null, 0, 0, false, 0, "cancelled", L("Selection cancelled."));
+
+            // Let DWM finish removing the selector window before capturing the first frame
+            await Task.Delay(40);
+
+            var outPath = CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, gameName, isReplay: false, isSnip: true);
+            var started = await svc.StartRecordingAsync(outPath, BuildCaptureStartOptions(0, selection));
+            if (started.Ok)
+            {
+                _activeRecordingIsRegion = true;
+                DismissRegionBorder();
+                _regionBorderOverlay = RegionBorderOverlay.Show(selection.ScreenX, selection.ScreenY, selection.ScreenW, selection.ScreenH);
+                ViewModel.StatusText = L("Recording region ({0}×{1}) — press {2} to stop...",
+                    selection.CropW, selection.CropH, HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.CaptureRecordHotkey));
+            }
+            else
+            {
+                ViewModel.StatusText = started.Error ?? L("Couldn't start region recording.");
+            }
+            return started;
+        }
+        finally { _captureBusy = false; }
+    }
+
+    /// <summary>
+    /// Opens the ShareX-style drag-box selector and captures a single HDR PNG (16-bit PQ BT.2020 with cICP when
+    /// HDR is active, or 8-bit sRGB PNG in SDR), saving it to the Screenshots folder and copying it to clipboard.
+    /// </summary>
+    internal async Task<CaptureScreenshotResult> SnipScreenshotAsync()
+    {
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (_captureBusy) return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "busy", L("Capture is busy."));
+        _captureBusy = true;
+        try
+        {
+            if (_overlayWindow?.IsOpen == true)
+                _overlayWindow.Close(returnToGame: false);
+
+            var (gameName, _) = ResolveCaptureTarget();
+            var selection = await RegionSelectorOverlay.SelectAsync();
+            if (selection == null)
+                return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "cancelled", L("Selection cancelled."));
+
+            // Let DWM remove the selector overlay cleanly before grabbing the frame
+            await Task.Delay(50);
+
+            var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName);
+            var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(0, selection));
+            if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
+            {
+                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true);
+                ViewModel.StatusText = res.Hdr
+                    ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
+                    : L("Saved screenshot ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath));
+            }
+            else
+            {
+                ViewModel.StatusText = res.Error ?? L("Couldn't capture screenshot.");
+            }
+            return res;
+        }
+        finally { _captureBusy = false; }
+    }
+
+    private void DismissRegionBorder()
+    {
+        var b = Interlocked.Exchange(ref _regionBorderOverlay, null);
+        b?.Dispose();
     }
 
     internal async Task<CaptureSaveResult> ToggleCaptureReplayAsync()
@@ -141,6 +295,8 @@ public sealed partial class MainWindow
 
     private (string GameName, long Hwnd) ResolveCaptureTarget()
     {
+        if (string.Equals(ViewModel.Settings.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase))
+            return ("Desktop", 0);
         var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
         if (fg?.Card != null) return (fg.Card.GameName, fg.Hwnd.ToInt64());
         if (ViewModel.SelectedGame is { IsRunning: true } running)
@@ -169,8 +325,43 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Debounced restart of an already-armed Instant Replay after capture settings change (in Settings or the
+    /// in-game Recording flyout). Coalesces rapid dropdown changes into a single Stop → Start.
+    /// </summary>
+    internal void ScheduleCaptureReplayRestart()
+    {
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (!svc.LastStatus.ReplayArmed || svc.LastStatus.Recording || !ViewModel.Settings.CaptureEnabled) return;
+
+        _replayRestartCts?.Cancel();
+        _replayRestartCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _replayRestartCts = cts;
+        var token = cts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(500, token).ConfigureAwait(false);
+                if (token.IsCancellationRequested || IsShuttingDown) return;
+                if (!svc.LastStatus.ReplayArmed || svc.LastStatus.Recording) return;
+                CrashReporter.Log("[MainWindow.Capture] Restarting Instant Replay to apply updated settings");
+                await svc.StopReplayAsync(token).ConfigureAwait(false);
+                if (token.IsCancellationRequested || IsShuttingDown) return;
+                var res = await svc.StartReplayAsync(BuildCaptureStartOptions(), token).ConfigureAwait(false);
+                if (!res.Ok) CrashReporter.Log($"[MainWindow.Capture] Replay restart failed — {res.Error}");
+                DispatcherQueue?.TryEnqueue(() => _overlayWindow?.RefreshCaptureStatus());
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { CrashReporter.Log($"[MainWindow.Capture] Replay restart error — {ex.Message}"); }
+        }, token);
+    }
+
     private void ShutdownCapture()
     {
+        DismissRegionBorder();
         try
         {
             var svc = App.Services.GetRequiredService<ICaptureService>();

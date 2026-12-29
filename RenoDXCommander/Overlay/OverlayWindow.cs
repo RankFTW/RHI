@@ -44,6 +44,7 @@ internal sealed partial class OverlayWindow : Window
     private readonly Button _suspendButton;
     private readonly Button _recordButton;
     private readonly Button _replayButton;
+    private readonly Button _captureSettingsButton;
     private readonly Button _backButton;
     internal Func<Task<CaptureSaveResult>>? OnToggleCaptureRecord { get; set; }
     internal Func<Task<CaptureSaveResult>>? OnSaveCaptureReplay { get; set; }
@@ -148,6 +149,11 @@ internal sealed partial class OverlayWindow : Window
             finally { _replayButton.IsEnabled = true; }
         };
 
+        _captureSettingsButton = new Button { Content = L("Recording"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_captureSettingsButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        ToolTipService.SetToolTip(_captureSettingsButton, L("Open Recording & Instant Replay settings flyout"));
+        _captureSettingsButton.Click += (_, _) => EnterCaptureFlyout();
+
         _backButton = new Button { Content = L("Back to game") };
         TabsTheme.Apply(_backButton, TabsTheme.BlueButton, height: 44, fontSize: 15);
         _backButton.Click += (_, _) => Close(returnToGame: true);
@@ -217,6 +223,7 @@ internal sealed partial class OverlayWindow : Window
         right.Children.Add(_clock);
         right.Children.Add(_recordButton);
         right.Children.Add(_replayButton);
+        right.Children.Add(_captureSettingsButton);
         right.Children.Add(_suspendButton);
         right.Children.Add(_backButton);
         Grid.SetColumn(right, 1);
@@ -311,7 +318,7 @@ internal sealed partial class OverlayWindow : Window
         }
         _backButton.Focus(FocusState.Programmatic);
         if (swapped) // content just put back isn't loaded yet, so the focus above may not have taken
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode) _backButton.Focus(FocusState.Programmatic); });
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode && !_capFlyoutMode) _backButton.Focus(FocusState.Programmatic); });
 
         int openSeq = _openCount;
         _batteryTick = 0;
@@ -347,7 +354,7 @@ internal sealed partial class OverlayWindow : Window
             CrashReporter.Log($"[OverlayWindow.PauseGameAsync] '{card.GameName}' not paused — anti-cheat");
             return;
         }
-        if (openSeq != _openCount || !IsOpen || _upMode || _allowDestroy) return;
+        if (openSeq != _openCount || !IsOpen || _upMode || _capFlyoutMode || _allowDestroy) return;
         GamePauser.Pause(game.ProcessId);
     }
 
@@ -360,6 +367,7 @@ internal sealed partial class OverlayWindow : Window
         StopShotWatcher();
         _upReopenFor = _upMode ? _game?.Card?.GameName : null;
         ExitUltraPlus(closing: true);
+        ExitCaptureFlyout(closing: true);
         IsOpen = false;
         _closing = true;
         _timer.Stop();
@@ -414,6 +422,7 @@ internal sealed partial class OverlayWindow : Window
         var cap = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ICaptureService>(App.Services);
         bool show = st.CaptureEnabled && cap.IsHelperAvailable;
         _recordButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        _captureSettingsButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show)
         {
             _replayButton.Visibility = Visibility.Collapsed;
@@ -524,6 +533,7 @@ internal sealed partial class OverlayWindow : Window
     private void GoBack()
     {
         if (_upMode) { ExitUltraPlus(); return; }
+        if (_capFlyoutMode) { ExitCaptureFlyout(); return; }
         if (ViewerOpen) { CloseViewer(); return; }
         Close(returnToGame: true);
     }
@@ -543,6 +553,7 @@ internal sealed partial class OverlayWindow : Window
         if (!IsOpen || Content?.XamlRoot is not { } xamlRoot) return;
         // Ultra+ settings: no controller yet (the game reads the pad too); B still goes back to the dashboard
         if (_upMode) { if (action == PadAction.Back) ExitUltraPlus(); return; }
+        if (_capFlyoutMode) { if (action == PadAction.Back) ExitCaptureFlyout(); return; }
         if (!_padUsed) { _padUsed = true; UpdateHint(); }
         var focused = FocusManager.GetFocusedElement(xamlRoot) as DependencyObject;
         switch (action)

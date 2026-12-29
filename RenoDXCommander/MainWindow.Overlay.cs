@@ -182,7 +182,19 @@ public sealed partial class MainWindow
                 CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Overlay off for '{game.Card.GameName}' — not opened");
                 return;
             }
-            _overlayWindow ??= new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
+            EnsureOverlayWindow().Open(game);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Failed — {ex}");
+        }
+    }
+
+    internal OverlayWindow EnsureOverlayWindow()
+    {
+        if (_overlayWindow == null)
+        {
+            _overlayWindow = new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
                 () => ViewModel.Settings, ViewModel.SaveSettingsPublic, BuildScreenshotSavePath,
                 (name, store) => ViewModel.GetScreenshotFolder(name, store),
                 SuspendGameFromOverlay,
@@ -196,13 +208,11 @@ public sealed partial class MainWindow
             _overlayWindow.OnToggleCaptureRecord = ToggleCaptureRecordingAsync;
             _overlayWindow.OnSaveCaptureReplay = SaveCaptureReplayAsync;
             _overlayWindow.OnToggleCaptureReplay = ToggleCaptureReplayAsync;
-            _overlayWindow.OnCaptureSettingsChanged = ApplyCaptureSettings;
-            _overlayWindow.Open(game);
+            _overlayWindow.OnRecordRegion = StartRegionRecordingAsync;
+            _overlayWindow.OnSnipImage = SnipScreenshotAsync;
+            _overlayWindow.OnCaptureSettingsChanged = () => { ApplyCaptureSettings(); ScheduleCaptureReplayRestart(); };
         }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[MainWindow.ToggleRhiOverlay] Failed — {ex}");
-        }
+        return _overlayWindow;
     }
 
     private void UpdateOverlayTimers()

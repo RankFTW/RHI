@@ -1,5 +1,6 @@
 #pragma once
 #include "session.h"
+#include "screenshot.h"
 
 namespace cap {
 void put(JsonObject const &j, const wchar_t *name, bool v) {
@@ -116,13 +117,13 @@ bool flag(JsonObject const &r, const wchar_t *key, bool fallback) {
     require(r.Lookup(key).ValueType() == JsonValueType::Boolean);
     return r.GetNamedBoolean(key);
 }
-wstring outputPath(JsonObject const &r) {
+wstring outputPath(JsonObject const &r, const wchar_t *ext = L".mp4", const wchar_t *msg = L"Expected an MP4 output path") {
     auto path = str(r, L"outputPath");
-    require(path.size() > 4 && !_wcsicmp(path.c_str() + path.size() - 4, L".mp4"),
-            L"Expected an MP4 output path");
+    size_t elen = wcslen(ext);
+    require(path.size() > elen && !_wcsicmp(path.c_str() + path.size() - elen, ext), msg);
     return path;
 }
-Options options(JsonObject const &r, bool replay) {
+Options options(JsonObject const &r, bool replay, bool isScreenshot = false) {
     Options o;
     o.codec = str(r, L"codec", L"hevc");
     o.hdrMode = str(r, L"hdrMode", L"auto");
@@ -139,7 +140,14 @@ Options options(JsonObject const &r, bool replay) {
     o.microphone = flag(r, L"captureMic", false);
     o.mic = str(r, L"micDeviceId");
     o.separate = flag(r, L"separateMicTrack", true);
-    if (replay) {
+    o.maxFileSizeMb = int(number(r, L"maxFileSizeMb", 0, 0, 102400));
+    o.cropX = int(number(r, L"cropX", 0, 0, 32768));
+    o.cropY = int(number(r, L"cropY", 0, 0, 32768));
+    o.cropW = int(number(r, L"cropW", 0, 0, 32768));
+    o.cropH = int(number(r, L"cropH", 0, 0, 32768));
+    if (isScreenshot) {
+        o.path = outputPath(r, L".png", L"Expected a PNG output path");
+    } else if (replay) {
         o.seconds = int(number(r, L"replaySeconds", 60, 15, 300));
         o.memory = int(number(r, L"maxMemoryMb", 1024, 1, 4096));
     } else
@@ -202,19 +210,24 @@ struct Commands {
         auto cmd = str(r, L"cmd");
         bool start = cmd == L"start-record" || cmd == L"start-replay";
         bool ring = cmd == L"start-replay";
+        bool shot = cmd == L"screenshot";
         for (auto pair : r) {
             auto key = pair.Key();
             wstring_view k = key;
             if (k == L"cmd" || k == L"v")
                 continue;
-            if (k == L"outputPath" && (cmd == L"start-record" || cmd == L"save-replay"))
+            if (k == L"outputPath" && (cmd == L"start-record" || cmd == L"save-replay" || shot))
                 continue;
             if (ring && (k == L"replaySeconds" || k == L"maxMemoryMb"))
                 continue;
+            if ((start || shot) &&
+                (k == L"hwnd" || k == L"monitorIndex" || k == L"hdrMode" || k == L"includeCursor" ||
+                 k == L"cropX" || k == L"cropY" || k == L"cropW" || k == L"cropH"))
+                continue;
             if (start &&
-                (k == L"hwnd" || k == L"monitorIndex" || k == L"codec" || k == L"hdrMode" || k == L"fps" ||
-                 k == L"maxHeight" || k == L"bitrateMbps" || k == L"captureAudio" || k == L"captureMic" ||
-                 k == L"micDeviceId" || k == L"separateMicTrack" || k == L"includeCursor"))
+                (k == L"codec" || k == L"fps" || k == L"maxHeight" || k == L"bitrateMbps" ||
+                 k == L"captureAudio" || k == L"captureMic" || k == L"micDeviceId" ||
+                 k == L"separateMicTrack" || k == L"maxFileSizeMb"))
                 continue;
             fail(L"bad_request", L"Unknown parameter");
         }
@@ -228,7 +241,15 @@ struct Commands {
             return audioDevices();
         else if (cmd == L"status")
             return status();
-        else if (start) {
+        else if (shot) {
+            auto opts = options(r, false, true);
+            auto res = takeScreenshot(opts, opts.path);
+            put(j, L"outputPath", opts.path);
+            put(j, L"width", res.width);
+            put(j, L"height", res.height);
+            put(j, L"sizeBytes", res.bytes);
+            put(j, L"hdr", res.hdr);
+        } else if (start) {
             auto &s = ring ? replay : record;
             if (s && !s->done)
                 fail(L"busy", L"Session already active");

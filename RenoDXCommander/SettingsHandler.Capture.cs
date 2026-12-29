@@ -12,6 +12,7 @@ namespace RenoDXCommander;
 public partial class SettingsHandler
 {
     private ComboBox? _captureEnabledCombo;
+    private ComboBox? _captureTargetCombo;
     private ComboBox? _captureReplayCombo;
     private ComboBox? _captureReplayOnlyInGameCombo;
     private ComboBox? _captureReplayDurationCombo;
@@ -20,12 +21,16 @@ public partial class SettingsHandler
     private ComboBox? _captureFpsCombo;
     private ComboBox? _captureResCombo;
     private ComboBox? _captureBitrateCombo;
+    private ComboBox? _captureMaxSizeCombo;
     private ComboBox? _captureAudioCombo;
     private ComboBox? _captureMicCombo;
     private ComboBox? _captureSeparateMicCombo;
     private ComboBox? _captureCursorCombo;
     private TextBox? _captureRecordHotkeyBox;
     private TextBox? _captureReplayHotkeyBox;
+    private TextBox? _captureOverlayHotkeyBox;
+    private TextBox? _captureRegionRecordHotkeyBox;
+    private TextBox? _captureSnipImageHotkeyBox;
     private TextBlock? _captureFolderText;
     private TextBlock? _captureStatusText;
 
@@ -33,6 +38,7 @@ public partial class SettingsHandler
     private static readonly int[] CaptureFpsChoices = { 30, 60, 120 };
     private static readonly int[] CaptureResChoices = { 0, 1440, 1080 };
     private static readonly int[] CaptureBitrateChoices = { 20, 40, 60, 80, 100 };
+    private static readonly int[] CaptureMaxSizeChoices = { 0, 10, 25, 50, 99, 250, 500 };
 
     private void AddCaptureCard(StackPanel section)
     {
@@ -100,6 +106,19 @@ public partial class SettingsHandler
         enabledCell.Child = _captureEnabledCombo;
         left.Children.Add(enabledRow);
 
+        var targetTip = L("Auto records the active game window when one is in front, or the desktop otherwise. Desktop always records the full monitor (SDR or 10-bit HDR10).");
+        var targetRow = AddTip(MakeSettingRow(L("Capture target"), out var targetCell), targetTip);
+        _captureTargetCombo = MakeCombo(
+            new[] { L("Auto (game / desktop)"), L("Desktop (full monitor)") },
+            string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i =>
+            {
+                st.CaptureTarget = i == 1 ? CaptureProtocol.TargetDesktop : CaptureProtocol.TargetAuto;
+                ViewModel.SaveSettingsPublic();
+            }, L("Capture target"), targetTip);
+        targetCell.Child = _captureTargetCombo;
+        left.Children.Add(targetRow);
+
         var replayTip = L("Continuously keeps the last N seconds of gameplay in a rolling RAM buffer so you can press the Save replay hotkey at any time to save a clip without disk thrashing.");
         var replayRow = AddTip(MakeSettingRow(L("Instant Replay"), out var replayCell), replayTip);
         _captureReplayCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureReplayEnabled ? 1 : 0, i =>
@@ -135,6 +154,7 @@ public partial class SettingsHandler
             {
                 st.CaptureReplaySeconds = CaptureReplayDurations[i];
                 ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
                 UpdateCaptureStatus();
             }, L("Replay length"), durTip);
         durCell.Child = _captureReplayDurationCombo;
@@ -147,6 +167,7 @@ public partial class SettingsHandler
         {
             st.CaptureCodec = i switch { 1 => CaptureProtocol.CodecAv1, 2 => CaptureProtocol.CodecH264, _ => CaptureProtocol.CodecHevc };
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Video codec"), codecTip);
         codecCell.Child = _captureCodecCombo;
         left.Children.Add(codecRow);
@@ -158,6 +179,7 @@ public partial class SettingsHandler
         {
             st.CaptureHdrMode = i switch { 1 => CaptureProtocol.HdrTonemap, 2 => CaptureProtocol.HdrSdr, _ => CaptureProtocol.HdrAuto };
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("HDR recording"), hdrTip);
         hdrCell.Child = _captureHdrCombo;
         left.Children.Add(hdrRow);
@@ -169,6 +191,7 @@ public partial class SettingsHandler
         {
             st.CaptureFps = CaptureFpsChoices[i];
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Frame rate"), fpsTip);
         fpsCell.Child = _captureFpsCombo;
         left.Children.Add(fpsRow);
@@ -180,6 +203,7 @@ public partial class SettingsHandler
         {
             st.CaptureMaxHeight = CaptureResChoices[i];
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Resolution"), resTip);
         resCell.Child = _captureResCombo;
         left.Children.Add(resRow);
@@ -192,10 +216,25 @@ public partial class SettingsHandler
         {
             st.CaptureBitrateMbps = CaptureBitrateChoices[i];
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
             UpdateCaptureStatus();
         }, L("Bitrate"), brTip);
         brCell.Child = _captureBitrateCombo;
         right.Children.Add(brRow);
+
+        var maxSizeTip = L("Caps saved MP4 size (e.g. 99 MB for Discord or web uploads). Instant Replay trims the oldest frames to stay under the cap; manual recording stops cleanly at the cap.");
+        var maxSizeRow = AddTip(MakeSettingRow(L("Max file size"), out var maxSizeCell), maxSizeTip);
+        int maxSizeIdx = Math.Max(0, Array.IndexOf(CaptureMaxSizeChoices, st.CaptureMaxFileSizeMb));
+        _captureMaxSizeCombo = MakeCombo(
+            new[] { L("Unlimited"), "10 MB", "25 MB", "50 MB", "99 MB", "250 MB", "500 MB" }, maxSizeIdx, i =>
+            {
+                st.CaptureMaxFileSizeMb = CaptureMaxSizeChoices[i];
+                ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
+                UpdateCaptureStatus();
+            }, L("Max file size"), maxSizeTip);
+        maxSizeCell.Child = _captureMaxSizeCombo;
+        right.Children.Add(maxSizeRow);
 
         var audTip = L("Captures game and Windows system audio via WASAPI loopback (48 kHz AAC).");
         var audRow = AddTip(MakeSettingRow(L("System audio"), out var audCell), audTip);
@@ -203,6 +242,7 @@ public partial class SettingsHandler
         {
             st.CaptureAudioEnabled = i == 1;
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("System audio"), audTip);
         audCell.Child = _captureAudioCombo;
         right.Children.Add(audRow);
@@ -213,6 +253,7 @@ public partial class SettingsHandler
         {
             st.CaptureMicEnabled = i == 1;
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Microphone"), micTip);
         micCell.Child = _captureMicCombo;
         right.Children.Add(micRow);
@@ -223,6 +264,7 @@ public partial class SettingsHandler
         {
             st.CaptureSeparateMicTrack = i == 1;
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Separate mic audio track"), sepMicTip);
         sepMicCell.Child = _captureSeparateMicCombo;
         right.Children.Add(sepMicRow);
@@ -233,6 +275,7 @@ public partial class SettingsHandler
         {
             st.CaptureIncludeCursor = i == 1;
             ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
         }, L("Include mouse cursor"), curTip);
         curCell.Child = _captureCursorCombo;
         right.Children.Add(curRow);
@@ -287,6 +330,36 @@ public partial class SettingsHandler
         repKeyCell.Child = _captureReplayHotkeyBox;
         right.Children.Add(repKeyRow);
 
+        var ovKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Opens the Recording & Instant Replay flyout directly over your game without opening the full RHI Overlay (default: Alt + Z).");
+        var ovKeyRow = AddTip(MakeSettingRow(L("Recording menu hotkey"), out var ovKeyCell), ovKeyTip);
+        _captureOverlayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureOverlayHotkey, L("Recording menu hotkey"), ovKeyTip, v =>
+        {
+            st.CaptureOverlayHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        ovKeyCell.Child = _captureOverlayHotkeyBox;
+        right.Children.Add(ovKeyRow);
+
+        var regKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to record just that region; saves to your folder and copies to clipboard when stopped.");
+        var regKeyRow = AddTip(MakeSettingRow(L("Record region hotkey"), out var regKeyCell), regKeyTip);
+        _captureRegionRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRegionRecordHotkey, L("Record region hotkey"), regKeyTip, v =>
+        {
+            st.CaptureRegionRecordHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        regKeyCell.Child = _captureRegionRecordHotkeyBox;
+        right.Children.Add(regKeyRow);
+
+        var snipKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to save an HDR PNG (or SDR PNG) and copy it straight to the clipboard.");
+        var snipKeyRow = AddTip(MakeSettingRow(L("Snip image hotkey"), out var snipKeyCell), snipKeyTip);
+        _captureSnipImageHotkeyBox = MakeCaptureHotkeyBox(st.CaptureSnipImageHotkey, L("Snip image hotkey"), snipKeyTip, v =>
+        {
+            st.CaptureSnipImageHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        snipKeyCell.Child = _captureSnipImageHotkeyBox;
+        right.Children.Add(snipKeyRow);
+
         body.Children.Add(columns);
 
         // Output folder row
@@ -310,6 +383,17 @@ public partial class SettingsHandler
             catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Capture] Open folder failed — {ex.Message}"); }
         };
         folderBar.Children.Add(openFolderBtn);
+
+        var snipNowBtn = new Button { Content = L("Snip image"), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(snipNowBtn, L("Drag a box on the desktop or a game window to save an HDR PNG and copy it to the clipboard."));
+        snipNowBtn.Click += (_, _) => _window.SnipScreenshotAsync().SafeFireAndForget("SettingsHandler.Capture.SnipImage");
+        folderBar.Children.Add(snipNowBtn);
+
+        var recRegionBtn = new Button { Content = L("Record region"), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(recRegionBtn, L("Drag a box on the desktop or a game window to record just that region."));
+        recRegionBtn.Click += (_, _) => _window.StartRegionRecordingAsync().SafeFireAndForget("SettingsHandler.Capture.RecordRegion");
+        folderBar.Children.Add(recRegionBtn);
+
         folderBar.Children.Add(_captureFolderText);
         body.Children.Add(folderBar);
 
@@ -348,6 +432,10 @@ public partial class SettingsHandler
         if (_captureFolderText != null) _captureFolderText.Text = EffectiveCaptureFolder();
         if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey);
         if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey);
+        if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey);
+        if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRegionRecordHotkey);
+        if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureSnipImageHotkey);
+        if (_captureTargetCombo != null) _captureTargetCombo.SelectedIndex = string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         UpdateCaptureStatus();
     }
 
@@ -356,7 +444,7 @@ public partial class SettingsHandler
         if (_captureStatusText == null) return;
         var st = ViewModel.Settings;
         var cap = App.Services.GetRequiredService<ICaptureService>();
-        int ramMb = CaptureProtocol.EstimateReplayRamMb(st.CaptureReplaySeconds, st.CaptureBitrateMbps);
+        int ramMb = CaptureProtocol.EstimateReplayRamMb(st.CaptureReplaySeconds, st.CaptureBitrateMbps, st.CaptureMaxFileSizeMb);
         if (!cap.IsHelperAvailable)
         {
             _captureStatusText.Text = L("RHI.Capture.exe isn't bundled yet. Estimated Instant Replay buffer: ~{0} MB RAM.", ramMb);
@@ -372,7 +460,8 @@ public partial class SettingsHandler
             _captureStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             return;
         }
-        _captureStatusText.Text = L("Ready. Record: {0} · Save replay: {1} · Estimated replay buffer: ~{2} MB RAM.",
+        _captureStatusText.Text = L("Ready. Menu: {0} · Record: {1} · Save replay: {2} · Estimated replay buffer: ~{3} MB RAM.",
+            HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey),
             HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey),
             HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey),
             ramMb) + capInfo;

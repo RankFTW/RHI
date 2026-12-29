@@ -213,6 +213,57 @@ public sealed class CaptureService : ICaptureService
         return res;
     }
 
+    public async Task<CaptureScreenshotResult> TakeScreenshotAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default)
+    {
+        if (!IsHelperAvailable)
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "helper_missing", L("RHI.Capture.exe isn't installed next to RHI.exe yet."));
+
+        try
+        {
+            var dir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", L("Couldn't create the screenshot folder: {0}", ex.Message));
+        }
+
+        var reply = await SendCommandAsync("screenshot", obj =>
+        {
+            obj["outputPath"] = outputPath;
+            obj["hwnd"] = options.Hwnd;
+            obj["monitorIndex"] = options.MonitorIndex;
+            obj["hdrMode"] = CaptureProtocol.NormalizeHdrMode(options.HdrMode);
+            obj["includeCursor"] = options.IncludeCursor;
+            if (options.CropW > 0 && options.CropH > 0)
+            {
+                obj["cropX"] = options.CropX;
+                obj["cropY"] = options.CropY;
+                obj["cropW"] = options.CropW;
+                obj["cropH"] = options.CropH;
+            }
+        }, autoLaunch: true, ct).ConfigureAwait(false);
+
+        if (reply == null)
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "pipe_error", L("Couldn't connect to RHI.Capture."));
+        if (!IsOk(reply))
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false,
+                reply["code"]?.GetValue<string>() ?? "internal_error",
+                reply["error"]?.GetValue<string>() ?? L("Screenshot failed."));
+
+        var res = new CaptureScreenshotResult(
+            Ok: true,
+            OutputPath: reply["outputPath"]?.GetValue<string>() ?? outputPath,
+            Width: reply["width"]?.GetValue<int>() ?? 0,
+            Height: reply["height"]?.GetValue<int>() ?? 0,
+            SizeBytes: reply["sizeBytes"]?.GetValue<long>() ?? 0,
+            Hdr: reply["hdr"]?.GetValue<bool>() ?? false,
+            ErrorCode: null,
+            Error: null);
+        CrashReporter.Log($"[CaptureService.TakeScreenshot] Saved '{res.OutputPath}' ({res.Width}x{res.Height}, {res.SizeBytes / 1024.0:F0} KB, hdr={res.Hdr})");
+        return res;
+    }
+
     public async Task ShutdownAsync()
     {
         if (!IsHelperRunning) return;
@@ -334,12 +385,20 @@ public sealed class CaptureService : ICaptureService
         obj["hdrMode"] = CaptureProtocol.NormalizeHdrMode(o.HdrMode);
         obj["fps"] = o.Fps;
         obj["maxHeight"] = o.MaxHeight;
-        obj["bitrateMbps"] = Math.Clamp(o.BitrateMbps, 5, 200);
+        obj["bitrateMbps"] = Math.Clamp(o.BitrateMbps, 2, 200);
         obj["includeCursor"] = o.IncludeCursor;
         obj["captureAudio"] = o.CaptureAudio;
         obj["captureMic"] = o.CaptureMic;
         obj["micDeviceId"] = o.MicDeviceId ?? "";
         obj["separateMicTrack"] = o.SeparateMicTrack;
+        obj["maxFileSizeMb"] = Math.Clamp(o.MaxFileSizeMb, 0, 102400);
+        if (o.CropW > 0 && o.CropH > 0)
+        {
+            obj["cropX"] = o.CropX;
+            obj["cropY"] = o.CropY;
+            obj["cropW"] = o.CropW;
+            obj["cropH"] = o.CropH;
+        }
     }
 
     private static bool IsOk(JsonObject reply) => reply["ok"]?.GetValue<bool>() == true;

@@ -3,9 +3,10 @@ Texture2D<float4> frame : register(t0);
 SamplerState linearClamp : register(s0);
 RWTexture2D<uint> luma : register(u0);
 RWTexture2D<uint2> chroma : register(u1);
-cbuffer Config : register(b0) { uint2 extent; uint hdr; uint tone; };
+cbuffer Config : register(b0) { uint2 extent; uint hdr; uint tone; float4 uvRect; };
 float3 convertPixel(uint2 p) {
-    float3 rgb = frame.SampleLevel(linearClamp, (float2(p)+0.5)/extent, 0).rgb;
+    float2 uv = uvRect.xy + ((float2(p) + 0.5) / extent) * uvRect.zw;
+    float3 rgb = frame.SampleLevel(linearClamp, uv, 0).rgb;
     if (hdr) {
         float3 wide = mul(float3x3(0.6274040,0.3292820,0.0433136,
             0.0690970,0.9195400,0.0113612,0.0163916,0.0880132,0.8955950),rgb);

@@ -9,7 +9,10 @@
 
 ### New
 
-- **Gameplay recording and Instant Replay.** RHI.Capture records a game window or monitor to MP4 using hardware encoding. Save recent gameplay from memory, record HDR10 on supported hardware, and include system sound and an optional microphone track.
+- **Built-in gameplay recording, Instant Replay, and HDR snipping (experimental).** Record gameplay, desktop monitors, or cropped regions to MP4 using your GPU's hardware encoder (NVIDIA NVENC, AMD AMF, or Intel QSV) — no NVIDIA App required, zero game DLL injection (anti-cheat safe), with native **10-bit HDR10 (HEVC Main10 / AV1)** and SDR support plus system audio and optional microphone track.
+  - Turn it on under **Settings → Overlay, Quick Switch & Achievements → Capture & Instant Replay**, pick your codec, HDR mode, frame rate, bitrate, **Max file size** cap (e.g. 99 MB), replay length (15 s – 5 min), capture target (Auto game/desktop or full Desktop), and hotkeys (defaults **Alt + Z** for the Recording flyout, **Alt + F9** to record, **Alt + F10** to save replay, **Alt + Shift + F9** to record a region, **Alt + Shift + S** to snip an HDR PNG image).
+  - **Region recording & HDR PNG snips (ShareX-style):** Hover over any open window, panel, or monitor and click once — or click-and-drag a custom box — on the desktop or over a game window to record just that region (with a non-focus-stealing outline excluded from the video, using VBR with area-scaled bitrate) or capture a 16-bit **HDR PNG** (`cICP` PQ/BT.2020) / SDR PNG. Snipped videos and images are saved to your capture folder and copied straight to the clipboard for instant pasting.
+  - Open the right-side **Recording** flyout directly over any game with **Alt + Z** (or from the **RHI Overlay**) to change capture settings (Instant Replay automatically restarts with updated settings), record, snip, or save replays without pausing the game; browse saved `.mp4` clips in Spotlight's new **Clips** card, or drive it from `RHI.Cli` and MCP (`capture` / `rhi_capture`).
 
 - **Spanish translation.** You can now select Español in Settings → General → Language and appearance. Thanks to Chace2005 for the translation.
 
@@ -18,14 +21,6 @@
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
 
 - **RHI.Cli.** Fixed a race when turning the control pipe off and back on while a previous request was still finishing. RHI now checks that it owns the pipe name on every restart.
-
-## v2.9.8 Beta
-
-### New
-
-- **Built-in gameplay recording and Instant Replay (experimental).** Record gameplay or save Instant Replay clips directly from RHI using your GPU's hardware encoder (NVIDIA NVENC, AMD AMF, or Intel QSV) — no NVIDIA App required, zero game DLL injection (anti-cheat safe), with native **10-bit HDR10 (HEVC Main10 / AV1)** and SDR support plus system audio and optional microphone track.
-  - Turn it on under **Settings → Overlay, Quick Switch & Achievements → Capture & Instant Replay**, pick your codec, HDR mode, frame rate, bitrate, replay length (15 s – 5 min) and hotkeys (defaults **Alt + F9** to record, **Alt + F10** to save replay).
-  - Control recording and save replays right from the **RHI Overlay**, browse saved `.mp4` clips in Spotlight's new **Clips** card, or drive it from `RHI.Cli` and MCP (`capture` / `rhi_capture`).
 
 ## v2.9.7.6
 

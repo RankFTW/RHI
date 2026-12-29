@@ -35,8 +35,14 @@ struct Ring {
             newest = through[0];
         packets.push_back(p);
         bytes += p.data->size();
+        size_t limit = size_t(o.memory) * 1024 * 1024;
+        if (o.maxFileSizeMb > 0) {
+            size_t fileCap = size_t(double(o.maxFileSizeMb) * 1024.0 * 1024.0 * 0.985);
+            if (fileCap > 0 && fileCap < limit)
+                limit = fileCap;
+        }
         while (!packets.empty() &&
-               (bytes > size_t(o.memory) * 1024 * 1024 || newest - packets.front().time > o.seconds * second ||
+               (bytes > limit || newest - packets.front().time > o.seconds * second ||
                 packets.front().track || !packets.front().key)) {
             bytes -= packets.front().data->size();
             packets.pop_front();
@@ -100,7 +106,7 @@ struct Session {
         Screen screen(gpu, o, fmt);
         // HDR capture always uses scRGB. Force-SDR clips to the reference range,
         // whereas explicit tonemapping rolls highlights into that range.
-        Converter convert(gpu, fmt, gpu.hdr && !fmt.hdr ? (o.hdrMode == L"tonemap" ? 1 : 2) : 0);
+        Converter convert(gpu, fmt, gpu.hdr && !fmt.hdr ? (o.hdrMode == L"tonemap" ? 1 : 2) : 0, screen.uvRect);
         Video video(gpu, o, fmt);
         Audio sound(o, fmt);
         unique_ptr<Movie> movie;
@@ -128,12 +134,17 @@ struct Session {
         };
         Tick epoch = now(), lastOutput = epoch, frame = 0, nextKey = 0;
         Tick cutoff = testSeconds * second;
+        uint64_t recordCap = (!replay && o.maxFileSizeMb > 0)
+            ? uint64_t(double(o.maxFileSizeMb) * 1024.0 * 1024.0 * 0.985)
+            : 0;
         Tick period = second / o.fps;
         auto pts = [&](Tick n) { return n * second / o.fps; };
         // No GPU readback. Recycle a surface only after the MFT has emitted its picture.
         while (!stop.stop_requested() && !screen.ended()) {
             auto count = busy.size();
             video.pump(emit);
+            if (recordCap && movie && movie->bytes >= recordCap)
+                break;
             Tick q = now(), delta = q - epoch;
             if (count > busy.size())
                 lastOutput = q;

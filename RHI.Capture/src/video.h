@@ -60,7 +60,12 @@ struct Video {
             }
             return mt;
         };
-        set(CODECAPI_AVEncCommonRateControlMode, eAVEncCommonRateControlMode_CBR);
+        bool isRegion = o.cropW > 0 && o.cropH > 0;
+        set(CODECAPI_AVEncCommonRateControlMode,
+            isRegion ? eAVEncCommonRateControlMode_UnconstrainedVBR : eAVEncCommonRateControlMode_CBR);
+        set(CODECAPI_AVEncCommonMeanBitRate, UINT(o.mbps) * 1000000u);
+        if (isRegion)
+            set(CODECAPI_AVEncCommonMaxBitRate, UINT(max(o.mbps * 2, 10)) * 1000000u);
         set(CODECAPI_AVLowLatencyMode, 1, VT_BOOL);
         set(CODECAPI_AVEncMPVDefaultBPictureCount, 0);
         set(CODECAPI_AVEncMPVGOPSize, fmt.fps * 2);

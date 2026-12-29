@@ -26,6 +26,15 @@ public class CaptureServiceTests
 
         var rep = CaptureProtocol.BuildOutputPath(root, "Control", isReplay: true, ts);
         Assert.Equal(Path.Combine(root, "Control", "Control_Replay_2026-12-29_10-15-30.mp4"), rep);
+
+        var snip = CaptureProtocol.BuildOutputPath(root, "Desktop", isReplay: false, ts, isSnip: true);
+        Assert.Equal(Path.Combine(root, "Desktop", "Desktop_Snip_2026-12-29_10-15-30.mp4"), snip);
+
+        var shot = CaptureProtocol.BuildScreenshotPath(root, "Control", ts);
+        Assert.Equal(Path.Combine(root, "Screenshots", "Control_Snip_2026-12-29_10-15-30.png"), shot);
+
+        Assert.Equal(CaptureProtocol.TargetDesktop, CaptureProtocol.NormalizeTarget("desktop"));
+        Assert.Equal(CaptureProtocol.TargetAuto, CaptureProtocol.NormalizeTarget("anything"));
     }
 
     [Fact]
@@ -51,6 +60,8 @@ public class CaptureServiceTests
             CaptureFps = 120,
             CaptureMaxHeight = 1440,
             CaptureBitrateMbps = 80,
+            CaptureMaxFileSizeMb = 99,
+            CaptureTarget = CaptureProtocol.TargetDesktop,
             CaptureOutputFolder = @"D:\Clips",
             CaptureIncludeCursor = true,
             CaptureAudioEnabled = false,
@@ -59,6 +70,9 @@ public class CaptureServiceTests
             CaptureSeparateMicTrack = false,
             CaptureRecordHotkey = "119,0,0,1",
             CaptureReplaySaveHotkey = "122,0,0,1",
+            CaptureOverlayHotkey = "88,0,0,1",
+            CaptureRegionRecordHotkey = "119,1,0,1",
+            CaptureSnipImageHotkey = "82,1,0,1",
         };
         var dict = new Dictionary<string, string>();
         vm.SaveSettingsToDict(dict);
@@ -75,6 +89,8 @@ public class CaptureServiceTests
         Assert.Equal(120, loaded.CaptureFps);
         Assert.Equal(1440, loaded.CaptureMaxHeight);
         Assert.Equal(80, loaded.CaptureBitrateMbps);
+        Assert.Equal(99, loaded.CaptureMaxFileSizeMb);
+        Assert.Equal(CaptureProtocol.TargetDesktop, loaded.CaptureTarget);
         Assert.Equal(@"D:\Clips", loaded.CaptureOutputFolder);
         Assert.True(loaded.CaptureIncludeCursor);
         Assert.False(loaded.CaptureAudioEnabled);
@@ -83,6 +99,9 @@ public class CaptureServiceTests
         Assert.False(loaded.CaptureSeparateMicTrack);
         Assert.Equal("119,0,0,1", loaded.CaptureRecordHotkey);
         Assert.Equal("122,0,0,1", loaded.CaptureReplaySaveHotkey);
+        Assert.Equal("88,0,0,1", loaded.CaptureOverlayHotkey);
+        Assert.Equal("119,1,0,1", loaded.CaptureRegionRecordHotkey);
+        Assert.Equal("82,1,0,1", loaded.CaptureSnipImageHotkey);
     }
 
     [Fact]

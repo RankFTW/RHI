@@ -135,6 +135,10 @@ class Screen {
 
   public:
     com_ptr<ID3D11ShaderResourceView> view;
+    ID3D11Texture2D *texture() const { return image.get(); }
+    winrt::Windows::Graphics::SizeInt32 sourceSize() const { return size; }
+    int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
+    float uvRect[4] = {0.f, 0.f, 1.f, 1.f};
     Screen(GPU &g, const Options &o, Format &f) : gpu(g) {
         if (!GraphicsCaptureSession::IsSupported())
             fail(L"capture_failed", L"Windows Graphics Capture unavailable");
@@ -155,8 +159,23 @@ class Screen {
             view = nullptr;
             open(nullptr, o);
         }
-        f.h = (o.height ? min(size.Height, o.height) : size.Height) & ~1;
-        f.w = max(2, int(round(double(size.Width) * f.h / size.Height / 2)) * 2);
+        int sx = 0, sy = 0, sw = size.Width, sh = size.Height;
+        if (o.cropW > 0 && o.cropH > 0) {
+            sx = clamp(o.cropX, 0, max(0, size.Width - 2));
+            sy = clamp(o.cropY, 0, max(0, size.Height - 2));
+            sw = clamp(o.cropW, 2, size.Width - sx);
+            sh = clamp(o.cropH, 2, size.Height - sy);
+        }
+        cropX = sx;
+        cropY = sy;
+        cropW = sw;
+        cropH = sh;
+        uvRect[0] = float(sx) / float(size.Width);
+        uvRect[1] = float(sy) / float(size.Height);
+        uvRect[2] = float(sw) / float(size.Width);
+        uvRect[3] = float(sh) / float(size.Height);
+        f.h = max(2, (o.height ? min(sh, o.height) : sh) & ~1);
+        f.w = max(2, int(round(double(sw) * f.h / sh / 2)) * 2);
         f.hdr = g.hdr && o.hdrMode == L"auto";
         f.fps = o.fps;
         f.codec = o.codec;
@@ -222,7 +241,7 @@ struct Converter {
     com_ptr<ID3D11ComputeShader> shader;
     com_ptr<ID3D11SamplerState> sampler;
     com_ptr<ID3D11Buffer> config;
-    Converter(GPU &g, const Format &f, int tone = 0) : gpu(g), fmt(f) {
+    Converter(GPU &g, const Format &f, int tone = 0, const float *uv = nullptr) : gpu(g), fmt(f) {
         check_hresult(g.device->CreateComputeShader(ConvertCS, sizeof(ConvertCS), nullptr, shader.put()));
         D3D11_SAMPLER_DESC sd{};
         sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
@@ -230,9 +249,15 @@ struct Converter {
         sd.ComparisonFunc = D3D11_COMPARISON_NEVER;
         sd.MaxLOD = D3D11_FLOAT32_MAX;
         check_hresult(g.device->CreateSamplerState(&sd, sampler.put()));
-        int args[] = {f.w, f.h, f.hdr, tone};
-        D3D11_BUFFER_DESC bd{16, D3D11_USAGE_IMMUTABLE, D3D11_BIND_CONSTANT_BUFFER};
-        D3D11_SUBRESOURCE_DATA data{args};
+        struct {
+            uint32_t w, h, hdr, tone;
+            float u0, v0, us, vs;
+        } args{
+            uint32_t(f.w), uint32_t(f.h), uint32_t(f.hdr ? 1 : 0), uint32_t(tone),
+            uv ? uv[0] : 0.f, uv ? uv[1] : 0.f, uv ? uv[2] : 1.f, uv ? uv[3] : 1.f,
+        };
+        D3D11_BUFFER_DESC bd{sizeof(args), D3D11_USAGE_IMMUTABLE, D3D11_BIND_CONSTANT_BUFFER};
+        D3D11_SUBRESOURCE_DATA data{&args};
         check_hresult(g.device->CreateBuffer(&bd, &data, config.put()));
     }
     Surface create() {

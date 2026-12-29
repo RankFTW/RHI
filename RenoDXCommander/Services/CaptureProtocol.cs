@@ -21,6 +21,9 @@ public static class CaptureProtocol
     public const string HdrTonemap = "tonemap";
     public const string HdrSdr     = "sdr";
 
+    public const string TargetAuto    = "auto";
+    public const string TargetDesktop = "desktop";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -58,24 +61,41 @@ public static class CaptureProtocol
     }
 
     /// <summary>Builds a safe output .mp4 path under <paramref name="rootFolder"/>\&lt;GameName&gt;\.</summary>
-    public static string BuildOutputPath(string? rootFolder, string? gameName, bool isReplay, DateTime? timestamp = null)
+    public static string BuildOutputPath(string? rootFolder, string? gameName, bool isReplay, DateTime? timestamp = null, bool isSnip = false)
     {
         var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultOutputFolder() : rootFolder.Trim();
         var safeGame = SanitizeName(gameName);
         var ts = (timestamp ?? DateTime.Now).ToString("yyyy-MM-dd_HH-mm-ss");
-        var suffix = isReplay ? "_Replay_" : "_";
+        var suffix = isReplay ? "_Replay_" : isSnip ? "_Snip_" : "_";
         var fileName = $"{safeGame}{suffix}{ts}.mp4";
         return FileHelper.SafeCombine(root, Path.Combine(safeGame, fileName))
             ?? Path.Combine(root, fileName);
     }
 
-    /// <summary>Rough RAM estimate (in MB) for an Instant Replay ring buffer at the given duration and bitrate.</summary>
-    public static int EstimateReplayRamMb(int durationSeconds, int bitrateMbps)
+    /// <summary>Builds a safe output .png path under <paramref name="rootFolder"/>\Screenshots\.</summary>
+    public static string BuildScreenshotPath(string? rootFolder, string? gameName, DateTime? timestamp = null)
+    {
+        var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultOutputFolder() : rootFolder.Trim();
+        var safeGame = SanitizeName(gameName);
+        var ts = (timestamp ?? DateTime.Now).ToString("yyyy-MM-dd_HH-mm-ss");
+        var fileName = $"{safeGame}_Snip_{ts}.png";
+        return FileHelper.SafeCombine(root, Path.Combine("Screenshots", fileName))
+            ?? Path.Combine(root, fileName);
+    }
+
+    public static string NormalizeTarget(string? target) =>
+        string.Equals((target ?? "").Trim(), TargetDesktop, StringComparison.OrdinalIgnoreCase)
+            ? TargetDesktop
+            : TargetAuto;
+
+    /// <summary>Rough RAM estimate (in MB) for an Instant Replay ring buffer at the given duration, bitrate, and optional file size cap.</summary>
+    public static int EstimateReplayRamMb(int durationSeconds, int bitrateMbps, int maxFileSizeMb = 0)
     {
         if (durationSeconds <= 0 || bitrateMbps <= 0) return 0;
         // Video + ~0.5 Mbps audio + ~15% container/ring overhead
         double mbPerSec = (bitrateMbps + 0.5) / 8.0 * 1.15;
-        return Math.Max(16, (int)Math.Ceiling(mbPerSec * durationSeconds));
+        int est = Math.Max(16, (int)Math.Ceiling(mbPerSec * durationSeconds));
+        return maxFileSizeMb > 0 ? Math.Min(est, maxFileSizeMb) : est;
     }
 
     public static string NormalizeCodec(string? codec) => (codec ?? "").Trim().ToLowerInvariant() switch
@@ -143,7 +163,22 @@ public sealed record CaptureStartOptions(
     string MicDeviceId = "",
     bool SeparateMicTrack = true,
     int ReplaySeconds = 60,
-    int MaxMemoryMb = 1024);
+    int MaxMemoryMb = 1024,
+    int MaxFileSizeMb = 0,
+    int CropX = 0,
+    int CropY = 0,
+    int CropW = 0,
+    int CropH = 0);
+
+public sealed record CaptureScreenshotResult(
+    bool Ok,
+    string? OutputPath,
+    int Width,
+    int Height,
+    long SizeBytes,
+    bool Hdr,
+    string? ErrorCode,
+    string? Error);
 
 public sealed record CaptureSaveResult(
     bool Ok,

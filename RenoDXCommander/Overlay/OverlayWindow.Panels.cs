@@ -265,9 +265,6 @@ internal sealed partial class OverlayWindow
 
         // Recently played: quick-launch any of the 5 most recently played games straight from the overlay
         BuildRecentlyPlayedCard();
-
-        // In-game Recording & Instant Replay controls and settings
-        BuildCaptureCard();
     }
 
     private void BuildQuickSwitchCard()

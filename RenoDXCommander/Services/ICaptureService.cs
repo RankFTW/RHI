@@ -30,5 +30,7 @@ public interface ICaptureService : IDisposable
     Task<CaptureSaveResult> StopReplayAsync(CancellationToken ct = default);
     Task<CaptureSaveResult> SaveReplayAsync(string outputPath, CancellationToken ct = default);
 
+    Task<CaptureScreenshotResult> TakeScreenshotAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default);
+
     Task ShutdownAsync();
 }
