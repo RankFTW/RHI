@@ -1,0 +1,262 @@
+#pragma once
+#include "common.h"
+namespace cap {
+com_ptr<IMMDeviceEnumerator> devices() {
+    com_ptr<IMMDeviceEnumerator> d;
+    check(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(d.put())),
+          L"Audio endpoints");
+    return d;
+}
+wstring endpointId(IMMDevice *dev) {
+    LPWSTR id = nullptr;
+    check_hresult(dev->GetId(&id));
+    wstring result = id;
+    CoTaskMemFree(id);
+    return result;
+}
+struct Microphone {
+    wstring id, name;
+    bool primary;
+};
+vector<Microphone> microphones() {
+    vector<Microphone> result;
+    auto d = devices();
+    com_ptr<IMMDevice> primary;
+    d->GetDefaultAudioEndpoint(eCapture, eConsole, primary.put());
+    wstring def = primary ? endpointId(primary.get()) : L"";
+    com_ptr<IMMDeviceCollection> list;
+    check_hresult(d->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE, list.put()));
+    UINT n = 0;
+    list->GetCount(&n);
+    for (UINT i = 0; i < n; ++i) {
+        com_ptr<IMMDevice> dev;
+        check_hresult(list->Item(i, dev.put()));
+        auto id = endpointId(dev.get());
+        com_ptr<IPropertyStore> props;
+        check_hresult(dev->OpenPropertyStore(STGM_READ, props.put()));
+        PROPVARIANT v{};
+        static constexpr PROPERTYKEY friendly = {
+            {0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
+        props->GetValue(friendly, &v);
+        result.push_back({id, v.vt == VT_LPWSTR ? wstring(v.pwszVal) : id, id == def});
+        PropVariantClear(&v);
+    }
+    return result;
+}
+constexpr int rate = 48000, block = 1024;
+using Stereo = array<float, 2>;
+struct Input {
+    com_ptr<IAudioClient> client;
+    com_ptr<IAudioCaptureClient> capture;
+    deque<Stereo> queue;
+    Tick first = 0;
+    int inputRate = 0, channels = 0, stride = 0, bits = 0;
+    bool floating = false;
+    Input(bool mic, const wstring &id) {
+        auto d = devices();
+        com_ptr<IMMDevice> dev;
+        if (mic && !id.empty()) {
+            check(d->GetDevice(id.c_str(), dev.put()), L"Selected microphone");
+            com_ptr<IMMEndpoint> endpoint = dev.as<IMMEndpoint>();
+            EDataFlow flow;
+            check_hresult(endpoint->GetDataFlow(&flow));
+            if (flow != eCapture)
+                fail(L"bad_request", L"Expected microphone endpoint");
+        } else
+            check(d->GetDefaultAudioEndpoint(mic ? eCapture : eRender, eConsole, dev.put()),
+                  mic ? L"Default microphone" : L"Default output");
+        check(dev->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, client.put_void()),
+              L"WASAPI activation");
+        WAVEFORMATEX *mix = nullptr;
+        check_hresult(client->GetMixFormat(&mix));
+        inputRate = mix->nSamplesPerSec;
+        channels = mix->nChannels;
+        stride = mix->nBlockAlign;
+        bits = mix->wBitsPerSample;
+        floating = mix->wFormatTag == WAVE_FORMAT_IEEE_FLOAT ||
+                   (mix->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+                    reinterpret_cast<WAVEFORMATEXTENSIBLE *>(mix)->SubFormat == MFAudioFormat_Float);
+        HRESULT hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, mic ? 0 : AUDCLNT_STREAMFLAGS_LOOPBACK,
+                                        second / 4, 0, mix, nullptr);
+        CoTaskMemFree(mix);
+        check(hr, L"WASAPI initialization");
+        if ((floating && bits != 32) || (bits != 16 && bits != 24 && bits != 32) || channels < 1 || !inputRate)
+            fail(L"capture_failed", L"Unsupported WASAPI sample format");
+        check_hresult(client->GetService(IID_PPV_ARGS(capture.put())));
+        check(client->Start(), mic ? L"Microphone access" : L"Loopback capture");
+    }
+    ~Input() {
+        if (client)
+            client->Stop();
+    }
+    float value(BYTE *p) const {
+        if (floating) {
+            float v;
+            memcpy(&v, p, 4);
+            return isfinite(v) ? v : 0.f;
+        }
+        int32_t x = 0;
+        memcpy(reinterpret_cast<BYTE *>(&x) + 4 - bits / 8, p, bits / 8);
+        return x / 2147483648.f;
+    }
+    // WASAPI timestamps use the same 100 ns QPC domain as the video clock.
+    // Place packets on the 48 kHz timeline, filling real gaps (including idle loopback) with silence.
+    void poll(Tick epoch) {
+        for (;;) {
+            BYTE *data;
+            UINT frames;
+            DWORD flags;
+            UINT64 pos, qpc;
+            HRESULT hr = capture->GetBuffer(&data, &frames, &flags, &pos, &qpc);
+            if (hr == AUDCLNT_S_BUFFER_EMPTY)
+                break;
+            check(hr, L"WASAPI read");
+            Tick t = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) ? now() - Tick(frames) * second / inputRate
+                                                                   : Tick(qpc);
+            Tick start = (t - epoch) * rate / second;
+            Tick count = ((t - epoch + Tick(frames) * second / inputRate) * rate / second) - start;
+            auto read = [&](int i, int channel) {
+                if (flags & AUDCLNT_BUFFERFLAGS_SILENT)
+                    return 0.f;
+                return value(data + i * stride + min(channel, channels - 1) * bits / 8);
+            };
+            if (start > first + rate * 2) {
+                queue.clear();
+                first = start;
+            }
+            if (start > first + Tick(queue.size()))
+                queue.resize(size_t(start - first));
+            for (Tick i = max<Tick>(0, first + Tick(queue.size()) - start); i < count; ++i) {
+                double x = double(i) * inputRate / rate;
+                int a = min(int(frames) - 1, int(x)), b = min(a + 1, int(frames) - 1);
+                Stereo pair{};
+                for (int c = 0; c < 2; c++)
+                    pair[c] = lerp(read(a, c), read(b, c), float(x - a));
+                queue.push_back(pair);
+            }
+            check_hresult(capture->ReleaseBuffer(frames));
+        }
+    }
+    Stereo take(Tick index) {
+        if (index < first)
+            return {};
+        while (first < index && !queue.empty()) {
+            queue.pop_front();
+            ++first;
+        }
+        first = index + 1;
+        if (queue.empty())
+            return {};
+        Stereo v = queue.front();
+        queue.pop_front();
+        return v;
+    }
+};
+struct Aac {
+    com_ptr<IMFTransform> mft;
+    DWORD capacity = 0;
+    Tick produced = 0;
+    int track;
+    explicit Aac(int id) : track(id) {
+        Activations a;
+        MFT_REGISTER_TYPE_INFO type{MFMediaType_Audio, MFAudioFormat_AAC};
+        check_hresult(MFTEnumEx(MFT_CATEGORY_AUDIO_ENCODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_SORTANDFILTER,
+                                nullptr, &type, &a.list, &a.count));
+        if (!a.count)
+            fail(L"no_encoder", L"Media Foundation AAC encoder unavailable");
+        check_hresult(a.list[0]->ActivateObject(IID_PPV_ARGS(mft.put())));
+        for (bool compressed : {false, true}) {
+            auto mt = media(MFMediaType_Audio, compressed ? MFAudioFormat_AAC : MFAudioFormat_PCM);
+            mt->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
+            mt->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate);
+            mt->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+            mt->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, compressed ? 24000 : rate * 4);
+            if (compressed) {
+                mt->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 0);
+                mt->SetUINT32(MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0x29);
+                check(mft->SetOutputType(0, mt.get(), 0), L"AAC output", L"no_encoder");
+            } else {
+                mt->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 4);
+                check(mft->SetInputType(0, mt.get(), 0), L"AAC input", L"no_encoder");
+            }
+        }
+        MFT_OUTPUT_STREAM_INFO info{};
+        check_hresult(mft->GetOutputStreamInfo(0, &info));
+        capacity = info.cbSize;
+        check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0));
+        check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0));
+    }
+    void pull(const Emit &emit) {
+        for (;;) {
+            bool changed;
+            auto s = output(mft.get(), capacity, changed);
+            if (!s)
+                break;
+            Tick t = produced * second / rate;
+            produced += block;
+            emit({track, t, produced * second / rate - t, true, encoded(s.get())});
+        }
+    }
+    void feed(const array<int16_t, block * 2> &pcm, Tick offset, const Emit &emit) {
+        auto s = sample(sizeof(pcm));
+        com_ptr<IMFMediaBuffer> b;
+        check_hresult(s->GetBufferByIndex(0, b.put()));
+        BYTE *p;
+        check_hresult(b->Lock(&p, nullptr, nullptr));
+        memcpy(p, pcm.data(), sizeof(pcm));
+        b->Unlock();
+        b->SetCurrentLength(sizeof(pcm));
+        s->SetSampleTime(offset * second / rate);
+        s->SetSampleDuration(block * second / rate);
+        check(mft->ProcessInput(0, s.get(), 0), L"AAC encode");
+        pull(emit);
+    }
+    void finish(const Emit &emit) {
+        mft->ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0);
+        mft->ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0);
+        pull(emit);
+    }
+};
+struct Audio {
+    unique_ptr<Input> system, mic;
+    vector<unique_ptr<Aac>> enc;
+    Tick offset = 0;
+    Audio(const Options &o, Format &f) {
+        if (o.audio)
+            system = make_unique<Input>(false, L"");
+        if (o.microphone)
+            mic = make_unique<Input>(true, o.mic);
+        f.audios = (system || mic) ? (system && mic && o.separate ? 2 : 1) : 0;
+        for (int i = 1; i <= f.audios; i++)
+            enc.push_back(make_unique<Aac>(i));
+    }
+    void pump(Tick epoch, Tick until, const Emit &emit, bool end = false) {
+        if (enc.empty())
+            return;
+        if (system)
+            system->poll(epoch);
+        if (mic)
+            mic->poll(epoch);
+        Tick limit = until * rate / second;
+        while (offset + (end ? 0 : block) <= limit && offset < limit) {
+            array<int16_t, block * 2> a{}, b{};
+            auto pcm = [](float x) { return int16_t(clamp(x, -1.f, 1.f) * 32767.f); };
+            for (int i = 0; i < block; i++) {
+                auto x = system ? system->take(offset + i) : Stereo{};
+                auto y = mic ? mic->take(offset + i) : Stereo{};
+                for (int j = 0; j < 2; j++) {
+                    a[i * 2 + j] = pcm(x[j] + (enc.size() == 1 ? y[j] : 0.f));
+                    b[i * 2 + j] = pcm(y[j]);
+                }
+            }
+            enc[0]->feed(a, offset, emit);
+            if (enc.size() == 2)
+                enc[1]->feed(b, offset, emit);
+            offset += block;
+        }
+        if (end)
+            for (auto &e : enc)
+                e->finish(emit);
+    }
+};
+} // namespace cap

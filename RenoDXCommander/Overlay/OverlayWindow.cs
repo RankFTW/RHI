@@ -42,7 +42,11 @@ internal sealed partial class OverlayWindow : Window
     private readonly TextBlock _batteryText = new();
     private readonly TextBlock _hint = new();
     private readonly Button _suspendButton;
+    private readonly Button _recordButton;
+    private readonly Button _replayButton;
     private readonly Button _backButton;
+    internal Func<Task<CaptureSaveResult>>? OnToggleCaptureRecord { get; set; }
+    internal Func<Task<CaptureSaveResult>>? OnSaveCaptureReplay { get; set; }
     private readonly DispatcherQueueTimer _timer;
     private ForegroundGame? _game;
     private DateTime? _gameStart;
@@ -109,6 +113,39 @@ internal sealed partial class OverlayWindow : Window
             // Close overlay first (which resumes GamePauser if active so suspend count returns to 0)
             Close(returnToGame: false);
             _onSuspendGame(g.Card, g.ProcessId);
+        };
+
+        _recordButton = new Button { Content = L("Record"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_recordButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        _recordButton.Click += async (_, _) =>
+        {
+            if (OnToggleCaptureRecord == null) return;
+            _recordButton.IsEnabled = false;
+            try
+            {
+                await OnToggleCaptureRecord();
+                UpdateCaptureButtons();
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.RecordButton] {ex.Message}"); }
+            finally { _recordButton.IsEnabled = true; }
+        };
+
+        _replayButton = new Button { Content = L("Save replay"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_replayButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        _replayButton.Click += async (_, _) =>
+        {
+            if (OnSaveCaptureReplay == null) return;
+            _replayButton.IsEnabled = false;
+            _replayButton.Content = L("Saving...");
+            try
+            {
+                var res = await OnSaveCaptureReplay();
+                _replayButton.Content = res.Ok ? L("Replay saved") : L("Save failed");
+                await Task.Delay(1500);
+                UpdateCaptureButtons();
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.ReplayButton] {ex.Message}"); }
+            finally { _replayButton.IsEnabled = true; }
         };
 
         _backButton = new Button { Content = L("Back to game") };
@@ -178,6 +215,8 @@ internal sealed partial class OverlayWindow : Window
         _clock.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
         _clock.VerticalAlignment = VerticalAlignment.Center;
         right.Children.Add(_clock);
+        right.Children.Add(_recordButton);
+        right.Children.Add(_replayButton);
         right.Children.Add(_suspendButton);
         right.Children.Add(_backButton);
         Grid.SetColumn(right, 1);
@@ -227,6 +266,7 @@ internal sealed partial class OverlayWindow : Window
         }
 
         UpdateHint();
+        UpdateCaptureButtons();
         // Enforce mandatory VRAM Evict add-on and 2-suspended-game cap (3 games total) in the overlay header.
         const int maxSuspended = 2;
         var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
@@ -360,11 +400,32 @@ internal sealed partial class OverlayWindow : Window
             return;
         }
         UpdateSessionText();
+        UpdateCaptureButtons();
         if (++_batteryTick >= 10)
         {
             _batteryTick = 0;
             RefreshBatteryAsync(_openCount);
         }
+    }
+
+    private void UpdateCaptureButtons()
+    {
+        var st = _settings();
+        var cap = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ICaptureService>(App.Services);
+        bool show = st.CaptureEnabled && cap.IsHelperAvailable;
+        _recordButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show)
+        {
+            _replayButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var status = cap.LastStatus;
+        if (_recordButton.IsEnabled)
+            _recordButton.Content = status.Recording ? L("Stop REC") : L("Record");
+        _replayButton.Visibility = status.ReplayArmed ? Visibility.Visible : Visibility.Collapsed;
+        if (_replayButton.IsEnabled && status.ReplayArmed)
+            _replayButton.Content = L("Save replay");
+        UpdateOverlayCaptureCard();
     }
 
     private void BuildBatteryPill()

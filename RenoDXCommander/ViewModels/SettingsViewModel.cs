@@ -230,6 +230,27 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _quickSwitchHotkey = "";
     public const string DefaultQuickSwitchHotkey = "192,1,0,1"; // Ctrl + Alt + `
 
+    // ── Built-in Capture & Instant Replay (RHI.Capture.exe) ──────────────────
+    [ObservableProperty] private bool _captureEnabled;
+    [ObservableProperty] private bool _captureReplayEnabled;
+    [ObservableProperty] private bool _captureReplayOnlyInGame = true;
+    [ObservableProperty] private int _captureReplaySeconds = 60;
+    [ObservableProperty] private string _captureCodec = Services.CaptureProtocol.CodecHevc;
+    [ObservableProperty] private string _captureHdrMode = Services.CaptureProtocol.HdrAuto;
+    [ObservableProperty] private int _captureFps = 60;
+    [ObservableProperty] private int _captureMaxHeight;
+    [ObservableProperty] private int _captureBitrateMbps = 40;
+    [ObservableProperty] private string _captureOutputFolder = "";
+    [ObservableProperty] private bool _captureIncludeCursor;
+    [ObservableProperty] private bool _captureAudioEnabled = true;
+    [ObservableProperty] private bool _captureMicEnabled;
+    [ObservableProperty] private string _captureMicDeviceId = "";
+    [ObservableProperty] private bool _captureSeparateMicTrack = true;
+    public const string DefaultCaptureRecordHotkey = "120,0,0,1";     // Alt + F9
+    public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1"; // Alt + F10
+    [ObservableProperty] private string _captureRecordHotkey = DefaultCaptureRecordHotkey;
+    [ObservableProperty] private string _captureReplaySaveHotkey = DefaultCaptureReplaySaveHotkey;
+
     /// <summary>
     /// Effective Quick Switch hotkey: the user's custom combo, or the Overlay hotkey with Ctrl added
     /// (or Shift added if the Overlay hotkey already uses Ctrl so they never collide).
@@ -756,6 +777,23 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("QuickSwitchVramAddon", out var qsvaVal)) QuickSwitchVramAddon = qsvaVal == "true";
         if (s.TryGetValue("RhiOverlayController", out var rocVal)) RhiOverlayController = rocVal != "false"; // default true
         if (s.TryGetValue("RhiOverlayPauseGame", out var ropVal)) RhiOverlayPauseGame = ropVal == "true"; // default false
+        if (s.TryGetValue("CaptureEnabled", out var ceVal)) CaptureEnabled = ceVal == "true";
+        if (s.TryGetValue("CaptureReplayEnabled", out var creVal)) CaptureReplayEnabled = creVal == "true";
+        if (s.TryGetValue("CaptureReplayOnlyInGame", out var crogVal)) CaptureReplayOnlyInGame = crogVal != "false";
+        if (s.TryGetValue("CaptureReplaySeconds", out var crsVal) && int.TryParse(crsVal, out var crs)) CaptureReplaySeconds = Math.Clamp(crs, 15, 300);
+        if (s.TryGetValue("CaptureCodec", out var ccVal)) CaptureCodec = Services.CaptureProtocol.NormalizeCodec(ccVal);
+        if (s.TryGetValue("CaptureHdrMode", out var chmVal)) CaptureHdrMode = Services.CaptureProtocol.NormalizeHdrMode(chmVal);
+        if (s.TryGetValue("CaptureFps", out var cfpsVal) && int.TryParse(cfpsVal, out var cfps) && cfps is 30 or 60 or 120) CaptureFps = cfps;
+        if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
+        if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
+        if (s.TryGetValue("CaptureOutputFolder", out var cofVal)) CaptureOutputFolder = cofVal ?? "";
+        if (s.TryGetValue("CaptureIncludeCursor", out var cicVal)) CaptureIncludeCursor = cicVal == "true";
+        if (s.TryGetValue("CaptureAudioEnabled", out var caeVal)) CaptureAudioEnabled = caeVal != "false";
+        if (s.TryGetValue("CaptureMicEnabled", out var cmeVal)) CaptureMicEnabled = cmeVal == "true";
+        if (s.TryGetValue("CaptureMicDeviceId", out var cmdVal)) CaptureMicDeviceId = cmdVal ?? "";
+        if (s.TryGetValue("CaptureSeparateMicTrack", out var csmtVal)) CaptureSeparateMicTrack = csmtVal != "false";
+        if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
+        if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
         if (s.TryGetValue("SpotlightListPosition", out var slpVal))
             SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
@@ -1055,6 +1093,23 @@ public partial class SettingsViewModel : ObservableObject
         s["QuickSwitchVramAddon"] = QuickSwitchVramAddon ? "true" : "false";
         s["RhiOverlayController"] = RhiOverlayController ? "true" : "false";
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
+        s["CaptureEnabled"] = CaptureEnabled ? "true" : "false";
+        s["CaptureReplayEnabled"] = CaptureReplayEnabled ? "true" : "false";
+        s["CaptureReplayOnlyInGame"] = CaptureReplayOnlyInGame ? "true" : "false";
+        s["CaptureReplaySeconds"] = CaptureReplaySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureCodec"] = Services.CaptureProtocol.NormalizeCodec(CaptureCodec);
+        s["CaptureHdrMode"] = Services.CaptureProtocol.NormalizeHdrMode(CaptureHdrMode);
+        s["CaptureFps"] = CaptureFps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureOutputFolder"] = CaptureOutputFolder ?? "";
+        s["CaptureIncludeCursor"] = CaptureIncludeCursor ? "true" : "false";
+        s["CaptureAudioEnabled"] = CaptureAudioEnabled ? "true" : "false";
+        s["CaptureMicEnabled"] = CaptureMicEnabled ? "true" : "false";
+        s["CaptureMicDeviceId"] = CaptureMicDeviceId ?? "";
+        s["CaptureSeparateMicTrack"] = CaptureSeparateMicTrack ? "true" : "false";
+        s["CaptureRecordHotkey"] = CaptureRecordHotkey;
+        s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
         if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");

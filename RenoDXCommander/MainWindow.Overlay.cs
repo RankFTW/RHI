@@ -40,6 +40,7 @@ public sealed partial class MainWindow
             _overlayHotkey = new OverlayHotkeyService(_windowStateManager.Hwnd,
                 action => DispatcherQueue.TryEnqueue(() => action()), ToggleRhiOverlay, TriggerQuickSwitchHotkey);
             ApplyRhiOverlaySetting();
+            ApplyCaptureSettings();
         }
         catch (Exception ex)
         {
@@ -192,6 +193,10 @@ public sealed partial class MainWindow
                 LaunchRecentGameFromOverlay,
                 () => GamepadBatteryService.Read(_psPad),
                 ViewModel.StoreFolderOf);
+            _overlayWindow.OnToggleCaptureRecord = ToggleCaptureRecordingAsync;
+            _overlayWindow.OnSaveCaptureReplay = SaveCaptureReplayAsync;
+            _overlayWindow.OnToggleCaptureReplay = ToggleCaptureReplayAsync;
+            _overlayWindow.OnCaptureSettingsChanged = ApplyCaptureSettings;
             _overlayWindow.Open(game);
         }
         catch (Exception ex)
@@ -359,6 +364,7 @@ public sealed partial class MainWindow
             _playtimeTimer?.Stop();
             RemoveForegroundHook();
             _overlayHotkey?.Dispose();
+            ShutdownCapture();
             _overlayHotkey = null;
             _overlayWindow?.Destroy(); // saves the notes being typed into the journal
             DestroySwitchTransition();
