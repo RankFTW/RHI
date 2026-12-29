@@ -21,6 +21,10 @@
 - **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip and setup description now explain the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation and Reflex), 32/64-bit game support, and the first full download versus incremental updates.
 - **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 
+### Bug Fixes
+
+- **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
+
 ## v2.9.7.6
 
 ### Changes

@@ -18,7 +18,7 @@ internal static class ThumbnailLoader
     // A few at a time: each decode reads its whole file once
     private static readonly SemaphoreSlim Gate = new(3);
 
-    // Thread-safe bounded LRU cache of decoded BGRA8 pixel bytes (NEVER cache SoftwareBitmapSource
+    // Thread-safe bounded LRU cache of decoded BGRA8 pixel bytes (NEVER cache WriteableBitmap
     // directly: WinUI 3 DependencyObjects cannot be shared across Image controls / windows).
     private const int MaxCacheEntries = 64;
     private const long MaxCacheBytes = 48L * 1024 * 1024;
@@ -63,7 +63,7 @@ internal static class ThumbnailLoader
 
         if (cached != null)
         {
-            return await ApplyPixelsAsync(image, path, cached, ct).ConfigureAwait(true);
+            return ApplyPixels(image, path, cached);
         }
 
         SoftwareBitmap? bitmap;
@@ -128,8 +128,11 @@ internal static class ThumbnailLoader
                 catch (Exception) { /* best-effort cache */ }
             }
 
-            var source = new SoftwareBitmapSource();
-            await source.SetBitmapAsync(bitmap);
+            // A hidden Image can defer WinUI's copy until the page is shown, even after
+            // SetBitmapAsync completes. Copy now so disposing the decoder bitmap is safe.
+            var source = new WriteableBitmap(bitmap.PixelWidth, bitmap.PixelHeight);
+            bitmap.CopyToBuffer(source.PixelBuffer);
+            source.Invalidate();
             if (!ct.IsCancellationRequested) image.Source = source;
             return true;
         }
@@ -144,26 +147,20 @@ internal static class ThumbnailLoader
         }
     }
 
-    private static async Task<bool> ApplyPixelsAsync(Image image, string path, CachedPixels cached, CancellationToken ct)
+    private static bool ApplyPixels(Image image, string path, CachedPixels cached)
     {
-        SoftwareBitmap? bmp = null;
         try
         {
-            bmp = SoftwareBitmap.CreateCopyFromBuffer(
-                cached.Bytes.AsBuffer(), BitmapPixelFormat.Bgra8, cached.Width, cached.Height, BitmapAlphaMode.Premultiplied);
-            var source = new SoftwareBitmapSource();
-            await source.SetBitmapAsync(bmp);
-            if (!ct.IsCancellationRequested) image.Source = source;
+            var source = new WriteableBitmap(cached.Width, cached.Height);
+            cached.Bytes.AsBuffer().CopyTo(source.PixelBuffer);
+            source.Invalidate();
+            image.Source = source;
             return true;
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
         {
-            CrashReporter.Log($"[ThumbnailLoader.ApplyPixelsAsync] '{Path.GetFileName(path)}' — {ex.GetType().Name}: {ex.Message}");
+            CrashReporter.Log($"[ThumbnailLoader.ApplyPixels] '{Path.GetFileName(path)}' — {ex.GetType().Name}: {ex.Message}");
             return false;
-        }
-        finally
-        {
-            bmp?.Dispose();
         }
     }
 
@@ -182,7 +179,7 @@ internal static class ThumbnailLoader
             // Linear downscale is 3-4x faster than Fant on 4K/ultrawide HDR screenshots and sharp at thumb sizes
             transform.InterpolationMode = BitmapInterpolationMode.Linear;
         }
-        // Bgra8 premultiplied is what SoftwareBitmapSource takes; 16-bit / HDR pictures are converted to sRGB
+        // Bgra8 premultiplied is the WriteableBitmap pixel format; 16-bit / HDR pictures are converted to sRGB
         return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
                                                     ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.ColorManageToSRgb);
     }
