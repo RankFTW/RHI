@@ -248,11 +248,16 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _captureMicEnabled;
     [ObservableProperty] private string _captureMicDeviceId = "";
     [ObservableProperty] private bool _captureSeparateMicTrack = true;
+    [ObservableProperty] private bool _captureReplayIndicator = true;
+    [ObservableProperty] private bool _captureRecordIndicator = true;
+    [ObservableProperty] private string _captureIndicatorCorner = Services.CaptureProtocol.CornerBottomRight;
+    [ObservableProperty] private bool _captureSoundEnabled = true;
+    [ObservableProperty] private bool _captureSaveSnipToDisk = true;
     public const string DefaultCaptureRecordHotkey = "120,0,0,1";        // Alt + F9
     public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1";    // Alt + F10
     public const string DefaultCaptureOverlayHotkey = "90,0,0,1";        // Alt + Z
-    public const string DefaultCaptureRegionRecordHotkey = "120,1,0,1";  // Alt + Shift + F9
-    public const string DefaultCaptureSnipImageHotkey = "83,1,0,1";      // Alt + Shift + S
+    public const string DefaultCaptureRegionRecordHotkey = "120,0,1,1";  // Shift + Alt + F9
+    public const string DefaultCaptureSnipImageHotkey = "83,0,1,1";      // Shift + Alt + S
     [ObservableProperty] private string _captureRecordHotkey = DefaultCaptureRecordHotkey;
     [ObservableProperty] private string _captureReplaySaveHotkey = DefaultCaptureReplaySaveHotkey;
     [ObservableProperty] private string _captureOverlayHotkey = DefaultCaptureOverlayHotkey;
@@ -802,6 +807,11 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureMicEnabled", out var cmeVal)) CaptureMicEnabled = cmeVal == "true";
         if (s.TryGetValue("CaptureMicDeviceId", out var cmdVal)) CaptureMicDeviceId = cmdVal ?? "";
         if (s.TryGetValue("CaptureSeparateMicTrack", out var csmtVal)) CaptureSeparateMicTrack = csmtVal != "false";
+        if (s.TryGetValue("CaptureReplayIndicator", out var criVal)) CaptureReplayIndicator = criVal != "false";
+        if (s.TryGetValue("CaptureRecordIndicator", out var creciVal)) CaptureRecordIndicator = creciVal != "false";
+        if (s.TryGetValue("CaptureIndicatorCorner", out var cicorVal)) CaptureIndicatorCorner = Services.CaptureProtocol.NormalizeCorner(cicorVal);
+        if (s.TryGetValue("CaptureSoundEnabled", out var csndVal)) CaptureSoundEnabled = csndVal != "false";
+        if (s.TryGetValue("CaptureSaveSnipToDisk", out var csstdVal)) CaptureSaveSnipToDisk = csstdVal != "false";
         if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
         if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
         if (s.TryGetValue("CaptureOverlayHotkey", out var cohVal) && !string.IsNullOrWhiteSpace(cohVal)) CaptureOverlayHotkey = cohVal;
@@ -1123,6 +1133,11 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureMicEnabled"] = CaptureMicEnabled ? "true" : "false";
         s["CaptureMicDeviceId"] = CaptureMicDeviceId ?? "";
         s["CaptureSeparateMicTrack"] = CaptureSeparateMicTrack ? "true" : "false";
+        s["CaptureReplayIndicator"] = CaptureReplayIndicator ? "true" : "false";
+        s["CaptureRecordIndicator"] = CaptureRecordIndicator ? "true" : "false";
+        s["CaptureIndicatorCorner"] = Services.CaptureProtocol.NormalizeCorner(CaptureIndicatorCorner);
+        s["CaptureSoundEnabled"] = CaptureSoundEnabled ? "true" : "false";
+        s["CaptureSaveSnipToDisk"] = CaptureSaveSnipToDisk ? "true" : "false";
         s["CaptureRecordHotkey"] = CaptureRecordHotkey;
         s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
         s["CaptureOverlayHotkey"] = CaptureOverlayHotkey;

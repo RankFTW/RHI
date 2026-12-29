@@ -125,7 +125,12 @@ public sealed class CaptureService : ICaptureService
         }, autoLaunch: true, ct).ConfigureAwait(false);
 
         if (reply == null) return Fail("pipe_error", L("Couldn't connect to RHI.Capture."));
-        if (!IsOk(reply)) return FailFromReply(reply);
+        if (!IsOk(reply))
+        {
+            var err = FailFromReply(reply);
+            CrashReporter.Log($"[CaptureService.StartRecording] Failed ({err.ErrorCode}) — {err.Error} (codec={options.Codec}, hdr={options.HdrMode})");
+            return err;
+        }
 
         var st = LastStatus with
         {
@@ -166,7 +171,12 @@ public sealed class CaptureService : ICaptureService
         }, autoLaunch: true, ct).ConfigureAwait(false);
 
         if (reply == null) return Fail("pipe_error", L("Couldn't connect to RHI.Capture."));
-        if (!IsOk(reply)) return FailFromReply(reply);
+        if (!IsOk(reply))
+        {
+            var err = FailFromReply(reply);
+            CrashReporter.Log($"[CaptureService.StartReplay] Failed ({err.ErrorCode}) — {err.Error} (codec={options.Codec}, hdr={options.HdrMode})");
+            return err;
+        }
 
         var st = LastStatus with
         {
@@ -247,6 +257,65 @@ public sealed class CaptureService : ICaptureService
         if (reply == null)
             return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "pipe_error", L("Couldn't connect to RHI.Capture."));
         if (!IsOk(reply))
+        {
+            var code = reply["code"]?.GetValue<string>() ?? "internal_error";
+            var msg = reply["error"]?.GetValue<string>() ?? L("Screenshot failed.");
+            CrashReporter.Log($"[CaptureService.TakeScreenshot] Failed ({code}) — {msg}");
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, code, msg);
+        }
+
+        var res = new CaptureScreenshotResult(
+            Ok: true,
+            OutputPath: reply["outputPath"]?.GetValue<string>() ?? outputPath,
+            Width: reply["width"]?.GetValue<int>() ?? 0,
+            Height: reply["height"]?.GetValue<int>() ?? 0,
+            SizeBytes: reply["sizeBytes"]?.GetValue<long>() ?? 0,
+            Hdr: reply["hdr"]?.GetValue<bool>() ?? false,
+            ErrorCode: null,
+            Error: null);
+        CrashReporter.Log($"[CaptureService.TakeScreenshot] Saved '{res.OutputPath}' ({res.Width}x{res.Height}, {res.SizeBytes / 1024.0:F0} KB, hdr={res.Hdr})");
+        return res;
+    }
+
+    public async Task<bool> FreezeScreenAsync(bool includeCursor = false, CancellationToken ct = default)
+    {
+        if (!IsHelperAvailable) return false;
+        var reply = await SendCommandAsync("freeze-screen", obj => obj["includeCursor"] = includeCursor, autoLaunch: true, ct).ConfigureAwait(false);
+        return reply != null && IsOk(reply);
+    }
+
+    public async Task<CaptureScreenshotResult> SaveFrozenScreenshotAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default)
+    {
+        if (!IsHelperAvailable)
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "helper_missing", L("RHI.Capture.exe isn't installed next to RHI.exe yet."));
+
+        try
+        {
+            var dir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", L("Couldn't create the screenshot folder: {0}", ex.Message));
+        }
+
+        var reply = await SendCommandAsync("save-frozen", obj =>
+        {
+            obj["outputPath"] = outputPath;
+            obj["monitorIndex"] = options.MonitorIndex;
+            obj["hdrMode"] = CaptureProtocol.NormalizeHdrMode(options.HdrMode);
+            if (options.CropW > 0 && options.CropH > 0)
+            {
+                obj["cropX"] = options.CropX;
+                obj["cropY"] = options.CropY;
+                obj["cropW"] = options.CropW;
+                obj["cropH"] = options.CropH;
+            }
+        }, autoLaunch: false, ct).ConfigureAwait(false);
+
+        if (reply == null)
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "pipe_error", L("Couldn't connect to RHI.Capture."));
+        if (!IsOk(reply))
             return new CaptureScreenshotResult(false, null, 0, 0, 0, false,
                 reply["code"]?.GetValue<string>() ?? "internal_error",
                 reply["error"]?.GetValue<string>() ?? L("Screenshot failed."));
@@ -260,8 +329,14 @@ public sealed class CaptureService : ICaptureService
             Hdr: reply["hdr"]?.GetValue<bool>() ?? false,
             ErrorCode: null,
             Error: null);
-        CrashReporter.Log($"[CaptureService.TakeScreenshot] Saved '{res.OutputPath}' ({res.Width}x{res.Height}, {res.SizeBytes / 1024.0:F0} KB, hdr={res.Hdr})");
+        CrashReporter.Log($"[CaptureService.SaveFrozenScreenshot] Saved '{res.OutputPath}' ({res.Width}x{res.Height}, {res.SizeBytes / 1024.0:F0} KB, hdr={res.Hdr})");
         return res;
+    }
+
+    public async Task ClearFrozenScreenAsync(CancellationToken ct = default)
+    {
+        if (!IsHelperRunning) return;
+        await SendCommandAsync("clear-frozen", null, autoLaunch: false, ct).ConfigureAwait(false);
     }
 
     public async Task ShutdownAsync()

@@ -17,7 +17,7 @@ internal static class CaptureClipboardHelper
     /// When <paramref name="alsoCopyPngBytes"/> is true, also places the raw PNG bytes under the
     /// registered "PNG" clipboard format so image-paste targets preserve 16-bit HDR PNG cICP metadata.
     /// </summary>
-    public static bool CopyFileToClipboard(string filePath, bool alsoCopyPngBytes = false)
+    public static bool CopyFileToClipboard(string filePath, bool alsoCopyPngBytes = false, bool includeFileDrop = true)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
         try
@@ -34,24 +34,27 @@ internal static class CaptureClipboardHelper
                 EmptyClipboard();
 
                 // 1. CF_HDROP: DROPFILES (20 bytes) + UTF-16LE path + double null terminator
-                byte[] pathBytes = Encoding.Unicode.GetBytes(filePath + "\0\0");
-                int dropSize = 20 + pathBytes.Length;
-                IntPtr hDrop = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (UIntPtr)dropSize);
-                if (hDrop != IntPtr.Zero)
+                if (includeFileDrop)
                 {
-                    IntPtr ptr = GlobalLock(hDrop);
-                    if (ptr != IntPtr.Zero)
+                    byte[] pathBytes = Encoding.Unicode.GetBytes(filePath + "\0\0");
+                    int dropSize = 20 + pathBytes.Length;
+                    IntPtr hDrop = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (UIntPtr)dropSize);
+                    if (hDrop != IntPtr.Zero)
                     {
-                        try
+                        IntPtr ptr = GlobalLock(hDrop);
+                        if (ptr != IntPtr.Zero)
                         {
-                            Marshal.WriteInt32(ptr, 0, 20);  // pFiles offset
-                            Marshal.WriteInt32(ptr, 16, 1);  // fWide = TRUE (UTF-16)
-                            Marshal.Copy(pathBytes, 0, ptr + 20, pathBytes.Length);
+                            try
+                            {
+                                Marshal.WriteInt32(ptr, 0, 20);  // pFiles offset
+                                Marshal.WriteInt32(ptr, 16, 1);  // fWide = TRUE (UTF-16)
+                                Marshal.Copy(pathBytes, 0, ptr + 20, pathBytes.Length);
+                            }
+                            finally { GlobalUnlock(hDrop); }
                         }
-                        finally { GlobalUnlock(hDrop); }
+                        if (SetClipboardData(CF_HDROP, hDrop) == IntPtr.Zero)
+                            GlobalFree(hDrop);
                     }
-                    if (SetClipboardData(CF_HDROP, hDrop) == IntPtr.Zero)
-                        GlobalFree(hDrop);
                 }
 
                 // 2. Registered "PNG" format with exact file bytes (preserves HDR cICP chunk)

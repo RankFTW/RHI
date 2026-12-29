@@ -35,6 +35,12 @@ public class CaptureServiceTests
 
         Assert.Equal(CaptureProtocol.TargetDesktop, CaptureProtocol.NormalizeTarget("desktop"));
         Assert.Equal(CaptureProtocol.TargetAuto, CaptureProtocol.NormalizeTarget("anything"));
+
+        // Verify default capture hotkey strings have the right modifier slots (vk,ctrl,shift,alt)
+        var (rVk, rShift, rCtrl, rAlt) = HotkeyManager.ParseHotkeyString(SettingsViewModel.DefaultCaptureRegionRecordHotkey);
+        Assert.Equal((120, true, false, true), (rVk, rShift, rCtrl, rAlt));
+        var (sVk, sShift, sCtrl, sAlt) = HotkeyManager.ParseHotkeyString(SettingsViewModel.DefaultCaptureSnipImageHotkey);
+        Assert.Equal((83, true, false, true), (sVk, sShift, sCtrl, sAlt));
     }
 
     [Fact]
@@ -62,6 +68,11 @@ public class CaptureServiceTests
             CaptureBitrateMbps = 80,
             CaptureMaxFileSizeMb = 99,
             CaptureTarget = CaptureProtocol.TargetDesktop,
+            CaptureReplayIndicator = false,
+            CaptureRecordIndicator = false,
+            CaptureIndicatorCorner = CaptureProtocol.CornerTopLeft,
+            CaptureSoundEnabled = false,
+            CaptureSaveSnipToDisk = false,
             CaptureOutputFolder = @"D:\Clips",
             CaptureIncludeCursor = true,
             CaptureAudioEnabled = false,
@@ -91,6 +102,11 @@ public class CaptureServiceTests
         Assert.Equal(80, loaded.CaptureBitrateMbps);
         Assert.Equal(99, loaded.CaptureMaxFileSizeMb);
         Assert.Equal(CaptureProtocol.TargetDesktop, loaded.CaptureTarget);
+        Assert.False(loaded.CaptureReplayIndicator);
+        Assert.False(loaded.CaptureRecordIndicator);
+        Assert.Equal(CaptureProtocol.CornerTopLeft, loaded.CaptureIndicatorCorner);
+        Assert.False(loaded.CaptureSoundEnabled);
+        Assert.False(loaded.CaptureSaveSnipToDisk);
         Assert.Equal(@"D:\Clips", loaded.CaptureOutputFolder);
         Assert.True(loaded.CaptureIncludeCursor);
         Assert.False(loaded.CaptureAudioEnabled);

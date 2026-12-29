@@ -37,6 +37,13 @@ internal sealed partial class OverlayWindow
     private static readonly int[] OvResChoices = { 0, 1440, 1080 };
     private static readonly int[] OvBitrateChoices = { 20, 40, 60, 80, 100 };
     private static readonly int[] OvMaxSizeChoices = { 0, 10, 25, 50, 99, 250, 500 };
+    private static readonly string[] OvCornerChoices =
+    {
+        CaptureProtocol.CornerTopLeft,
+        CaptureProtocol.CornerTopRight,
+        CaptureProtocol.CornerBottomLeft,
+        CaptureProtocol.CornerBottomRight,
+    };
 
     /// <summary>Switches an already-open Overlay dashboard into the right-side Recording flyout.</summary>
     internal void EnterCaptureFlyout()
@@ -308,6 +315,28 @@ internal sealed partial class OverlayWindow
         // Scrollable settings card
         var settingsPanel = new StackPanel { Spacing = 10 };
 
+        void AddSectionHeader(string title, bool isFirst = false)
+        {
+            if (!isFirst)
+            {
+                settingsPanel.Children.Add(new Border
+                {
+                    Height = 1,
+                    Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
+                    Margin = new Thickness(0, 6, 0, 2),
+                });
+            }
+            settingsPanel.Children.Add(new TextBlock
+            {
+                Text = title.ToUpperInvariant(),
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                CharacterSpacing = 80,
+                Foreground = TabsTheme.B(TabsTheme.TextMuted),
+                Margin = new Thickness(0, isFirst ? 0 : 2, 0, 0),
+            });
+        }
+
         void AddOpt(string label, string tip, string[] items, int selectedIdx, Action<int> onChanged)
         {
             var row = new Grid { ColumnSpacing = 10 };
@@ -343,6 +372,8 @@ internal sealed partial class OverlayWindow
             settingsPanel.Children.Add(row);
         }
 
+        AddSectionHeader(L("Video & Quality"), isFirst: true);
+
         AddOpt(L("Capture target"),
             L("Auto records the active game window when one is in front, or the desktop otherwise. Desktop always records the full monitor."),
             new[] { L("Auto (game / desktop)"), L("Desktop (full monitor)") },
@@ -376,10 +407,72 @@ internal sealed partial class OverlayWindow
             new[] { "20 Mbps", "40 Mbps", "60 Mbps", "80 Mbps", "100 Mbps" }, Math.Max(0, Array.IndexOf(OvBitrateChoices, st.CaptureBitrateMbps)),
             i => st.CaptureBitrateMbps = OvBitrateChoices[i]);
 
+        int ovMaxPreset = Array.IndexOf(OvMaxSizeChoices, st.CaptureMaxFileSizeMb);
+        bool ovIsCustomMax = ovMaxPreset < 0 && st.CaptureMaxFileSizeMb > 0;
+        var ovCustomRow = new Grid
+        {
+            ColumnSpacing = 10,
+            Visibility = ovIsCustomMax ? Visibility.Visible : Visibility.Collapsed,
+        };
+        ovCustomRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        ovCustomRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(185) });
+        ovCustomRow.Children.Add(new TextBlock
+        {
+            Text = L("Custom max size (MB)"),
+            FontSize = 13,
+            Foreground = TabsTheme.B(TabsTheme.TextPrimary),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        var ovCustomBox = new TextBox
+        {
+            Text = (st.CaptureMaxFileSizeMb > 0 ? st.CaptureMaxFileSizeMb : 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            PlaceholderText = "100",
+            FontSize = 12.5,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        void CommitOvCustomMax()
+        {
+            if (int.TryParse(ovCustomBox.Text.Trim(), out int mb) && mb > 0)
+            {
+                mb = Math.Clamp(mb, 1, 102400);
+                ovCustomBox.Text = mb.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (st.CaptureMaxFileSizeMb != mb)
+                {
+                    st.CaptureMaxFileSizeMb = mb;
+                    _saveSettings();
+                    OnCaptureSettingsChanged?.Invoke();
+                    UpdateOverlayCaptureCard();
+                }
+            }
+        }
+        ovCustomBox.LostFocus += (_, _) => CommitOvCustomMax();
+        ovCustomBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                e.Handled = true;
+                CommitOvCustomMax();
+            }
+        };
+        Grid.SetColumn(ovCustomBox, 1);
+        ovCustomRow.Children.Add(ovCustomBox);
+
         AddOpt(L("Max file size"),
             L("Caps saved MP4 size (e.g. 99 MB for Discord or web uploads). Instant Replay trims the oldest frames to stay under the cap; manual recording stops cleanly at the cap."),
-            new[] { L("Unlimited"), "10 MB", "25 MB", "50 MB", "99 MB", "250 MB", "500 MB" }, Math.Max(0, Array.IndexOf(OvMaxSizeChoices, st.CaptureMaxFileSizeMb)),
-            i => st.CaptureMaxFileSizeMb = OvMaxSizeChoices[i]);
+            new[] { L("Unlimited"), "10 MB", "25 MB", "50 MB", "99 MB", "250 MB", "500 MB", L("Custom") },
+            ovIsCustomMax ? OvMaxSizeChoices.Length : Math.Max(0, ovMaxPreset),
+            i =>
+            {
+                bool custom = i >= OvMaxSizeChoices.Length;
+                ovCustomRow.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
+                if (custom)
+                    CommitOvCustomMax();
+                else
+                    st.CaptureMaxFileSizeMb = OvMaxSizeChoices[i];
+            });
+        settingsPanel.Children.Add(ovCustomRow);
+
+        AddSectionHeader(L("Instant Replay"));
 
         AddOpt(L("Replay length"),
             L("How many seconds Instant Replay keeps in RAM."),
@@ -391,6 +484,8 @@ internal sealed partial class OverlayWindow
             L("When On, Instant Replay automatically arms when a tracked game starts and disarms when it closes, keeping your GPU encoder completely idle on the desktop."),
             new[] { L("Off"), L("On") }, st.CaptureReplayOnlyInGame ? 1 : 0,
             i => st.CaptureReplayOnlyInGame = i == 1);
+
+        AddSectionHeader(L("Audio"));
 
         AddOpt(L("System audio"),
             L("Capture game and Windows system audio."),
@@ -407,18 +502,50 @@ internal sealed partial class OverlayWindow
             new[] { L("Off"), L("On") }, st.CaptureSeparateMicTrack ? 1 : 0,
             i => st.CaptureSeparateMicTrack = i == 1);
 
+        AddOpt(L("Snip / clip sound"),
+            L("Plays a short ding sound when a screenshot snip, snipped video, or Instant Replay finishes saving."),
+            new[] { L("Off"), L("On") }, st.CaptureSoundEnabled ? 1 : 0,
+            i => st.CaptureSoundEnabled = i == 1);
+
+        AddSectionHeader(L("Indicators & Cursor"));
+
+        AddOpt(L("Instant Replay indicator"),
+            L("Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus)."),
+            new[] { L("Off"), L("On") }, st.CaptureReplayIndicator ? 1 : 0,
+            i => st.CaptureReplayIndicator = i == 1);
+
+        AddOpt(L("Recording indicator"),
+            L("Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus)."),
+            new[] { L("Off"), L("On") }, st.CaptureRecordIndicator ? 1 : 0,
+            i => st.CaptureRecordIndicator = i == 1);
+
+        AddOpt(L("Indicator corner"),
+            L("Which corner of the screen shows the Instant Replay (green) and Recording (red) indicator dots."),
+            new[] { L("Top left"), L("Top right"), L("Bottom left"), L("Bottom right") },
+            Math.Max(0, Array.IndexOf(OvCornerChoices, CaptureProtocol.NormalizeCorner(st.CaptureIndicatorCorner))),
+            i => st.CaptureIndicatorCorner = OvCornerChoices[i]);
+
         AddOpt(L("Include mouse cursor"),
             L("Include the Windows cursor in recordings."),
             new[] { L("Off"), L("On") }, st.CaptureIncludeCursor ? 1 : 0,
             i => st.CaptureIncludeCursor = i == 1);
 
+        AddOpt(L("Save snipped images to disk"),
+            L("When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk."),
+            new[] { L("Off (clipboard only)"), L("On") }, st.CaptureSaveSnipToDisk ? 1 : 0,
+            i => st.CaptureSaveSnipToDisk = i == 1);
+
         if (cap.Capabilities is { } c)
         {
             settingsPanel.Children.Add(new TextBlock
             {
-                Text = $"{c.GpuName} · {string.Join("/", c.Codecs.Select(x => x.ToUpperInvariant()))}{(c.Hdr10Supported ? " · HDR10" : "")}",
+                Text = c.Codecs.Count > 0
+                    ? $"{c.GpuName} · {string.Join("/", c.Codecs.Select(x => x.ToUpperInvariant()))}{(c.Hdr10Supported ? " · HDR10" : "")}"
+                    : L("No hardware video encoder found on {0} — video recording requires NVENC, AMD AMF, or Intel QSV (image snips still work).",
+                        string.IsNullOrWhiteSpace(c.GpuName) ? L("this GPU") : c.GpuName),
                 FontSize = 11.5,
-                Foreground = TabsTheme.B(TabsTheme.TextMuted),
+                Foreground = c.Codecs.Count > 0 ? TabsTheme.B(TabsTheme.TextMuted) : UIFactory.Brush(ResourceKeys.AccentAmberBrush),
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 0),
             });
         }
