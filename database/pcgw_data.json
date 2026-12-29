@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56403,
-  "generated": "2026-12-29T12:32:55Z",
+  "game_count": 56404,
+  "generated": "2026-12-29T18:32:01Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -11275,8 +11275,8 @@
     },
     "Arma: Cold War Assault": {
       "steam_appid": 65790,
-      "config_path": "<path-to-game>\\ColdWarAssault.cfg, <path-to-game>\\Users\\<user-id>\\UserInfo.cfg",
-      "engine": "Real Virtuality"
+      "engine": "Real Virtuality",
+      "config_path": "<path-to-game>\\ColdWarAssault.cfg, <path-to-game>\\Users\\<user-id>\\UserInfo.cfg"
     },
     "Arma: Cold War Assault Remastered": {
       "steam_appid": 65790,
@@ -33323,11 +33323,11 @@
     },
     "Colin McRae Rally": {},
     "Colin McRae Rally (2014)": {
-      "steam_appid": 287340,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\CMR_Data\\Saves\\Options.txt, HKEY_CURRENT_USER\\Software\\Codemasters Software Ltd\\Colin McRae Rally\\",
-      "engine": "Unity"
+      "steam_appid": 287340,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\CMR_Data\\Saves\\Options.txt, HKEY_CURRENT_USER\\Software\\Codemasters Software Ltd\\Colin McRae Rally\\"
     },
     "Colin McRae Rally 04": {
       "dx9": true,
@@ -33345,17 +33345,17 @@
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Codemasters\\Colin McRae Rally 3\\"
     },
     "Colin McRae: DiRT": {
-      "steam_appid": 11440,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Codemasters\\DiRT\\hardware_settings_config.xml",
-      "engine": "Neon"
+      "steam_appid": 11440,
+      "engine": "Neon",
+      "config_path": "%USERPROFILE%\\Documents\\Codemasters\\DiRT\\hardware_settings_config.xml"
     },
     "Colin McRae: DiRT 2": {
-      "steam_appid": 12840,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT2\\hardwaresettings\\hardware_settings_config.xml",
-      "engine": "EGO"
+      "steam_appid": 12840,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT2\\hardwaresettings\\hardware_settings_config.xml"
     },
     "Collapse": {
       "steam_appid": 289620,
@@ -45417,11 +45417,11 @@
       "engine": "EGO"
     },
     "DiRT Showdown": {
-      "steam_appid": 201700,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dirt Showdown\\",
-      "engine": "EGO"
+      "steam_appid": 201700,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dirt Showdown\\"
     },
     "Diablo": {
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Blizzard Entertainment\\Diablo\\"
@@ -60407,11 +60407,11 @@
       "engine": "KiriKiri"
     },
     "Fate/Stay Night Remastered": {
-      "steam_appid": 2396980,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\typemoon\\fsn2\\data\\user\\steam\\<user-id>\\udat_rel.bin",
-      "engine": "AGES Mk2"
+      "steam_appid": 2396980,
+      "engine": "AGES Mk2",
+      "config_path": "%LOCALAPPDATA%\\typemoon\\fsn2\\data\\user\\steam\\<user-id>\\udat_rel.bin"
     },
     "Fated Era": {
       "steam_appid": 998630
@@ -72349,16 +72349,16 @@
       "steam_appid": 813240
     },
     "Grime": {
-      "steam_appid": 1123050,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Clover Bite\\GRIME",
-      "engine": "Unity"
+      "steam_appid": 1123050,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Clover Bite\\GRIME"
     },
     "Grime II": {
-      "steam_appid": 2529790,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Clover Bite\\GRIME II\\Save Files\\",
-      "engine": "Unity"
+      "steam_appid": 2529790,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Clover Bite\\GRIME II\\Save Files\\"
     },
     "Grimind": {
       "steam_appid": 265380
@@ -118322,16 +118322,16 @@
       "steam_appid": 727320
     },
     "Operation Flashpoint: Dragon Rising": {
-      "steam_appid": 12830,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\OFDR\\hardwaresettings\\",
-      "engine": "EGO"
+      "steam_appid": 12830,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\OFDR\\hardwaresettings\\"
     },
     "Operation Flashpoint: Red River": {
-      "steam_appid": 44340,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\OFRR\\hardwaresettings\\",
-      "engine": "EGO"
+      "steam_appid": 44340,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\OFRR\\hardwaresettings\\"
     },
     "Operation Hardcore": {
       "steam_appid": 395550
@@ -140288,10 +140288,10 @@
       "engine": "X-Ray Engine"
     },
     "S.T.A.L.K.E.R.: Call of Prypiat Enhanced Edition": {
-      "steam_appid": 2427430,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\STALKER Call of Prypiat - EE\\STEAM\\user.ltx",
-      "engine": "X-Ray Engine"
+      "steam_appid": 2427430,
+      "engine": "X-Ray Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\STALKER Call of Prypiat - EE\\STEAM\\user.ltx"
     },
     "S.T.A.L.K.E.R.: Clear Sky": {
       "steam_appid": 20510,
@@ -140317,10 +140317,10 @@
       "engine": "X-Ray Engine"
     },
     "S.T.A.L.K.E.R.: Shadow of Chornobyl Enhanced Edition": {
-      "steam_appid": 2427410,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\STALKER Shadow of Chornobyl - EE\\gog\\user.ltx",
-      "engine": "X-Ray Engine"
+      "steam_appid": 2427410,
+      "engine": "X-Ray Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\STALKER Shadow of Chornobyl - EE\\gog\\user.ltx"
     },
     "S.T.O.R.M.": {
       "steam_appid": 3254260
@@ -164525,6 +164525,7 @@
     "Team Buddies": {
       "steam_appid": 3521810
     },
+    "Team Buddies Online": {},
     "Team Fortress": {
       "config_path": "<path-to-game>\\",
       "engine": "Quake engine"
@@ -174038,10 +174039,10 @@
       "engine": "Unity"
     },
     "The Room VR: A Dark Matter": {
-      "steam_appid": 1104380,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Fireproof Games\\The Room VR",
-      "engine": "Unity"
+      "steam_appid": 1104380,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Fireproof Games\\The Room VR"
     },
     "The Room of Black & White": {
       "steam_appid": 402000
@@ -175214,8 +175215,8 @@
       "steam_appid": 718530
     },
     "The Survivalists": {
-      "steam_appid": 897450,
       "dx11": true,
+      "steam_appid": 897450,
       "engine": "Unity"
     },
     "The Survivor": {
@@ -188890,10 +188891,10 @@
       "engine": "Unreal Engine 3"
     },
     "Viscera Cleanup Detail: Shadow Warrior": {
-      "steam_appid": 255520,
       "dx9": true,
-      "config_path": "<path-to-game>\\UDKGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 255520,
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\UDKGame\\Config\\"
     },
     "Viscerafest": {
       "steam_appid": 1406780,
