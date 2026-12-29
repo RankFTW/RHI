@@ -25,6 +25,8 @@
 
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
 
+- **RHI.Cli.** Fixed a race when turning the control pipe off and back on while a previous request was still finishing. RHI now checks that it owns the pipe name on every restart.
+
 ## v2.9.7.6
 
 ### Changes

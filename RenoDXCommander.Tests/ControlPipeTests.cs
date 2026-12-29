@@ -199,7 +199,35 @@ public class ControlPipeTests : IDisposable
     }
 
     [Fact]
-    public async Task Server_RefusesToJoinAPipeAnotherProcessCreated()
+    public async Task Server_RestartWhileReplyPending_StillRequiresFirstInstance()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var oldName = StartServer(async (_, _) =>
+        {
+            started.SetResult();
+            await finish.Task;
+            return ControlReply.Success("done");
+        });
+        var reply = SendAsync(oldName, """{"v":1,"command":"ping"}""");
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            ControlPipeServer.Stop();
+            // The previous server still owns its connection until it sends this reply.
+            await AssertRefusesExistingPipeAsync();
+        }
+        finally
+        {
+            finish.TrySetResult();
+            await reply;
+        }
+    }
+
+    [Fact]
+    public Task Server_RefusesToJoinAPipeAnotherProcessCreated() => AssertRefusesExistingPipeAsync();
+
+    private static async Task AssertRefusesExistingPipeAsync()
     {
         var name = "RHI_Control_Test_" + Guid.NewGuid().ToString("N");
         // A squatter's single listening instance, created before RHI with room for more instances
