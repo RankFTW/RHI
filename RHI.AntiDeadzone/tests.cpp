@@ -3,6 +3,8 @@
 // any test-only DLL exports. The final linked binaries are checked separately.
 #include "XInput.cpp"
 #include "Gamepads.cpp"
+#include "DualSense.cpp"
+#include "DInput8.cpp"
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -99,6 +101,91 @@ void TestLiveInput() {
     CheckXInput(16384);
 }
 
+void TestDInput8() {
+    // Verify DirectInput axis transformation for both [0..65535] (DualSense lZ/lRz) and [-32768..32767] (Xbox lRx/lRy)
+    ReplaceProfile("20");
+    WaitForProfile(.2);
+    DIJOYSTATE sony{};
+    sony.lX = 49151; // +0.5 in [0..65535] -> +0.6 => ~52428
+    sony.lY = 32768;
+    sony.lZ = 32768;
+    sony.lRz = 32768;
+    TransformDInputState(sizeof(sony), &sony, true, 0, 65535);
+    CHECK(std::abs(sony.lX - 52428) <= 1);
+    CHECK(std::abs(sony.lY - 32768) <= 1);
+
+    DIJOYSTATE xbox{};
+    xbox.lX = 16384; // +0.5 in [-32768..32767] -> +0.6 => ~19660
+    xbox.lY = 0;
+    TransformDInputState(sizeof(xbox), &xbox, false, -32768, 32767);
+    CHECK(std::abs(xbox.lX - 19660) <= 2);
+    CHECK(std::abs(xbox.lY) <= 1);
+
+    // Non-joystick buffer sizes (e.g. keyboard 256 bytes) must be untouched
+    BYTE kb[256]{};
+    kb[0] = 0x80;
+    TransformDInputState(sizeof(kb), kb, false, 0, 65535);
+    CHECK(kb[0] == 0x80);
+
+    CHECK(DeleteFileW(Ini));
+    WaitForProfile(0, false);
+}
+
+void TestPlayStationHid() {
+    CHECK(adz::IdentifySonyPid(0x054C, 0x0CE6) == adz::PsKind::DualSense);
+    CHECK(adz::IdentifySonyPid(0x054C, 0x0DF2) == adz::PsKind::DualSense);
+    CHECK(adz::IdentifySonyPid(0x054C, 0x05C4) == adz::PsKind::DualShock4);
+    CHECK(adz::IdentifySonyPid(0x054C, 0x09CC) == adz::PsKind::DualShock4);
+    CHECK(adz::IdentifySonyPid(0x045E, 0x02EA) == adz::PsKind::None); // Xbox pad ignored
+
+    ReplaceProfile("20");
+    WaitForProfile(.2);
+
+    // DualSense USB report 0x01: sticks at bytes 1..4
+    BYTE dsUsb[64]{};
+    dsUsb[0] = 0x01;
+    dsUsb[1] = 191; // ~+0.5 -> ~+0.6 => ~204
+    dsUsb[2] = 128;
+    dsUsb[3] = 128;
+    dsUsb[4] = 128;
+    CHECK(adz::TransformPlayStationReport(adz::PsKind::DualSense, dsUsb, sizeof(dsUsb)));
+    CHECK(std::abs(int(dsUsb[1]) - 204) <= 1);
+    CHECK(std::abs(int(dsUsb[2]) - 128) <= 1);
+
+    // DualSense Bluetooth extended report 0x31: sticks at bytes 2..5 + valid CRC-32 at 74..77
+    BYTE dsBt[78]{};
+    dsBt[0] = 0x31;
+    dsBt[2] = 191;
+    dsBt[3] = 128;
+    dsBt[4] = 128;
+    dsBt[5] = 128;
+    uint32_t initCrc = adz::BtHidCrc32(dsBt, 74);
+    std::memcpy(dsBt + 74, &initCrc, sizeof(initCrc));
+    CHECK(adz::TransformPlayStationReport(adz::PsKind::DualSense, dsBt, sizeof(dsBt)));
+    CHECK(std::abs(int(dsBt[2]) - 204) <= 1);
+    uint32_t afterCrc = 0;
+    std::memcpy(&afterCrc, dsBt + 74, sizeof(afterCrc));
+    CHECK(afterCrc == adz::BtHidCrc32(dsBt, 74)); // CRC-32 updated cleanly for BT verification!
+
+    // DualShock 4 Bluetooth extended report 0x11: sticks at bytes 3..6 + valid CRC-32 at 74..77
+    BYTE ds4Bt[78]{};
+    ds4Bt[0] = 0x11;
+    ds4Bt[3] = 191;
+    ds4Bt[4] = 128;
+    ds4Bt[5] = 128;
+    ds4Bt[6] = 128;
+    uint32_t ds4Crc = adz::BtHidCrc32(ds4Bt, 74);
+    std::memcpy(ds4Bt + 74, &ds4Crc, sizeof(ds4Crc));
+    CHECK(adz::TransformPlayStationReport(adz::PsKind::DualShock4, ds4Bt, sizeof(ds4Bt)));
+    CHECK(std::abs(int(ds4Bt[3]) - 204) <= 1);
+    uint32_t ds4AfterCrc = 0;
+    std::memcpy(&ds4AfterCrc, ds4Bt + 74, sizeof(ds4AfterCrc));
+    CHECK(ds4AfterCrc == adz::BtHidCrc32(ds4Bt, 74));
+
+    CHECK(DeleteFileW(Ini));
+    WaitForProfile(0, false);
+}
+
 void TestMath() {
     auto cfg = adz::ParseProfile("\xef\xbb\xbf[AntiDeadzone]\nEnabled=0\nLeftBuffer=-20\n"
                                  "RightBuffer=118\nLeftAntiDeadzone=NaN\nShape=Cross\n");
@@ -158,6 +245,10 @@ void TestProxies() {
     UINT length{};
     CHECK(query(data.data(), L"\\StringFileInfo\\040904B0\\ProductName", &value, &length));
     CHECK(length > 0 && wcscmp(static_cast<LPCWSTR>(value), L"RHI Anti-Deadzone") == 0);
+    auto dinput8 = LocalModule(L"dinput8.dll");
+    auto diCreate = GetProcAddress(dinput8, "DirectInput8Create");
+    auto diJoy = GetProcAddress(dinput8, "GetdfDIJoystick");
+    CHECK(diCreate && diJoy);
 }
 
 } // namespace
@@ -165,6 +256,8 @@ void TestProxies() {
 int main() {
     TestMath();
     TestLiveInput();
+    TestDInput8();
+    TestPlayStationHid();
     TestProxies();
-    std::puts("Passed stick math, live XInput and WGI readings, atomic reload, proxy ABI and forwarding.");
+    std::puts("Passed stick math, live XInput/WGI/DirectInput8/DualSense-DS4 readings, atomic reload, proxy ABI and forwarding.");
 }

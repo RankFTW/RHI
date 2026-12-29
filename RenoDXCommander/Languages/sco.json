@@ -6756,5 +6756,6 @@
   "Right stick buffer": "Right stick buffer",
   "Square": "Square",
   "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game afore installing or removing.",
-  "{0} is used by {1}. Choose another DLL name.": "{0} is used by {1}. Pick anither DLL name."
+  "{0} is used by {1}. Choose another DLL name.": "{0} is used by {1}. Pick anither DLL name.",
+  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input an' native DualSense / DualShock 4 games (USB & Bluetooth). Close the game afore installin' or removin'."
 }

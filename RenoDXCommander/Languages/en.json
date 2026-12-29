@@ -5767,7 +5767,7 @@
   "Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.": "Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.",
   "Use the UE-Extended RenoDX mod instead of the game's own mod or the generic Unreal mod.": "Use the UE-Extended RenoDX mod instead of the game's own mod or the generic Unreal mod.",
   "Use the verified release from GitHub or choose the original dgVoodoo2 ZIP or d3d8to9 DLL. ReShade is managed separately.": "Use the verified release from GitHub or choose the original dgVoodoo2 ZIP or d3d8to9 DLL. ReShade is managed separately.",
-  "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.": "Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing.",
+  "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.": "Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing.",
   "Use these if something is badly wrong. Each asks first.": "Use these if something is badly wrong. Each asks first.",
   "Use wiki": "Use wiki",
   "Use wiki: look this game up on the RenoDX and Luma wikis to find its mod. Ignore wiki: skip wiki lookups for this game.": "Use wiki: look this game up on the RenoDX and Luma wikis to find its mod. Ignore wiki: skip wiki lookups for this game.",

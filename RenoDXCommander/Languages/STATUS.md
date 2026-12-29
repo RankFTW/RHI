@@ -7,12 +7,12 @@ English strings: 6494
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | ar | العربية | 36% (2320 of 6494) | 4174 | 6 |
-| de | Deutsch | 100% (6494 of 6494) | 0 | 292 |
+| de | Deutsch | 100% (6494 of 6494) | 0 | 293 |
 | es | Español | 96% (6230 of 6494) | 264 | 10 |
-| fr | Français | 98% (6391 of 6494) | 103 | 10 |
-| mt | Malti | 100% (6494 of 6494) | 0 | 155 |
+| fr | Français | 98% (6390 of 6494) | 104 | 11 |
+| mt | Malti | 100% (6494 of 6494) | 0 | 156 |
 | pl | Polski | 94% (6085 of 6494) | 409 | 41 |
 | pt-BR | Português (Brasil) | 77% (5032 of 6494) | 1462 | 200 |
 | ru | Русский | 98% (6375 of 6494) | 119 | 10 |
-| sco | Scots | 100% (6494 of 6494) | 0 | 260 |
+| sco | Scots | 100% (6494 of 6494) | 0 | 261 |
 | zh-CN | 简体中文 | 96% (6230 of 6494) | 264 | 10 |

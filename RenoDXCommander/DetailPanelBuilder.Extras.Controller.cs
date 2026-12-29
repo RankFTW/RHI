@@ -67,7 +67,7 @@ public partial class DetailPanelBuilder
             {
                 var dir = card.InstallPath ?? "";
                 dialog.AddIntro(L("For offline games only. Increase anti-deadzone until small movements register. Raise the buffer if the stick drifts."));
-                dialog.AddNote(L("Use the XInput DLL the game loads. For Windows.Gaming.Input, use version.dll. Close the game before installing or removing."));
+                dialog.AddNote(L("Use the XInput DLL the game loads, dinput8.dll for DirectInput games, or version.dll for Windows.Gaming.Input and native DualSense / DualShock 4 games (USB & Bluetooth). Close the game before installing or removing."));
                 var profile = await Task.Run(() => AntiDeadzoneService.Read(dir));
                 string dll = profile?.Dll ?? (blocked ? AntiDeadzoneService.Names[0] : await Task.Run(() => AntiDeadzoneService.Suggest(dir)));
                 var selector = CogDialog.MakeCombo(AntiDeadzoneService.Names, Array.IndexOf(AntiDeadzoneService.Names, dll), profile == null);

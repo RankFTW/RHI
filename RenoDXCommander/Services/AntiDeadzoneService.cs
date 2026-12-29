@@ -21,7 +21,7 @@ internal static class AntiDeadzoneService
 {
     internal const string Name = "Anti-Deadzone";
     internal const string Ini = "RHI.AntiDeadzone.ini";
-    internal static readonly string[] Names = ["xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll", "version.dll"];
+    internal static readonly string[] Names = ["xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll", "dinput8.dll", "version.dll"];
     private static readonly Lock Gate = new();
 
     internal static string Suggest(string dir)

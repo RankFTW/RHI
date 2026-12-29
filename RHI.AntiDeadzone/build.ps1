@@ -21,13 +21,14 @@ try {
         $steps = @(
             "call `"$vcvars`" $arch >nul"
             "rc.exe /nologo /fo $out\version.res version.rc"
-            "$cpp /c XInput.cpp Gamepads.cpp Version.cpp"
+            "$cpp /c XInput.cpp Gamepads.cpp DualSense.cpp Version.cpp DInput8.cpp"
             "$link $out\XInput.obj /def:xinput.def /out:$out\xinput.dll"
             "$link $out\XInput.obj /def:xinput9_1_0.def /out:$out\xinput9_1_0.dll"
-            "$link $out\Version.obj $out\Gamepads.obj runtimeobject.lib /def:version.def /out:$out\version.dll"
+            "$link $out\Version.obj $out\Gamepads.obj $out\DualSense.obj runtimeobject.lib hid.lib user32.lib /def:version.def /out:$out\version.dll"
+            "$link $out\DInput8.obj dxguid.lib /def:dinput8.def /out:$out\dinput8.dll"
         )
         if ($Test) {
-            $steps += "$cpp tests.cpp runtimeobject.lib /Fe$out\tests.exe"
+            $steps += "$cpp /DADZ_TESTS tests.cpp runtimeobject.lib dxguid.lib hid.lib user32.lib /Fe$out\tests.exe"
         }
         Write-Host "RHI Anti-Deadzone $arch"
         & cmd.exe /d /c ($steps -join ' && ')

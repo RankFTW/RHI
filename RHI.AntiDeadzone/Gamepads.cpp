@@ -76,7 +76,10 @@ void AttachGamepad(IGamepad* pad) {
 
 } // namespace
 
+void AttachPlayStationInput();
+
 DWORD WINAPI WatchGamepads(LPVOID data) {
+    AttachPlayStationInput();
     RoInitializeWrapper init(RO_INIT_MULTITHREADED);
     if (FAILED(init)) return 0;
     ComPtr<IGamepadStatics> pads;
@@ -97,5 +100,8 @@ DWORD WINAPI WatchGamepads(LPVOID data) {
         }
     }
     list.Reset();
+    // Re-scan once after a short delay for delay-loaded SDL2/SDL3/libScePad modules
+    Sleep(1200);
+    AttachPlayStationInput();
     return adz::WatchProfile(static_cast<HMODULE>(data));
 }

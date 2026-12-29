@@ -165,7 +165,7 @@ public static partial class GraphicsApiDetector
         public readonly HashSet<GraphicsApiType> Regular = [];
         public readonly HashSet<GraphicsApiType> All = [];
         public readonly HashSet<string> LegacyDlls = new(StringComparer.OrdinalIgnoreCase);
-        public bool HasDxgi, ImportsDxvkD3D9;
+        public bool HasDxgi, ImportsDxvkD3D9, HasDInput8;
         public string? XInput;
         public bool Engine, Core, IsDll;
         public int Bits;
@@ -215,7 +215,8 @@ public static partial class GraphicsApiDetector
         }
     }
 
-    internal static string? ImportedXInput(string exe) => ReadImports(exe)?.XInput;
+    internal static string? ImportedXInput(string exe) =>
+        ReadImports(exe) is { } imp ? (imp.XInput ?? (imp.HasDInput8 ? "dinput8.dll" : null)) : null;
 
     private static Imports? ReadImports(string path)
     {
@@ -296,6 +297,7 @@ public static partial class GraphicsApiDetector
             var dll = Encoding.ASCII.GetString(name[..end]);
             if (imports.XInput == null && dll.StartsWith("xinput", StringComparison.OrdinalIgnoreCase))
                 imports.XInput = AntiDeadzoneService.Names.FirstOrDefault(n => n.Equals(dll, StringComparison.OrdinalIgnoreCase));
+            if (dll.Equals("dinput8.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDInput8 = true;
             if (!delay && dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
             if (!delay && dll.Equals("dxvk_d3d9.dll", StringComparison.OrdinalIgnoreCase)) imports.ImportsDxvkD3D9 = true;
             if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;

@@ -175,7 +175,7 @@ public static partial class McpServer
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("action", "string", "status (default), install, set, reset, uninstall", false),
-            ("dll-name", "string", "Install only: xinput1_4.dll, xinput1_3.dll, xinput9_1_0.dll or version.dll (WGI)", false),
+            ("dll-name", "string", "Install only: xinput1_4.dll, xinput1_3.dll, xinput9_1_0.dll, dinput8.dll (DirectInput) or version.dll (WGI / native DualSense & DS4)", false),
             ("enabled", "boolean", "Enable processing", false),
             ("shape", "string", "circle, square or cross", false),
             ("left", "number", "Left anti-deadzone percent (0-100)", false),

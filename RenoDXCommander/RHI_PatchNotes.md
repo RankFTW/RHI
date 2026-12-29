@@ -37,6 +37,10 @@
 - **Back to Games after a language change.** Fixed a crash when returning to Games after RHI restarted in Settings with screenshots ready to display in Spotlight.
 - **RHI.Cli.** Fixed a race when turning the control pipe off and back on while a previous request was still finishing. RHI now verifies pipe ownership on every restart.
 
+### Manifest Updates
+
+- **Resident Evil 4.** RHI no longer offers the 2005 game's Luma mod for the 2023 remake.
+
 ## v2.9.7.6
 
 ### Changes
