@@ -5,6 +5,12 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.6 Beta
+
+### Changes
+
+- **HSF 0.14: ANR frame generation engine and updated guidance.** Install or remove Apex Compute's ANR FG files (`HSF_anr`) from HSF's ⚙ under **Frame generation engine**, and pick **DLSS-G**, **XeMFG**, or **ANR** right there. RHI keeps RHI-installed `HSF_anr` folders up to date (preserving `nr_fg.ini`) and leaves manual copies alone on updates and uninstalls. Updated HSF's ReLimiter + Reflex 2 warning for ReLimiter 4.1.17+ and in-game DLSS Frame Generation guidance. Also supported in RHI.Cli and MCP (`component-config hsf <game> --anr install|remove`).
+
 ## v2.9.7.5
 
 ### Changes

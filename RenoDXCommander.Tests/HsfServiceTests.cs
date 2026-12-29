@@ -250,4 +250,75 @@ public class HsfServiceTests
         }
         finally { Directory.Delete(game, recursive: true); }
     }
+
+    [Fact]
+    public void Anr_InstallUpdateRemoveAndManualProtection()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "rhi-hsf-anr-" + Guid.NewGuid().ToString("N"));
+        var game = Path.Combine(root, "game");
+        var staging = Path.Combine(root, "anr-staging");
+        try
+        {
+            Directory.CreateDirectory(game);
+            var dlssg = Path.Combine(staging, AnrFgService.ProviderName, "dlssg");
+            Directory.CreateDirectory(Path.Combine(dlssg, "programs"));
+            File.WriteAllText(Path.Combine(dlssg, "programs", "fg.nrx"), "prog");
+            File.WriteAllText(Path.Combine(dlssg, "nvngx_dlssg.dll"), "anr-v1");
+            File.WriteAllText(Path.Combine(dlssg, "nr_fg.ini"), "default=1");
+            File.WriteAllText(Path.Combine(staging, "version.txt"), "FG-V.B20");
+
+            var anr = new AnrFgService(new HttpClient(), RenoDXCommander.Tests.TestEnvironment.NewReleaseClient(), staging);
+            var hsf = new HsfService(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewReleaseClient());
+
+            // SupportsAnr checks FgEngine=anr in the add-on binary or 64-bit helper (for 32-bit games)
+            File.WriteAllText(Path.Combine(game, HsfService.Addon64), "header FgEngine=anr footer");
+            Assert.True(HsfService.SupportsAnr(game, is32Bit: false));
+            File.WriteAllText(Path.Combine(game, HsfService.Addon32), "32-bit bridge only");
+            Assert.False(HsfService.SupportsAnr(game, is32Bit: true));
+            Directory.CreateDirectory(Path.Combine(game, HsfService.StreamlineFolder));
+            File.WriteAllText(Path.Combine(game, HsfService.StreamlineFolder, HsfService.HelperExe), "FgEngine=xemfg FgEngine=anr");
+            Assert.True(HsfService.SupportsAnr(game, is32Bit: true));
+            Assert.True(HsfService.SupportsXeMfg(game, is32Bit: true));
+
+            // Install into HSF_anr
+            Assert.Null(hsf.InstallAnr(game, anr));
+            Assert.True(HsfService.HasAnrFiles(game));
+            Assert.True(HsfService.IsRhiAnrInstalled(game));
+            Assert.Equal("FG-V.B20", HsfService.ReadAnrVersion(game));
+
+            // User customizes nr_fg.ini + an obsolete file sits in HSF_anr
+            var userIni = Path.Combine(HsfService.AnrDir(game), AnrFgService.ProviderName, "dlssg", "nr_fg.ini");
+            File.WriteAllText(userIni, "custom=42");
+            var staleFile = Path.Combine(HsfService.AnrDir(game), "old_leftover.bin");
+            File.WriteAllText(staleFile, "stale");
+
+            // Update ANR cleanly removes stale files while preserving nr_fg.ini
+            File.WriteAllText(Path.Combine(staging, "version.txt"), "FG-V.B21");
+            Assert.Null(hsf.InstallAnr(game, anr));
+            Assert.False(File.Exists(staleFile));
+            Assert.Equal("custom=42", File.ReadAllText(userIni));
+            Assert.Equal("FG-V.B21", HsfService.ReadAnrVersion(game));
+
+            // FgEngine=anr reads cleanly and resets to dlssg on RemoveAnr
+            Assert.True(hsf.WriteFgEngine(game, HsfService.EngineAnr));
+            Assert.Equal(HsfService.EngineAnr, HsfService.ReadFgEngine(game));
+            Assert.Null(hsf.RemoveAnr(game, onlyIfRhiOwned: true));
+            Assert.False(HsfService.HasAnrFiles(game));
+            Assert.Equal(HsfService.EngineDlssg, HsfService.ReadFgEngine(game));
+
+            // Manual HSF_anr (no rhi-hsf-anr.txt) is left alone on HSF uninstall (onlyIfRhiOwned: true)
+            var manualDir = Path.Combine(HsfService.AnrDir(game), "manual", "dlssg");
+            Directory.CreateDirectory(Path.Combine(manualDir, "programs"));
+            File.WriteAllText(Path.Combine(manualDir, "nvngx_dlssg.dll"), "manual");
+            Assert.True(HsfService.HasAnrFiles(game));
+            Assert.False(HsfService.IsRhiAnrInstalled(game));
+            Assert.Null(hsf.RemoveAnr(game, onlyIfRhiOwned: true));
+            Assert.True(HsfService.HasAnrFiles(game));
+
+            // Explicit remove (onlyIfRhiOwned: false) removes manual copy too
+            Assert.Null(hsf.RemoveAnr(game, onlyIfRhiOwned: false));
+            Assert.False(HsfService.HasAnrFiles(game));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

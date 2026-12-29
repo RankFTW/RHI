@@ -69,7 +69,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--as" or "--exe" or "--api" or "--bitness" or "--exclude-updates" or "--include-updates"
                     or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
-                    or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset" or "--sr-version"
+                    or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset" or "--sr-version" or "--anr"
                     when i + 1 < args.Length:
                     extraOpts[args[i][2..]] = args[++i];
                     break;
@@ -111,7 +111,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
                            or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
                            or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-info"
-                           || (request.Command == "component-config" && request.Options?.ContainsKey("sr-version") == true)
+                           || (request.Command == "component-config" && (request.Options?.ContainsKey("sr-version") == true || request.Options?.ContainsKey("anr") == true))
                            || IsLongToolRequest(request.Command);
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
         return new PipeCommand(request, timeout, null, autoStart);

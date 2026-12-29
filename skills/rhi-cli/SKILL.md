@@ -160,6 +160,7 @@ RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons
 RHI.Cli component-config <component> "<game>" [--filter <text>] [--set Section.Key=Value]...
 RHI.Cli component-config nr-nexus "<game>" --sr-version Bundled|Latest|<version> # only Nexus private SR, separate from --set
+RHI.Cli component-config hsf "<game>" --anr install|remove [--force]             # HSF 0.14+ ANR FG files in HSF_anr, separate from --set
 RHI.Cli app-update [check|install|stable]    # RHI itself; installing closes and reopens it
 RHI.Cli cache clear staging|nvidia-shaders   # RHI's downloads, or NVIDIA's shader caches
 RHI.Cli zerohook [status|open|update|remove]

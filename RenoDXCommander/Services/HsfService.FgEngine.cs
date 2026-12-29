@@ -11,13 +11,19 @@ public partial class HsfService
     public const string FgEngineKey = "FgEngine";
     public const string EngineDlssg = "dlssg";
     public const string EngineXeMfg = "xemfg";
+    public const string EngineAnr   = "anr";
     internal static readonly string[] XeFgFiles = ["libxess_fg.dll", "libxell.dll"];
 
     private static readonly byte[] s_xemfgMarker = System.Text.Encoding.ASCII.GetBytes("FgEngine=xemfg");
 
-    /// <summary>The game's HSF add-on knows XeMFG (its code has the FgEngine=xemfg text). Cached by size + date.</summary>
-    public static bool SupportsXeMfg(string installPath, bool is32Bit) =>
-        AddonContains(Path.Combine(AddonDir(installPath), AddonFileFor(is32Bit)), s_xemfgMarker);
+    /// <summary>The game's HSF add-on (or 64-bit helper for 32-bit games) knows XeMFG. Cached by size + date.</summary>
+    public static bool SupportsXeMfg(string installPath, bool is32Bit)
+    {
+        if (string.IsNullOrEmpty(installPath)) return false;
+        var dir = AddonDir(installPath);
+        return AddonContains(Path.Combine(dir, AddonFileFor(is32Bit)), s_xemfgMarker)
+            || AddonContains(Path.Combine(dir, StreamlineFolder, HelperExe), s_xemfgMarker);
+    }
 
     /// <summary>Intel's XeSS frame generation files are next to HSF.ini or in HSF_streamline\.</summary>
     public static bool HasXeFgFiles(string installPath)
@@ -40,7 +46,12 @@ public partial class HsfService
                 if (t.StartsWith('[') && t.EndsWith(']')) { inHsf = t[1..^1].Trim().Equals("HSF", StringComparison.OrdinalIgnoreCase); continue; }
                 int eq = t.IndexOf('=');
                 if (inHsf && eq > 0 && t[..eq].Trim().Equals(FgEngineKey, StringComparison.OrdinalIgnoreCase))
-                    return t[(eq + 1)..].Trim().Equals(EngineXeMfg, StringComparison.OrdinalIgnoreCase) ? EngineXeMfg : EngineDlssg;
+                {
+                    var val = t[(eq + 1)..].Trim();
+                    if (val.Equals(EngineXeMfg, StringComparison.OrdinalIgnoreCase)) return EngineXeMfg;
+                    if (val.Equals(EngineAnr, StringComparison.OrdinalIgnoreCase)) return EngineAnr;
+                    return EngineDlssg;
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

@@ -749,6 +749,7 @@ public partial class HsfService
         if (string.IsNullOrEmpty(installPath)) return;
         var addonDir = AddonDir(installPath);
         RemoveLatewarp(installPath); // reads HSF_streamline\ and HSF.log, so first
+        RemoveAnr(installPath, onlyIfRhiOwned: true); // only removes HSF_anr if RHI put it there; manual copies stay
         foreach (var rel in RhiInstallManifest.GetComponentFiles(installPath, Component))
             if (FileHelper.SafeCombine(addonDir, rel) is { } path)
             {
