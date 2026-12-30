@@ -229,6 +229,9 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private string _quickSwitchHotkey = "";
     public const string DefaultQuickSwitchHotkey = "192,1,0,1"; // Ctrl + Alt + `
+    /// <summary>Dedicated Ultra+ settings flyout hotkey in ReShade's "vk,ctrl,shift,alt" format. Default Alt + U.</summary>
+    [ObservableProperty] private string _ultraPlusOverlayHotkey = DefaultUltraPlusOverlayHotkey;
+    public const string DefaultUltraPlusOverlayHotkey = "85,0,0,1"; // Alt + U
 
     // ── Built-in Capture & Instant Replay (RHI.Capture.exe) ──────────────────
     [ObservableProperty] private bool _captureEnabled;
@@ -237,6 +240,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _captureReplaySeconds = 60;
     [ObservableProperty] private string _captureCodec = Services.CaptureProtocol.CodecHevc;
     [ObservableProperty] private string _captureHdrMode = Services.CaptureProtocol.HdrAuto;
+    [ObservableProperty] private string _captureColorRange = Services.CaptureProtocol.RangeLimited;
     [ObservableProperty] private int _captureFps = 60;
     [ObservableProperty] private int _captureMaxHeight;
     [ObservableProperty] private int _captureBitrateMbps = 40;
@@ -788,6 +792,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("RhiOverlayOn", out var roeVal)) RhiOverlayEnabled = roeVal == "true";
         if (s.TryGetValue("RhiOverlayHotkey", out var rohVal) && !string.IsNullOrWhiteSpace(rohVal)) RhiOverlayHotkey = rohVal;
         if (s.TryGetValue("QuickSwitchHotkey", out var qshVal)) QuickSwitchHotkey = qshVal ?? "";
+        if (s.TryGetValue("UltraPlusOverlayHotkey", out var upohVal) && !string.IsNullOrWhiteSpace(upohVal)) UltraPlusOverlayHotkey = upohVal;
         if (s.TryGetValue("QuickSwitchVramAddon", out var qsvaVal)) QuickSwitchVramAddon = qsvaVal == "true";
         if (s.TryGetValue("RhiOverlayController", out var rocVal)) RhiOverlayController = rocVal != "false"; // default true
         if (s.TryGetValue("RhiOverlayPauseGame", out var ropVal)) RhiOverlayPauseGame = ropVal == "true"; // default false
@@ -797,6 +802,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureReplaySeconds", out var crsVal) && int.TryParse(crsVal, out var crs)) CaptureReplaySeconds = Math.Clamp(crs, 15, 300);
         if (s.TryGetValue("CaptureCodec", out var ccVal)) CaptureCodec = Services.CaptureProtocol.NormalizeCodec(ccVal);
         if (s.TryGetValue("CaptureHdrMode", out var chmVal)) CaptureHdrMode = Services.CaptureProtocol.NormalizeHdrMode(chmVal);
+        if (s.TryGetValue("CaptureColorRange", out var ccrVal)) CaptureColorRange = Services.CaptureProtocol.NormalizeColorRange(ccrVal);
         if (s.TryGetValue("CaptureFps", out var cfpsVal) && int.TryParse(cfpsVal, out var cfps) && cfps is 30 or 60 or 120) CaptureFps = cfps;
         if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
         if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
@@ -1115,6 +1121,7 @@ public partial class SettingsViewModel : ObservableObject
         s["RhiOverlayOn"] = RhiOverlayEnabled ? "true" : "false";
         s["RhiOverlayHotkey"] = RhiOverlayHotkey;
         s["QuickSwitchHotkey"] = QuickSwitchHotkey;
+        s["UltraPlusOverlayHotkey"] = UltraPlusOverlayHotkey;
         s["QuickSwitchVramAddon"] = QuickSwitchVramAddon ? "true" : "false";
         s["RhiOverlayController"] = RhiOverlayController ? "true" : "false";
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
@@ -1124,6 +1131,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureReplaySeconds"] = CaptureReplaySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureCodec"] = Services.CaptureProtocol.NormalizeCodec(CaptureCodec);
         s["CaptureHdrMode"] = Services.CaptureProtocol.NormalizeHdrMode(CaptureHdrMode);
+        s["CaptureColorRange"] = Services.CaptureProtocol.NormalizeColorRange(CaptureColorRange);
         s["CaptureFps"] = CaptureFps.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);

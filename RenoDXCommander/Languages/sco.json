@@ -6837,5 +6837,14 @@
   "192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC.": "192 kbps (AAC) is the highest built-in Windows AAC bitrate an' plays everywhere (Discord, browsers, phones). 128 kbps (AAC) maks slightly smawer files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors an' VLC.",
   "Audio quality": "Audio quality",
   "Captures game and Windows system audio via WASAPI loopback (48 kHz stereo, with automatic 5.1/7.1 downmix).": "Captures game an' Windows system audio via WASAPI loopback (48 kHz stereo, wi' automatic 5.1/7.1 downmix).",
-  "Lossless (FLAC)": "Lossless (FLAC)"
+  "Lossless (FLAC)": "Lossless (FLAC)",
+  "Another program is using {0} (Ultra+ settings hotkey). Pick a different key.": "Anither program is usin' {0} (Ultra+ settings hotkey). Pick anither key.",
+  "Click here, then press the key you want, with Ctrl, Alt or Shift (default: Alt + U). Backspace resets to the default. Opens the Ultra+ settings flyout directly over an Ultra+ game without opening the full overlay.": "Click here, then press the key ye want, wi' Ctrl, Alt or Shift (default: Alt + U). Backspace resets tae the default. Opens the Ultra+ settings flyout directly ower an Ultra+ game wi'oot openin' the fu' overlay.",
+  "Close Ultra+ settings (Esc)": "Close Ultra+ settings (Esc)",
+  "Press {0} in a game to open the overlay, or {1} to jump straight to Ultra+ settings.": "Press {0} in a game tae open the overlay, or {1} tae jump straight tae Ultra+ settings.",
+  "The overlay is off. Ultra+ settings hotkey: {0}.": "The overlay is aff. Ultra+ settings hotkey: {0}.",
+  "Ultra+ settings hotkey": "Ultra+ settings hotkey",
+  "Colour range": "Colour range",
+  "Limited (standard)": "Limited (standard)",
+  "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.": "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility wi' YouTube, Discord, browsers an' TVs. Full: uses the hale 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv an' madVR."
 }

@@ -38,6 +38,7 @@ public sealed partial class MainWindow
             MonitorIndex: region?.MonitorIndex ?? 0,
             Codec: st.CaptureCodec,
             HdrMode: st.CaptureHdrMode,
+            FullRange: string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase),
             Fps: st.CaptureFps,
             MaxHeight: region != null ? 0 : st.CaptureMaxHeight,
             BitrateMbps: bitrateMbps,

@@ -7,6 +7,13 @@
 
 ## v2.9.7.9 Beta
 
+### New
+
+- **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
+  - **Dedicated direct hotkey (`Alt + U`):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
+  - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
+- **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
+
 ### Bug Fixes
 
 - **RenoDX ZIP packages preserve existing files**

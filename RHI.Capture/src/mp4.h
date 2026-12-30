@@ -289,7 +289,7 @@ struct Config {
             b.u16(f.hdr ? 9 : 1);
             b.u16(f.hdr ? 16 : 1);
             b.u16(f.hdr ? 9 : 1);
-            b.u8(0);
+            b.u8(f.fullRange ? 0x80 : 0);
         });
         if (f.hdr) {
             b.box("clli", [&] {

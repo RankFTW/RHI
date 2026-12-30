@@ -189,6 +189,7 @@ class Screen {
             f.w = max(16, (int(round(double(sw) * f.h / sh)) + 8) & ~15);
         }
         f.hdr = g.hdr && o.hdrMode == L"auto";
+        f.fullRange = o.fullRange;
         f.fps = o.fps;
         f.codec = o.codec;
         if (g.display.MaxLuminance > 0)
@@ -264,9 +265,11 @@ struct Converter {
         struct {
             uint32_t w, h, hdr, tone;
             float u0, v0, us, vs;
+            uint32_t fullRange, pad0, pad1, pad2;
         } args{
             uint32_t(f.w), uint32_t(f.h), uint32_t(f.hdr ? 1 : 0), uint32_t(tone),
             uv ? uv[0] : 0.f, uv ? uv[1] : 0.f, uv ? uv[2] : 1.f, uv ? uv[3] : 1.f,
+            uint32_t(f.fullRange ? 1 : 0), 0, 0, 0,
         };
         D3D11_BUFFER_DESC bd{sizeof(args), D3D11_USAGE_IMMUTABLE, D3D11_BIND_CONSTANT_BUFFER};
         D3D11_SUBRESOURCE_DATA data{&args};

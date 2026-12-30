@@ -427,7 +427,6 @@ internal sealed partial class OverlayWindow
             gameBody.Children.Add(SubHeading(L("DLSS and Streamline")));
             gameBody.Children.Add(dlss);
         }
-        if (MakeUltraPlusButton(card) is { } upButton) gameBody.Children.Add(upButton); // unlock_extra.txt only
         _gameBox.Children.Add(MakeCard(L("This game"), gameBody, stretch: true));
         if (card.AntiDeadzoneDll != null && card.InstallPath is { Length: > 0 } dir)
         {

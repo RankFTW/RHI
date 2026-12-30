@@ -6732,5 +6732,14 @@
   "192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC.": "192 kbps (AAC) huwa l-ogħla bitrate integrat ta' Windows AAC u jaħdem kullimkien (Discord, browsers, telefowns). 128 kbps (AAC) jagħmel fajls ftit iżgħar. Lossless (FLAC) jirrekordja awdjo perfett ta' 48 kHz għal edituri tal-vidjo u VLC.",
   "Audio quality": "Kwalità tal-awdjo",
   "Captures game and Windows system audio via WASAPI loopback (48 kHz stereo, with automatic 5.1/7.1 downmix).": "Jaqbad l-awdjo tal-logħba u tas-sistema Windows permezz ta' WASAPI loopback (48 kHz stereo, b'downmix awtomatiku ta' 5.1/7.1).",
-  "Lossless (FLAC)": "Lossless (FLAC)"
+  "Lossless (FLAC)": "Lossless (FLAC)",
+  "Another program is using {0} (Ultra+ settings hotkey). Pick a different key.": "Programm ieħor qed juża {0} (hotkey tas-settings ta' Ultra+). Agħżel buttuna oħra.",
+  "Click here, then press the key you want, with Ctrl, Alt or Shift (default: Alt + U). Backspace resets to the default. Opens the Ultra+ settings flyout directly over an Ultra+ game without opening the full overlay.": "Ikklikkja hawn, imbagħad agħfas il-buttuna li trid, ma' Ctrl, Alt jew Shift (default: Alt + U). Backspace jirrisettja għad-default. Jiftaħ il-pannell tas-settings ta' Ultra+ direttament fuq logħba Ultra+ mingħajr ma jiftaħ l-overlay kollu.",
+  "Close Ultra+ settings (Esc)": "Agħlaq is-settings ta' Ultra+ (Esc)",
+  "Press {0} in a game to open the overlay, or {1} to jump straight to Ultra+ settings.": "Agħfas {0} f'logħba biex tiftaħ l-overlay, jew {1} biex tmur direttament għas-settings ta' Ultra+.",
+  "The overlay is off. Ultra+ settings hotkey: {0}.": "L-overlay huwa mitfi. Hotkey tas-settings ta' Ultra+: {0}.",
+  "Ultra+ settings hotkey": "Hotkey tas-settings ta' Ultra+",
+  "Colour range": "Firxa tal-kulur",
+  "Limited (standard)": "Limitat (standard)",
+  "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.": "Limitat (standard): firxa TV/broadcast (16–235 / 64–940) — l-aħjar kompatibilità ma' YouTube, Discord, browsers u TVs. Sħiħ: juża l-firxa kollha 0–255 / 0–1023 għal preċiżjoni akbar f'DaVinci Resolve, Premiere, mpv u madVR."
 }

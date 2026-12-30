@@ -33,6 +33,9 @@ public static class CaptureProtocol
     public const string AudioAac192 = "aac192";
     public const string AudioFlac   = "flac";
 
+    public const string RangeLimited = "limited";
+    public const string RangeFull    = "full";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -143,6 +146,11 @@ public static class CaptureProtocol
         _ => ("aac", 192),
     };
 
+    public static string NormalizeColorRange(string? range) =>
+        string.Equals((range ?? "").Trim(), RangeFull, StringComparison.OrdinalIgnoreCase)
+            ? RangeFull
+            : RangeLimited;
+
     public static string SerializeRequest(string cmd, Action<JsonObject>? populate = null)
     {
         var obj = new JsonObject
@@ -185,6 +193,7 @@ public sealed record CaptureStartOptions(
     int MonitorIndex = 0,
     string Codec = CaptureProtocol.CodecHevc,
     string HdrMode = CaptureProtocol.HdrAuto,
+    bool FullRange = false,
     int Fps = 60,
     int MaxHeight = 0,
     int BitrateMbps = 40,
