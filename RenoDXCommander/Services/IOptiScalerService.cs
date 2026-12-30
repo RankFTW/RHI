@@ -189,7 +189,8 @@ public interface IOptiScalerService
     /// <summary>
     /// Updates OptiScaler in a game folder: replaces DLL and companions, preserves INI.
     /// </summary>
-    Task UpdateAsync(
+    /// <returns>True only when deployment and the install receipt completed.</returns>
+    Task<bool> UpdateAsync(
         GameCardViewModel card,
         IProgress<(string message, double percent)>? progress = null,
         string? variantHint = null,

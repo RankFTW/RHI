@@ -45,6 +45,7 @@ internal sealed partial class OverlayWindow : Window
     private readonly Button _recordButton;
     private readonly Button _replayButton;
     private readonly Button _captureSettingsButton;
+    private readonly Button _ultraPlusButton;
     private readonly Button _backButton;
     internal Func<Task<CaptureSaveResult>>? OnToggleCaptureRecord { get; set; }
     internal Func<Task<CaptureSaveResult>>? OnSaveCaptureReplay { get; set; }
@@ -154,6 +155,11 @@ internal sealed partial class OverlayWindow : Window
         ToolTipService.SetToolTip(_captureSettingsButton, L("Open Recording & Instant Replay settings flyout"));
         _captureSettingsButton.Click += (_, _) => EnterCaptureFlyout();
 
+        _ultraPlusButton = new Button { Content = L("Ultra+ settings"), Visibility = Visibility.Collapsed };
+        TabsTheme.Apply(_ultraPlusButton, TabsTheme.PurpleButton, height: 44, fontSize: 15);
+        ToolTipService.SetToolTip(_ultraPlusButton, L("Change this game's Ultra+ settings and watch them change in the game"));
+        _ultraPlusButton.Click += (_, _) => EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
+
         _backButton = new Button { Content = L("Back to game") };
         TabsTheme.Apply(_backButton, TabsTheme.BlueButton, height: 44, fontSize: 15);
         _backButton.Click += (_, _) => Close(returnToGame: true);
@@ -224,6 +230,7 @@ internal sealed partial class OverlayWindow : Window
         right.Children.Add(_recordButton);
         right.Children.Add(_replayButton);
         right.Children.Add(_captureSettingsButton);
+        right.Children.Add(_ultraPlusButton);
         right.Children.Add(_suspendButton);
         right.Children.Add(_backButton);
         Grid.SetColumn(right, 1);
@@ -274,6 +281,16 @@ internal sealed partial class OverlayWindow : Window
 
         UpdateHint();
         UpdateCaptureButtons();
+        _ultraPlusButton.Visibility = Visibility.Collapsed;
+        if (card?.InstallPath is { Length: > 0 } upDir)
+        {
+            int upSeq = _openCount;
+            _ = Task.Run(() => Services.UltraPlus.UltraPlusFiles.Find(upDir) != null).ContinueWith(t =>
+            {
+                if (t.IsCompletedSuccessfully && t.Result)
+                    DispatcherQueue.TryEnqueue(() => { if (upSeq == _openCount && IsOpen) _ultraPlusButton.Visibility = Visibility.Visible; });
+            }, TaskScheduler.Default);
+        }
         // Enforce mandatory VRAM Evict add-on and 2-suspended-game cap (3 games total) in the overlay header.
         const int maxSuspended = 2;
         var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
@@ -333,7 +350,7 @@ internal sealed partial class OverlayWindow : Window
         if (_settings().RhiOverlayPauseGame && card != null)
             PauseGameAsync(game).SafeFireAndForget("OverlayWindow.PauseGame");
         // Closed while changing Ultra+ settings: come back to them for the same game
-        if (_upReopenFor != null && card != null && _upReopenFor == card.GameName && DevUnlockService.IsExtraUnlocked)
+        if (_upReopenFor != null && card != null && _upReopenFor == card.GameName)
             EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
         CrashReporter.Log($"[OverlayWindow.Open] Over '{_title.Text}' (PID {game.ProcessId}, known: {card != null}, notification state {OverlayNative.QueryNotificationState()})");
     }
@@ -365,7 +382,7 @@ internal sealed partial class OverlayWindow : Window
         CloseNotes();
         CancelShotThumbLoads();
         StopShotWatcher();
-        _upReopenFor = _upMode ? _game?.Card?.GameName : null;
+        _upReopenFor = _upMode && !_upDirect ? _game?.Card?.GameName : null;
         ExitUltraPlus(closing: true);
         ExitCaptureFlyout(closing: true);
         IsOpen = false;

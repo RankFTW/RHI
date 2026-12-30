@@ -101,6 +101,7 @@ public interface IDlssStreamlineService
     /// and returns false when another RHI component placed or owns it; <paramref name="installPath"/>
     /// is the game folder holding rhi_install.txt.
     /// </summary>
+    /// <exception cref="DlssSwapException">The original could not be put back.</exception>
     bool Restore(string dllPath, string? installPath = null);
 
     /// <summary>
@@ -116,6 +117,7 @@ public interface IDlssStreamlineService
     /// Restores all DLSS and Streamline .original backups for a game. Returns how many files were
     /// left alone because another RHI component placed or owns them (0 = everything restored).
     /// </summary>
+    /// <exception cref="DlssSwapException">One or more DLLs could not be restored.</exception>
     int RestoreAll(DlssDetectionResult detection, string? installPath = null);
 
     // ── Helpers ───────────────────────────────────────────────────────────────

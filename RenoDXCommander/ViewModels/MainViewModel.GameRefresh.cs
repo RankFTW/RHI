@@ -178,7 +178,8 @@ public partial class MainViewModel
         var name = card.GameName;
         var store = card.Source ?? "";
         bool Mine(string game, string recStore, string folder) => game.Equals(name, StringComparison.OrdinalIgnoreCase)
-            && (recStore.Equals(store, StringComparison.OrdinalIgnoreCase) || GameUninstallService.SameFolder(folder, dir));
+            && (GameUninstallService.SameFolder(folder, dir)
+                || (!RequireRecordFolder(card.IsManuallyAdded, store) && recStore.Equals(store, StringComparison.OrdinalIgnoreCase)));
         bool changed = false;
         void Apply(string what, string folder, InstallRecordState state, Action move, Action drop)
         {

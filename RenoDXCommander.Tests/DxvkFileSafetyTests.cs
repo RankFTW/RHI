@@ -27,6 +27,36 @@ public class DxvkFileSafetyTests : IDisposable
     private static bool IsReShade(string p) => File.ReadAllBytes(p).SequenceEqual(ReShade);
 
     [Fact]
+    public void UninstallPreflight_DifferentDxvkBuild_BlocksEvenAfterMovingToPlugins()
+    {
+        File.WriteAllBytes(D3d9, DxvkSig);
+        var record = new RenoDXCommander.Models.DxvkInstalledRecord
+        {
+            InstalledDlls = ["d3d9.dll"], DllHashes = new() { ["d3d9.dll"] = DxvkService.Dx8Hash(D3d9) }
+        };
+        Assert.Null(DxvkService.UninstallPreflight(_dir, record));
+        Directory.CreateDirectory(OsPlugins);
+        var plugin = Path.Combine(OsPlugins, "d3d9.dll");
+        File.Move(D3d9, plugin);
+        record.InstalledDlls.Clear();
+        record.PluginFolderDlls.Add("d3d9.dll");
+        Assert.Null(DxvkService.UninstallPreflight(_dir, record));
+        File.AppendAllText(plugin, "another build");
+        Assert.NotNull(DxvkService.UninstallPreflight(_dir, record));
+    }
+
+    [Fact]
+    public void UninstallPreflight_ReplacementInRecordedSlot_Blocks()
+    {
+        File.WriteAllBytes(D3d9, Game);
+        File.WriteAllBytes(D3d9 + ".original", ReShade);
+        var record = new RenoDXCommander.Models.DxvkInstalledRecord { InstalledDlls = ["d3d9.dll"] };
+        Assert.NotNull(DxvkService.UninstallPreflight(_dir, record));
+        Assert.Equal(Game, File.ReadAllBytes(D3d9));
+        Assert.Equal(ReShade, File.ReadAllBytes(D3d9 + ".original"));
+    }
+
+    [Fact]
     public void Reinstall_OverDxvk_KeepsReShadeBackup()
     {
         File.WriteAllBytes(D3d9, Dxvk);
@@ -86,7 +116,7 @@ public class DxvkFileSafetyTests : IDisposable
     [Fact]
     public void UninstallPreflight_LockedDll_Blocks()
     {
-        File.WriteAllBytes(D3d9, Dxvk);
+        File.WriteAllBytes(D3d9, DxvkSig);
         File.WriteAllBytes(D3d9 + ".reshade_backup", ReShade);
         var record = new RenoDXCommander.Models.DxvkInstalledRecord { InstalledDlls = new List<string> { "d3d9.dll" } };
 

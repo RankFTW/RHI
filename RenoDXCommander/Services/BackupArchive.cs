@@ -194,8 +194,7 @@ public static class BackupArchive
 
                 if (!string.IsNullOrEmpty(nvidiaJson)) AddText(zip, NvidiaEntry, nvidiaJson);
             }
-            if (File.Exists(zipPath)) File.Delete(zipPath);
-            File.Move(temp, zipPath);
+            File.Move(temp, zipPath, overwrite: true);
         }
         finally
         {
@@ -282,53 +281,104 @@ public static class BackupArchive
     {
         var manifest = ReadManifest(zipPath);
         var restoreDir = Path.Combine(rhiDir, "restore");
-        if (Directory.Exists(restoreDir)) Directory.Delete(restoreDir, recursive: true);
-        Directory.CreateDirectory(restoreDir);
-        var keepDir = Path.Combine(rhiDir, "Backups", "before-restore-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-
-        using (var zip = ZipFile.OpenRead(zipPath))
+        var id = $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
+        var keepDir = Path.Combine(rhiDir, "Backups", "before-restore-" + id);
+        var work = Path.Combine(rhiDir, "restore-staging-" + id);
+        var stagedPlan = Path.Combine(work, "restore");
+        var files = new List<(string Staged, string Dest, string? Original)>();
+        var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var undo = new Stack<Action>();
+        bool retainWork = false;
+        try
         {
-            foreach (var entry in zip.Entries)
+            // Finish extracting, merging and saving the complete new plan before touching live data.
+            Directory.CreateDirectory(stagedPlan);
+            using (var zip = ZipFile.OpenRead(zipPath))
             {
-                if (string.IsNullOrEmpty(entry.Name)) continue; // folder entry
-                var name = entry.FullName.Replace('\\', '/');
-                if (name.StartsWith("rhi/", StringComparison.OrdinalIgnoreCase))
+                foreach (var entry in zip.Entries)
                 {
-                    var rel = name[4..].Replace('/', '\\');
-                    if (!IsRestorableDataPath(rel)) { CrashReporter.Log($"[BackupArchive.ApplyData] Skipped '{name}' (not restorable data)"); continue; }
-                    var dest = FileHelper.SafeCombine(rhiDir, rel);
-                    if (dest == null) continue;
-                    KeepCurrent(dest, rhiDir, keepDir);
-                    if (rel.Equals(GameLibraryFile, StringComparison.OrdinalIgnoreCase))
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    var name = entry.FullName.Replace('\\', '/');
+                    if (name.StartsWith("rhi/", StringComparison.OrdinalIgnoreCase))
                     {
-                        using var r = new StreamReader(entry.Open());
-                        MergeGameLibrary(dest, r.ReadToEnd());
-                        continue;
+                        if (FileHelper.SafeCombine(rhiDir, name[4..]) is not { } dest) continue;
+                        var rel = Path.GetRelativePath(rhiDir, dest);
+                        if (!IsRestorableDataPath(rel)) continue;
+                        if (!targets.Add(dest)) throw new InvalidDataException(name);
+                        var original = KeepCurrent(dest, keepDir, rel);
+                        var staged = Path.Combine(work, files.Count.ToString());
+                        if (rel.Equals(GameLibraryFile, StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (original != null) File.Copy(original, staged);
+                            using var reader = new StreamReader(entry.Open());
+                            MergeGameLibrary(staged, reader.ReadToEnd());
+                        }
+                        else Extract(entry, staged);
+                        files.Add((staged, dest, original));
                     }
-                    Extract(entry, dest);
-                }
-                else if (name.StartsWith("games/", StringComparison.OrdinalIgnoreCase))
-                {
-                    var dest = FileHelper.SafeCombine(restoreDir, name.Replace('/', '\\'));
-                    if (dest != null) Extract(entry, dest);
-                }
-                else if (name.Equals(NvidiaEntry, StringComparison.OrdinalIgnoreCase))
-                {
-                    Extract(entry, Path.Combine(restoreDir, NvidiaEntry));
+                    else if (name.StartsWith("games/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (FileHelper.SafeCombine(stagedPlan, name) is { } config) Extract(entry, config);
+                    }
+                    else if (name.Equals(NvidiaEntry, StringComparison.OrdinalIgnoreCase))
+                        Extract(entry, Path.Combine(stagedPlan, NvidiaEntry));
                 }
             }
-        }
 
-        var plan = new RestorePlan
+            var plan = new RestorePlan
+            {
+                BackupCreatedUtc = manifest.CreatedUtc,
+                RhiVersion = manifest.RhiVersion,
+                HasNvidia = File.Exists(Path.Combine(stagedPlan, NvidiaEntry)),
+                Games = manifest.Games,
+            };
+            SavePlan(work, plan);
+
+            foreach (var (staged, dest, original) in files)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                File.Move(staged, dest, overwrite: original != null);
+                undo.Push(() =>
+                {
+                    if (original == null) File.Delete(dest);
+                    else
+                    {
+                        File.Copy(original, staged);
+                        File.Move(staged, dest, overwrite: true);
+                    }
+                });
+            }
+
+            if (Directory.Exists(restoreDir))
+            {
+                var previous = Path.Combine(work, "previous");
+                Directory.Move(restoreDir, previous);
+                undo.Push(() => Directory.Move(previous, restoreDir));
+            }
+            Directory.Move(stagedPlan, restoreDir);
+            undo.Clear();
+            CrashReporter.Log($"[BackupArchive.ApplyData] Restored '{zipPath}' ({manifest.Games.Count} games)");
+            return plan;
+        }
+        catch
         {
-            BackupCreatedUtc = manifest.CreatedUtc,
-            RhiVersion = manifest.RhiVersion,
-            HasNvidia = File.Exists(Path.Combine(restoreDir, NvidiaEntry)),
-            Games = manifest.Games,
-        };
-        SavePlan(rhiDir, plan);
-        CrashReporter.Log($"[BackupArchive.ApplyData] Restored data from '{zipPath}' ({manifest.Games.Count} games, made {manifest.CreatedUtc:u} by RHI {manifest.RhiVersion})");
-        return plan;
+            while (undo.TryPop(out var restore))
+            {
+                try { restore(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    retainWork = true;
+                    CrashReporter.Log($"[BackupArchive.ApplyData] Rollback failed. Retained '{work}' and '{keepDir}': {ex.Message}");
+                }
+            }
+            throw;
+        }
+        finally
+        {
+            try { if (!retainWork && Directory.Exists(work)) Directory.Delete(work, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { CrashReporter.Log($"[BackupArchive.ApplyData] Could not clean up '{work}': {ex.Message}"); }
+        }
     }
 
     public static string PlanPath(string rhiDir) => Path.Combine(rhiDir, "restore", "plan.json");
@@ -430,19 +480,13 @@ public static class BackupArchive
 
     private static void AddFile(ZipArchive zip, string entryName, string full)
     {
-        try
-        {
-            // FileShare.ReadWrite: settings.json and inis may be open in RHI or a running game
-            using var src = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
-            entry.LastWriteTime = File.GetLastWriteTime(full);
-            using var dst = entry.Open();
-            src.CopyTo(dst);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[BackupArchive.AddFile] Skipped '{full}' — {ex.Message}");
-        }
+        // A listed file that could not be read must not turn into a successful, incomplete backup.
+        using var src = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+        var timestamp = File.GetLastWriteTime(full);
+        if (timestamp.Year is >= 1980 and <= 2107) entry.LastWriteTime = timestamp;
+        using var dst = entry.Open();
+        src.CopyTo(dst);
     }
 
     private static void Extract(ZipArchiveEntry entry, string dest)
@@ -451,20 +495,17 @@ public static class BackupArchive
         entry.ExtractToFile(dest, overwrite: true);
     }
 
-    private static void KeepCurrent(string dest, string rhiDir, string keepDir)
+    private static string? KeepCurrent(string dest, string keepDir, string relativePath)
     {
-        if (!File.Exists(dest)) return;
-        try
-        {
-            var copy = Path.Combine(keepDir, Path.GetRelativePath(rhiDir, dest));
-            if (File.Exists(copy)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(dest, copy);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[BackupArchive.KeepCurrent] '{dest}' — {ex.Message}");
-        }
+        // File.Exists also returns false on access errors. Only a genuinely absent file needs no backup.
+        try { _ = File.GetAttributes(dest); }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+
+        var copy = FileHelper.SafeCombine(keepDir, relativePath) ?? throw new InvalidDataException(relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(dest, copy);
+        return copy;
     }
 
     private static bool PathsEqual(string a, string b) =>

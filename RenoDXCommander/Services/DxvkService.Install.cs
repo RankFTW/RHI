@@ -138,6 +138,12 @@ public partial class DxvkService
                 return await DeployDx8Async(card, variant, liliumPreset, priorRecord, progress,
                     screenshotSavePath, overlayHotkey, screenshotHotkey);
 
+            if (priorRecord != null && await Task.Run(() => ChangedDll(card.InstallPath, priorRecord)) is { } conflict)
+            {
+                progress?.Report((conflict, 0));
+                return false;
+            }
+
             // ── DX9 Direct Mode ─────────────────────────────────────
             // ReShade switches to the global Vulkan implicit layer (same as DX10/DX11).
             // Lilium HDR additionally sets NVIDIA profile present method for HDR routing.
@@ -185,6 +191,7 @@ public partial class DxvkService
                 {
                     // Step 3: Deploy DXVK as d3d9.dll
                     progress?.Report((L("Deploying DXVK as d3d9.dll..."),50));
+                    var deployedHash = Dx8Hash(srcDll);
                     CopyFileWithLockHandling(srcDll, localReshade, "d3d9.dll", card.GameName);
                     CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed DXVK as d3d9.dll (variant={variant})");
 
@@ -244,6 +251,7 @@ public partial class DxvkService
                         Store = card.Source ?? "",
                         DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant),
                         InstalledDlls = new List<string> { "d3d9.dll" },
+                        DllHashes = new() { ["d3d9.dll"] = deployedHash },
                         PluginFolderDlls = new List<string>(),
                         BackedUpFiles = dx9BackedUp,
                         DeployedConf = dx9DeployedConf,
@@ -332,11 +340,13 @@ public partial class DxvkService
             progress?.Report((L("Deploying DXVK DLLs..."), 35));
 
             // ── 7. Deploy DLLs to game root ──────────────────────────────
+            var deployedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var dll in rootDlls)
             {
                 var srcPath = Path.Combine(stagingDir, archFolder, dll);
                 var destPath = Path.Combine(card.InstallPath, dll);
 
+                deployedHashes[dll] = Dx8Hash(srcPath);
                 BackupIfNeeded(destPath, backedUpFiles);
                 undo?.NoteDeploying(destPath);
                 CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
@@ -354,6 +364,7 @@ public partial class DxvkService
                     var destPath = Path.Combine(pluginsFolder, dll);
 
                     // No backup: checked above that nothing but an earlier DXVK copy is there
+                    deployedHashes[dll] = Dx8Hash(srcPath);
                     undo?.NoteDeploying(destPath);
                     CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
                     CrashReporter.Log($"[DxvkService.InstallAsync] Deployed {dll} to {Path.GetRelativePath(card.InstallPath, pluginsFolder)}");
@@ -411,6 +422,7 @@ public partial class DxvkService
                 Store = card.Source ?? "",
                 DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant),
                 InstalledDlls = new List<string>(rootDlls),
+                DllHashes = deployedHashes,
                 PluginFolderDlls = new List<string>(pluginDlls),
                 BackedUpFiles = backedUpFiles,
                 DeployedConf = deployedConf,
@@ -521,7 +533,7 @@ public partial class DxvkService
             // ── 0. Preflight: a running game holds DXVK's DLLs. Deleting would fail half-way,
             //       and the DX9 path would then delete the ReShade backup and the record.
             if (NrNexusBridgeInstall.HasLayout(gameDir) || (!dependencyInstall && GraphicsDependencyLinks.HasPending(gameDir))) return Dx8Conflict("NR Nexus Bridge");
-            var blocked = UninstallPreflight(gameDir, record, card.GameName);
+            var blocked = await Task.Run(() => UninstallPreflight(gameDir, record, card.GameName));
             if (blocked != null)
             {
                 CrashReporter.Log($"[DxvkService.Uninstall] '{card.GameName}': {blocked} — nothing changed, record kept");
@@ -809,6 +821,35 @@ public partial class DxvkService
                 ? L("RHI isn't allowed to change '{0}' (access denied). Check the game folder's permissions, or turn on Admin Mode, and try again.", Path.GetFileName(path))
                 : L("'{0}' is in use. Close {1} and try again.", Path.GetFileName(path), gameName);
         }
+        return ChangedDll(gameDir, record);
+    }
+
+    // DX8 has a separate inventory and validates the whole pair. Older DX9-11 receipts
+    // have no hashes, so at least require the same DXVK identification used on install.
+    private static string? ChangedDll(string gameDir, DxvkInstalledRecord record)
+    {
+        if (RecordOwnsD3d8(record)) return null;
+        string? Check(string name, string? path)
+        {
+            if (path == null || !File.Exists(path)) return null;
+            try
+            {
+                bool matches = record.DllHashes != null
+                    ? record.DllHashes.TryGetValue(name, out var expected) && Dx8Hash(path) == expected
+                    : IsDxvkFileStatic(path);
+                if (matches) return null;
+                CrashReporter.Log($"[DxvkService.ChangedDll] Preserving changed file '{path}'");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { CrashReporter.Log($"[DxvkService.ChangedDll] '{path}': {ex.Message}"); }
+            return Dx8Conflict(name);
+        }
+
+        foreach (var dll in record.InstalledDlls)
+            if (Check(dll, FileHelper.SafeCombine(gameDir, dll)) is { } error) return error;
+        foreach (var dll in record.PluginFolderDlls)
+            if (Check(dll, FindPluginCopy(gameDir, dll)) is { } error) return error;
+        if (record.IsProxyMode) return Check(ProxyDxvkDllName, Path.Combine(gameDir, ProxyDxvkDllName));
         return null;
     }
 
@@ -861,44 +902,40 @@ public partial class DxvkService
             var updateApi = InstallApi(card, existingRecord);
             if (updateApi == GraphicsApiType.DirectX8)
                 return await DeployDx8Async(card, variant, liliumPreset, existingRecord, progress);
-            var (archFolder, dllNames) = DetermineRequiredDlls(updateApi, card.Is32Bit);
-
-            // ── 3. Re-deploy DLLs to game root (overwrite existing DXVK DLLs) ──
-            foreach (var dll in existingRecord.InstalledDlls)
+            if (await Task.Run(() => UninstallPreflight(card.InstallPath, existingRecord, card.GameName)) is { } conflict)
             {
-                var srcPath = Path.Combine(stagingDir, archFolder, dll);
-                var destPath = FileHelper.SafeCombine(card.InstallPath, dll);
-                if (destPath == null) { CrashReporter.Log($"[DxvkService.UpdateAsync] Skipping unsafe record path '{dll}'"); continue; }
-                if (File.Exists(srcPath))
+                progress?.Report((conflict, 0));
+                return false;
+            }
+            var updatedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var (archFolder, _) = DetermineRequiredDlls(updateApi, card.Is32Bit);
+            var sourceDir = Path.Combine(stagingDir, archFolder);
+
+            // Validate every recorded target before updating the first one. A partial
+            // update would make the previous hashes unusable on the next attempt.
+            var copies = new List<(string Name, string Source, string Destination)>();
+            foreach (var plugin in new[] { false, true })
+            {
+                foreach (var dll in plugin ? existingRecord.PluginFolderDlls : existingRecord.InstalledDlls)
                 {
-                    CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
-                    CrashReporter.Log($"[DxvkService.UpdateAsync] Updated {dll} in game root");
+                    var source = FileHelper.SafeCombine(sourceDir, dll);
+                    var dest = plugin
+                        ? FindPluginCopy(card.InstallPath, dll) ?? FileHelper.SafeCombine(OptiScalerService.GetPluginsDir(card.InstallPath), dll)
+                        : FileHelper.SafeCombine(card.InstallPath, dll);
+                    if (source == null || !File.Exists(source) || dest == null || (plugin && !CanWritePluginCopy(dest)))
+                    {
+                        CrashReporter.Log($"[DxvkService.UpdateAsync] Cannot safely deploy '{dll}' from '{source}' to '{dest}'");
+                        return false;
+                    }
+                    updatedHashes[dll] = Dx8Hash(source);
+                    copies.Add((dll, source, dest));
                 }
             }
-
-            // ── 4. Re-deploy DLLs to OptiScaler's plugins folder ────────
-            // Where the copy is now; if it's gone, the installed OptiScaler build's folder (OptiScaler\plugins
-            // on 10 builds, <game>\plugins on 0.9). Never over a file there that isn't DXVK.
-            if (existingRecord.PluginFolderDlls.Count > 0)
+            foreach (var copy in copies)
             {
-                var pluginsFolder = OptiScalerService.GetPluginsDir(card.InstallPath);
-                foreach (var dll in existingRecord.PluginFolderDlls)
-                {
-                    var srcPath = Path.Combine(stagingDir, archFolder, dll);
-                    var destPath = FindPluginCopy(card.InstallPath, dll) ?? FileHelper.SafeCombine(pluginsFolder, dll);
-                    if (destPath == null) { CrashReporter.Log($"[DxvkService.UpdateAsync] Skipping unsafe record path '{dll}'"); continue; }
-                    if (!CanWritePluginCopy(destPath))
-                    {
-                        CrashReporter.Log($"[DxvkService.UpdateAsync] Skipping {dll}: '{destPath}' isn't a DXVK file");
-                        continue;
-                    }
-                    if (File.Exists(srcPath))
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                        CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
-                        CrashReporter.Log($"[DxvkService.UpdateAsync] Updated {dll} in {Path.GetRelativePath(card.InstallPath, Path.GetDirectoryName(destPath)!)}");
-                    }
-                }
+                Directory.CreateDirectory(Path.GetDirectoryName(copy.Destination)!);
+                CopyFileWithLockHandling(copy.Source, copy.Destination, copy.Name, card.GameName);
+                CrashReporter.Log($"[DxvkService.UpdateAsync] Updated '{copy.Destination}'");
             }
 
             progress?.Report((L("Saving updated record..."), 80));
@@ -927,6 +964,8 @@ public partial class DxvkService
 
             // ── 6. Update tracking record version ────────────────────────
             existingRecord.DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant);
+            if (!existingRecord.IsProxyMode && existingRecord.InstalledDlls.Concat(existingRecord.PluginFolderDlls).All(updatedHashes.ContainsKey))
+                existingRecord.DllHashes = updatedHashes;
             existingRecord.InstalledAt = DateTime.UtcNow;
             SaveRecord(existingRecord);
 

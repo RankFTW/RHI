@@ -344,8 +344,7 @@ public partial class SettingsHandler
             SetOsCustomStatus(L("Updating {0}...", card.GameName), error: false);
             try
             {
-                await os.UpdateAsync(card, variantHint: build.Id);
-                ok++;
+                if (await os.UpdateAsync(card, variantHint: build.Id)) ok++;
             }
             catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.OsCustomRedeploy] {card.GameName}: {ex.Message}"); }
         }

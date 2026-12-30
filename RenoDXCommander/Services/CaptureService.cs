@@ -458,6 +458,7 @@ public sealed class CaptureService : ICaptureService
         obj["monitorIndex"] = o.MonitorIndex;
         obj["codec"] = CaptureProtocol.NormalizeCodec(o.Codec);
         obj["hdrMode"] = CaptureProtocol.NormalizeHdrMode(o.HdrMode);
+        obj["fullRange"] = o.FullRange;
         obj["fps"] = o.Fps;
         obj["maxHeight"] = o.MaxHeight;
         obj["bitrateMbps"] = Math.Clamp(o.BitrateMbps, 2, 200);

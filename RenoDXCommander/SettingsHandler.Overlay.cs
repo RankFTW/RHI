@@ -19,6 +19,7 @@ public partial class SettingsHandler
     private ComboBox? _rhiOverlayPauseCombo;
     private ComboBox? _quickSwitchVramAddonCombo;
     private TextBox? _rhiOverlayHotkeyBox;
+    private TextBox? _ultraPlusOverlayHotkeyBox;
     private TextBox? _quickSwitchHotkeyBox;
     private TextBlock? _rhiOverlayStatus;
     private TextBlock? _quickSwitchStatus;
@@ -33,6 +34,7 @@ public partial class SettingsHandler
             if (_rhiOverlayPauseCombo != null) _rhiOverlayPauseCombo.SelectedIndex = ViewModel.Settings.RhiOverlayPauseGame ? 1 : 0;
             if (_quickSwitchVramAddonCombo != null) _quickSwitchVramAddonCombo.SelectedIndex = ViewModel.Settings.QuickSwitchVramAddon ? 1 : 0;
             if (_rhiOverlayHotkeyBox != null) _rhiOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
+            if (_ultraPlusOverlayHotkeyBox != null) _ultraPlusOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.UltraPlusOverlayHotkey);
             if (_quickSwitchHotkeyBox != null) _quickSwitchHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey);
             UpdateRhiOverlayStatus();
             RefreshCaptureCard();
@@ -189,6 +191,22 @@ public partial class SettingsHandler
             right.Children.Add(pauseRow);
             _rhiOverlayPauseCombo = pauseCombo;
 
+            var upKeyRow = MakeSettingRow(L("Ultra+ settings hotkey"), out var upKeyCell);
+            var upBox = new TextBox
+            {
+                Style = FindStyle("SettingsTextBoxStyle"),
+                IsReadOnly = true,
+                Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.UltraPlusOverlayHotkey),
+            };
+            ToolTipService.SetToolTip(upBox,
+                L("Click here, then press the key you want, with Ctrl, Alt or Shift (default: Alt + U). "
+              + "Backspace resets to the default. Opens the Ultra+ settings flyout directly over an Ultra+ game without opening the full overlay."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(upBox, L("Ultra+ settings hotkey"));
+            upBox.PreviewKeyDown += UltraPlusOverlayHotkeyBox_PreviewKeyDown;
+            upKeyCell.Child = upBox;
+            left.Children.Add(upKeyRow);
+            _ultraPlusOverlayHotkeyBox = upBox;
+
             body.Children.Add(columns);
             _rhiOverlayStatus = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
             body.Children.Add(_rhiOverlayStatus);
@@ -297,20 +315,28 @@ public partial class SettingsHandler
     private void UpdateRhiOverlayStatus()
     {
         var key = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
+        var upKey = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.UltraPlusOverlayHotkey);
         var qsKey = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey);
+        if (_ultraPlusOverlayHotkeyBox != null)
+            _ultraPlusOverlayHotkeyBox.Text = upKey;
         if (_quickSwitchHotkeyBox != null)
             _quickSwitchHotkeyBox.Text = qsKey;
 
         if (_rhiOverlayStatus != null)
         {
-            if (!ViewModel.Settings.RhiOverlayEnabled)
+            if (!_window.UltraPlusOverlayHotkeyActive)
             {
-                _rhiOverlayStatus.Text = L("The overlay is off.");
+                _rhiOverlayStatus.Text = L("Another program is using {0} (Ultra+ settings hotkey). Pick a different key.", upKey);
+                _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+            }
+            else if (!ViewModel.Settings.RhiOverlayEnabled)
+            {
+                _rhiOverlayStatus.Text = L("The overlay is off. Ultra+ settings hotkey: {0}.", upKey);
                 _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
             }
             else if (_window.RhiOverlayHotkeyActive)
             {
-                _rhiOverlayStatus.Text = L("Press {0} in a game to open the overlay.", key);
+                _rhiOverlayStatus.Text = L("Press {0} in a game to open the overlay, or {1} to jump straight to Ultra+ settings.", key, upKey);
                 _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
             }
             else
@@ -370,6 +396,45 @@ public partial class SettingsHandler
             ViewModel.Settings.RhiOverlayHotkey = hotkey;
             ViewModel.SaveSettingsPublic();
             CrashReporter.Log($"[SettingsHandler.RhiOverlayHotkey] Saved: {hotkey}");
+        }
+        _window.ApplyRhiOverlaySetting();
+        UpdateRhiOverlayStatus();
+    }
+
+    private void UltraPlusOverlayHotkeyBox_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        var key = e.Key;
+        if (IsModifierKey(key) || IsHotkeyBoxPassThroughKey(key)) return;
+        e.Handled = true;
+
+        string hotkey;
+        if (key == Windows.System.VirtualKey.Back)
+            hotkey = SettingsViewModel.DefaultUltraPlusOverlayHotkey;
+        else
+        {
+            bool shift = IsKeyDown(Windows.System.VirtualKey.Shift);
+            bool ctrl = IsKeyDown(Windows.System.VirtualKey.Control);
+            bool alt = IsKeyDown(Windows.System.VirtualKey.Menu);
+            int vk = (int)key;
+            bool functionKey = vk >= 112 && vk <= 135;
+            if (!ctrl && !alt && !(shift && functionKey))
+            {
+                if (_rhiOverlayStatus != null)
+                {
+                    _rhiOverlayStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
+                    _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+                }
+                return;
+            }
+            hotkey = HotkeyManager.BuildHotkeyString(vk, shift, ctrl, alt);
+        }
+
+        if (sender is TextBox box) box.Text = HotkeyManager.FormatHotkeyDisplay(hotkey);
+        if (hotkey != ViewModel.Settings.UltraPlusOverlayHotkey)
+        {
+            ViewModel.Settings.UltraPlusOverlayHotkey = hotkey;
+            ViewModel.SaveSettingsPublic();
+            CrashReporter.Log($"[SettingsHandler.UltraPlusOverlayHotkey] Saved: {hotkey}");
         }
         _window.ApplyRhiOverlaySetting();
         UpdateRhiOverlayStatus();

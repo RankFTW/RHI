@@ -5,7 +5,38 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.9 Beta
+
+### New
+
+- **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
+  - **Dedicated direct hotkey (`Alt + U`):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
+  - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
+- **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
+
+### Bug Fixes
+
+- **RenoDX ZIP packages preserve existing files**
+  RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.
+- **Manually added games use the correct folder**
+  If two manual installs share a name, refreshing the library or restarting RHI no longer links one to mods installed in the other folder.
+- **DXVK checks for replaced DLLs**
+  RHI checks the game and OptiScaler plugin folders before updating, reinstalling or removing DXVK. New installs and updates record a fingerprint for each DLL so RHI can detect even a different DXVK build.
+- **Streamline backs up newly added plugins**
+  If a game update adds a Streamline DLL, RHI adds its original to the existing backup before replacing it. Restore can now use local originals and the backup ZIP together.
+- **Restore protects your current settings**
+  RHI prepares the files and restore plan before applying them. If a later file is locked, RHI rolls back earlier changes and keeps your previous restore plan.
+- **DLSS restore reports blocked files**
+  If a DLL is locked, RHI reports the failure and keeps the original so you can retry after closing the game.
+- **OptiScaler update results**
+  Failed or cancelled updates no longer count as successful. Update All skips follow-up installs for that failed update.
+- **Backup creation reports unreadable files**
+  A locked settings file or game config now stops the backup instead of silently leaving it out. Files dated before 1980 can also be backed up.
+- **NR Nexus 3.0 settings:** the cog and component-config now use the installed version’s Auto fullscreen, automatic FG input, Scene Feed and Frayxel-FG settings without rewriting other choices. Older NR Nexus versions retain their own options.
+
 ## v2.9.7.8
+
+*Includes all v2.9.7.7 patch notes merged below so nothing is missed, plus new Capture audio quality (AAC / Lossless FLAC), custom recording folder selection, 5.1/7.1 surround downmix, and region-recording AV1/VLC playback fixes.*
 
 ### New
 
@@ -39,7 +70,6 @@
 
 ### Bug Fixes
 
-- **NR Nexus 3.0 settings:** the cog and component-config now use the installed version’s Auto fullscreen, automatic FG input, Scene Feed and Frayxel-FG settings without rewriting other choices. Older NR Nexus versions retain their own options.
 - **Region recording playback (VLC & Android/Pixel AV1).** Snapped region-recorded video dimensions to 16-pixel alignment, patched AV1 sequence headers so NVENC's padded `1920×1080` max frame size matches the actual cropped dimensions (fixing tiny-corner playback in VLC and green stride corruption on Android/Pixel hardware AV1 decoders), and stripped forbidden AV1 temporal delimiter OBUs from MP4 samples.
 - **5.1 / 7.1 surround audio capture.** Properly downmixes multi-channel Windows audio outputs (5.1, 7.1, quad) to stereo instead of dropping centre and surround channels.
 - **Quick Switch & Resume.** Fixed a resumed game sometimes staying hidden behind the desktop (such as DX11 games like *Archolos*) by ensuring the window becomes visible and focused after switching. Resuming a suspended game from RHI now also suspends (or prompts for) any other currently running game first so two games don't run at the same time.

@@ -119,4 +119,96 @@ public class RenoDxZipPackageTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_game, "unrelated.dll")));
         Assert.False(File.Exists(RenoDxZipPackage.ListPath(_game, addon)));
     }
+
+    [Fact]
+    public void Package_UpdateThenRemove_RestoresOriginalExtra()
+    {
+        var helper = Path.Combine(_game, "bin", "helper.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(helper)!);
+        File.WriteAllText(helper, "game");
+        var zip = MakeZip(("example.addon64", "mod"), ("bin/helper.dll", "first"));
+        var addon = RenoDxZipPackage.Extract(zip, _game);
+        Assert.Equal("first", File.ReadAllText(helper));
+        File.Delete(zip);
+        RenoDxZipPackage.Extract(MakeZip(("example.addon64", "mod2"), ("bin/helper.dll", "second")), _game);
+        Assert.Equal("second", File.ReadAllText(helper));
+        Assert.Equal("game", File.ReadAllText(helper + ".original"));
+        RenoDxZipPackage.RemoveFiles(_game, addon);
+        Assert.Equal("game", File.ReadAllText(helper));
+        Assert.False(File.Exists(helper + ".original"));
+    }
+
+    [Fact]
+    public void Package_UnownedBackup_LeavesBothFilesAlone()
+    {
+        var helper = Path.Combine(_game, "helper.dll");
+        File.WriteAllText(helper, "other mod");
+        File.WriteAllText(helper + ".original", "game");
+        var zip = MakeZip(("example.addon64", "mod"), ("helper.dll", "new"));
+        Assert.True(Record.Exception(() => RenoDxZipPackage.Extract(zip, _game)) is IOException or UnauthorizedAccessException);
+        Assert.Equal("other mod", File.ReadAllText(helper));
+        Assert.Equal("game", File.ReadAllText(helper + ".original"));
+        Assert.False(File.Exists(Path.Combine(_game, "example.addon64")));
+    }
+
+    [Fact]
+    public void Package_LockedLastFile_RollsBackEarlierChanges()
+    {
+        var late = Path.Combine(_game, "late.dll");
+        File.WriteAllText(late, "in use");
+        using var held = File.Open(late, FileMode.Open, FileAccess.Read, FileShare.None);
+        var zip = MakeZip(("example.addon64", "mod"), ("extra.dll", "new"), ("late.dll", "new"));
+        Assert.True(Record.Exception(() => RenoDxZipPackage.Extract(zip, _game)) is IOException or UnauthorizedAccessException);
+        Assert.Equal(new[] { late }, Directory.GetFiles(_game));
+    }
+
+    [Fact]
+    public void Package_InventoryFailure_PreservesInstalledBuild()
+    {
+        var zip = MakeZip(("example.addon64", "first"), ("helper.dll", "v1"));
+        var addon = RenoDxZipPackage.Extract(zip, _game);
+        File.Delete(zip);
+        zip = MakeZip(("example.addon64", "second"), ("helper.dll", "v2"));
+        using var held = File.Open(RenoDxZipPackage.ListPath(_game, addon), FileMode.Open, FileAccess.Read, FileShare.Read);
+        Assert.True(Record.Exception(() => RenoDxZipPackage.Extract(zip, _game)) is IOException or UnauthorizedAccessException);
+        Assert.Equal("first", File.ReadAllText(Path.Combine(_game, addon)));
+        Assert.Equal("v1", File.ReadAllText(Path.Combine(_game, "helper.dll")));
+    }
+
+    [Fact]
+    public void Package_LockedHelper_RetainsInventoryAndOriginalsForRetry()
+    {
+        var helper = Path.Combine(_game, "helper.dll");
+        var late = Path.Combine(_game, "late.dll");
+        File.WriteAllText(helper, "game");
+        var zip = MakeZip(("example.addon64", "mod"), ("helper.dll", "package"), ("late.dll", "late"));
+        var addon = RenoDxZipPackage.Extract(zip, _game);
+        using (File.Open(late, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var error = Record.Exception(() => RenoDxZipPackage.RemoveFiles(_game, addon, removeAddon: true));
+            Assert.True(error is IOException or UnauthorizedAccessException);
+            Assert.Equal("mod", File.ReadAllText(Path.Combine(_game, addon)));
+            Assert.True(RenoDxZipPackage.IsListed(_game, addon, "late.dll"));
+            Assert.Equal("package", File.ReadAllText(helper));
+            Assert.Equal("game", File.ReadAllText(helper + ".original"));
+        }
+        RenoDxZipPackage.RemoveFiles(_game, addon, removeAddon: true);
+        Assert.False(File.Exists(Path.Combine(_game, addon)));
+        Assert.Equal("game", File.ReadAllText(helper));
+        Assert.False(File.Exists(late));
+        Assert.False(File.Exists(late + ".original"));
+        Assert.False(File.Exists(RenoDxZipPackage.ListPath(_game, addon)));
+    }
+
+    [Fact]
+    public void Package_PreexistingMainAddon_RestoredAfterCallerRemovesPackageAddon()
+    {
+        var main = Path.Combine(_game, "example.addon64");
+        File.WriteAllText(main, "original");
+        var addon = RenoDxZipPackage.Extract(MakeZip(("example.addon64", "package")), _game);
+        Assert.Equal("package", File.ReadAllText(main));
+        File.Delete(main);
+        RenoDxZipPackage.RemoveFiles(_game, addon);
+        Assert.Equal("original", File.ReadAllText(main));
+    }
 }

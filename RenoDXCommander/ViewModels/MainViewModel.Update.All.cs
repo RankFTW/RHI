@@ -208,7 +208,7 @@ public partial class MainViewModel
                 _crashReporter.Log($"[UpdateAllOsAsync] Skipping '{card.GameName}' — pinned to nightly build {nightlyBuild}");
                 continue;
             }
-            try { await _optiScalerService.UpdateAsync(card, variantHint: cardVariant, nightlyBuildHint: null); }
+            try { if (!await _optiScalerService.UpdateAsync(card, variantHint: cardVariant, nightlyBuildHint: null)) continue; }
             catch (Exception ex) { _crashReporter.Log($"[UpdateAllOsAsync] Failed for '{card.GameName}': {ex.Message}"); continue; }
 
             // Re-deploy Streamline and DLSS Enabler if they were enabled — UpdateAsync doesn't handle this

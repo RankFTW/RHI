@@ -1057,7 +1057,12 @@ public partial class DetailPanelBuilder
                         if (refreshCard.DlssDetection != null)
                         {
                             var dlssSvc = _dlssStreamlineService;
-                            dlssSvc.RestoreAll(refreshCard.DlssDetection, refreshCard.InstallPath);
+                            try { dlssSvc.RestoreAll(refreshCard.DlssDetection, refreshCard.InstallPath); }
+                            catch (DlssSwapException ex)
+                            {
+                                _window.ShowStatusBarMessage(L(ex.Message), TimeSpan.FromSeconds(10));
+                                return;
+                            }
                             refreshCard.RefreshDlssVersions(dlssSvc);
                         }
                         _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(refreshCard));
