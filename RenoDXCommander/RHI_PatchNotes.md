@@ -34,6 +34,7 @@
   Failed or cancelled updates no longer count as successful. Update All skips follow-up installs for that failed update.
 - **Backup creation reports unreadable files**
   A locked settings file or game config now stops the backup instead of silently leaving it out. Files dated before 1980 can also be backed up.
+- **NR Nexus 3.0 settings:** the cog and component-config now use the installed version’s Auto fullscreen, automatic FG input, Scene Feed and Frayxel-FG settings without rewriting other choices. Older NR Nexus versions retain their own options.
 
 ## v2.9.7.8
 

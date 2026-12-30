@@ -79,6 +79,92 @@ public class NrNexusFgTests : IDisposable
         Assert.DoesNotContain(XefgStreamline, KnownKeys(v2: true));
     }
 
+    [Theory]
+    [InlineData("1.9.1", false, false, 1, 4)]
+    [InlineData("2.0.0", false, false, 1, 4)]
+    [InlineData("2.2.0", false, true, 1, 4)]
+    [InlineData("2.3.0", false, true, 1, 4)]
+    [InlineData("3.0.0", true, true, 2, 5)]
+    [InlineData("4.0.0", false, false, 1, 4)]
+    public void InstalledVersion_SelectsActualChoices(string version, bool v3, bool frayxel, int fullscreen, int input)
+    {
+        Assert.Equal(v3, IsV3(version));
+        Assert.Equal(frayxel, HasFrayxel(version));
+        Assert.Equal(fullscreen, FullscreenMaximum(version));
+        Assert.Equal(input, InputMaximum(version));
+        Assert.Equal(v3, KnownKeys(version).Contains(SceneFeed));
+        Assert.Equal(frayxel, KnownKeys(version).Contains(FrayxelQuality));
+        Assert.Equal(!v3 && KnownVersion(version), KnownKeys(version).Contains(OpticalFlow));
+    }
+
+    [Fact]
+    public void NativeV3ProductRecord_DrivesCogAndCliKeys()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(_dir, NrNexusService.Addon64), "fixture");
+        File.WriteAllText(Path.Combine(_dir, "NR-Nexus", "VERSION.txt"),
+            "Version: 3.0.0\nTag: v3.0.0\nSource: fixture\n");
+        Assert.Equal("3.0.0", NrNexusService.InstalledConfigVersion(_dir));
+        Assert.Contains(SceneFeed, MainWindow.NexusConfigKeys(_dir));
+        Assert.Contains(Fullscreen, MainWindow.NexusConfigKeys(_dir));
+        Assert.True(NrNexusService.WriteIniValues(_dir, Complete(Vals(), new Dictionary<string, string?> {
+            [Fullscreen] = "2", [Input] = "5", [Model] = "3", [SceneFeed] = "1" }, NrNexusService.InstalledConfigVersion(_dir))));
+        Assert.Equal("2", NrNexusService.ReadIniSection(_dir)[Fullscreen]);
+        Assert.Equal("5", NrNexusService.ReadIniSection(_dir)[Input]);
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(NrNexusService.ReadIniSection(_dir), "3.0.0")!.Value);
+    }
+
+    [Fact]
+    public void V3AutoAndLegacyEnabled_PreserveExplicitAndUnknownValues()
+    {
+        var vals = Vals((Fullscreen, "2"), (Input, "5"), (Enabled, "2"), (SceneFeed, "0"),
+            (OpticalFlow, "1"), (Backend, "3"), (Model, "3"), (FrayxelHud, "1"));
+        Assert.Equal(2, Selection(vals, Fullscreen, 0, FullscreenMaximum("3.0.0"), 2));
+        Assert.Equal(5, Selection(vals, Input, 0, InputMaximum("3.0.0"), 5));
+        Assert.Equal(1, EnabledSelection(vals, "3.0.0"));
+        Assert.Equal(2, EnabledSelection(vals, "2.3.0"));
+        Assert.Equal(2, Selection(Vals(), Fullscreen, 0, 2, 2));
+        Assert.Equal(-1, Selection(Vals((Fullscreen, "")), Fullscreen, 0, 2, 2));
+        Assert.Equal(-1, Selection(Vals((Input, "9")), Input, 0, 5, 5));
+        Assert.Equal(new[] { SceneFeed }, Complete(vals, new Dictionary<string, string?> { [SceneFeed] = "1" }, "3.0.0").Keys);
+        Assert.Equal("2", vals[Enabled]);
+        Assert.Null(ReadRoute(Vals((Backend, "3"), (Model, "7")), "3.0.0"));
+        Assert.Null(ReadRoute(vals, "4.0.0"));
+        Assert.Equal(new[] { SceneFeed }, Complete(vals, new Dictionary<string, string?> { [SceneFeed] = "1" }, "4.0.0").Keys);
+    }
+
+    [Fact]
+    public void V3Dynamic_DistinguishesImplicitAutoAndHistoricalFixedRate()
+    {
+        Assert.True(StreamlineDynamic(Vals(), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((SlMultiplier, "4")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((SlDynamic, "")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((Backend, "1"), (XefgFrames, "2")), "3.0.0"));
+        Assert.True(StreamlineDynamic(Vals((SlDynamic, "1"), (SlMultiplier, "4")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals(), "2.3.0"));
+        var legacy = Vals((Backend, "1"), (XefgStreamline, "1"), (XefgPacing, "3"));
+        Assert.Equal(new[] { SceneFeed }, Complete(legacy, new Dictionary<string, string?> { [SceneFeed] = "0" }, "3.0.0").Keys);
+        Assert.Null(Complete(legacy, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0")[XefgStreamline]);
+    }
+
+    [Fact]
+    public void Frayxel_RouteUpdatesOnlyItsRequiredKeys()
+    {
+        var vals = Vals((Backend, "3"), (Model, "3"), (FrayxelQuality, "2"), (FrayxelHud, "1"),
+            (Input, "5"), (SlMultiplier, "4"), (SlDynamic, "1"));
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(vals, "3.0.0")!.Value);
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(vals, "2.3.0")!.Value);
+        Assert.Null(ReadRoute(vals, "2.0.0"));
+        Assert.Equal(new[] { Output.Streamline }, OutputsFor(Algorithm.Frayxel));
+        var next = NrNexusFg.Overlay(vals, Complete(vals, RouteChanges(Algorithm.Frayxel, Output.Nexus), "3.0.0"));
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(next, "3.0.0")!.Value);
+        Assert.Equal(vals.OrderBy(x => x.Key), next.OrderBy(x => x.Key));
+        next = NrNexusFg.Overlay(vals, Complete(vals, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0"));
+        Assert.Equal((Algorithm.XessFg, Output.IntelSdk), ReadRoute(next, "3.0.0")!.Value);
+        Assert.Equal("3", next[Model]); // inactive model and algorithm settings are retained
+        Assert.Equal("2", next[FrayxelQuality]); Assert.Equal("5", next[Input]);
+    }
+
     [Fact]
     public void WriteIniValues_ChangesOnlyItsSection()
     {

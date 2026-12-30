@@ -8,10 +8,26 @@ public partial class NrNexusService
         is32Bit || api is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10
             or GraphicsApiType.OpenGL or GraphicsApiType.DirectDraw or GraphicsApiType.Glide;
 
+    internal static string? InstalledConfigVersion(string installPath)
+    {
+        if (NrNexusBridgeInstall.IsPresent(installPath)) return NrNexusBridgeInstall.ReadVersion(installPath);
+        try
+        {
+            var record = Path.Combine(AddonDir(installPath), CompanionFolder, "VERSION.txt");
+            if (File.Exists(record))
+                foreach (var line in File.ReadLines(record))
+                    if (line.StartsWith("Version:", StringComparison.OrdinalIgnoreCase))
+                        return line["Version:".Length..].Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { CrashReporter.Log($"[NrNexusService.InstalledConfigVersion] {e.Message}"); }
+        return ReadMarker(installPath).Installed;
+    }
+
     internal static bool SupportsFullscreenMode(string installPath)
     {
         if (NrNexusBridgeInstall.IsPresent(installPath)) return NrNexusBridgeInstall.IsInstalled(installPath);
-        return Version.TryParse(ReadMarker(installPath).Installed?.Split('-', '+')[0], out var v) &&
+        return Version.TryParse(InstalledConfigVersion(installPath)?.Split('-', '+')[0], out var v) &&
             v >= new Version(2, 3, 0) && IsInstalledIn(installPath);
     }
 

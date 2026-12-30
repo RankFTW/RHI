@@ -6746,5 +6746,11 @@
   "Izueh (experimental)": "Izueh (sperimentali)",
   "Luma repository": "Repo ta' Luma",
   "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Ir-repo ta' Luma ġie ssettjat għal {0}. Agħmel Refresh jew iċċekkja għall-aġġornamenti biex tgħabbi l-builds minnu.",
-  "Official (Filoppi)": "Uffiċjali (Filoppi)"
+  "Official (Filoppi)": "Uffiċjali (Filoppi)",
+  "Automatically discover and reconstruct scene data. Direct inputs and supported estimation remain available when off.": "Sib u rrikostruwixxi awtomatikament id-data tax-xena. L-inputs diretti u l-istima appoġġjata jibqgħu disponibbli meta mitfi.",
+  "Enhanced HUD protection": "Protezzjoni mtejba tal-HUD",
+  "Frayxel-FG quality": "Kwalità ta' Frayxel-FG",
+  "Frayxel-FG quality with NVIDIA Streamline output.": "Kwalità ta' Frayxel-FG bl-output ta' NVIDIA Streamline.",
+  "Optional extra HUD protection for Frayxel-FG.": "Protezzjoni addizzjonali fakultattiva tal-HUD għal Frayxel-FG.",
+  "Scene Feed": "Scene Feed"
 }

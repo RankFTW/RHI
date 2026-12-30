@@ -98,6 +98,14 @@ internal static partial class NrNexusBridgeInstall
         { return false; }
     }
 
+    internal static string? ReadVersion(string root)
+    {
+        if (!IsPresent(root)) return null;
+        try { return Load(InstalledRoot(root)).Version; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        { return null; }
+    }
+
     internal static GraphicsApiType ReadApi(string root)
     {
         if (!IsPresent(root)) return GraphicsApiType.Unknown;
@@ -617,7 +625,8 @@ internal static partial class NrNexusBridgeInstall
         string root = GameRoot(installPath);
         Transaction(root, log, tx =>
         {
-            var game = Load(root).Game;
+            var record = Load(root);
+            var game = record.Game;
             CheckConfig(root, game, installed: true);
             var src = Inside(root, "ReShade.ini");
             var dst = Inside(root, Carrier + "/ReShade.ini");
@@ -625,7 +634,8 @@ internal static partial class NrNexusBridgeInstall
             foreach (var (key, value) in values)
             {
                 if (string.IsNullOrWhiteSpace(key) || key.IndexOfAny(['\r', '\n', '=', '[', ']']) >= 0 ||
-                    value?.IndexOfAny(['\r', '\n']) >= 0 || (IsSourceSetting(key) && value is not (null or "0" or "1")))
+                    value?.IndexOfAny(['\r', '\n']) >= 0 || (IsSourceSetting(key) && value != null && !NrNexusFg.ValidChoice(value,
+                        Names.Equals(key, NrNexusFg.Fullscreen) ? NrNexusFg.FullscreenMaximum(record.Version) : 1)))
                     throw new InvalidDataException("Invalid NR Nexus Bridge setting.");
                 if (IsSourceSetting(key) || Names.Equals(key, NrNexusService.RhiPeakNitsKey))
                 {

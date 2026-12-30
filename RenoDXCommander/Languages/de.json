@@ -6883,5 +6883,11 @@
   "Izueh (experimental)": "Izueh (experimentell)",
   "Luma repository": "Luma-Repository",
   "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Luma-Repository auf {0} gesetzt. Aktualisiere oder suche nach Updates, um Builds daraus zu laden.",
-  "Official (Filoppi)": "Offiziell (Filoppi)"
+  "Official (Filoppi)": "Offiziell (Filoppi)",
+  "Automatically discover and reconstruct scene data. Direct inputs and supported estimation remain available when off.": "Szenendaten automatisch erkennen und rekonstruieren. Direkte Eingaben und unterstützte Schätzungen bleiben beim Ausschalten verfügbar.",
+  "Enhanced HUD protection": "Erweiterter HUD-Schutz",
+  "Frayxel-FG quality": "Frayxel-FG-Qualität",
+  "Frayxel-FG quality with NVIDIA Streamline output.": "Qualität von Frayxel-FG mit NVIDIA-Streamline-Ausgabe.",
+  "Optional extra HUD protection for Frayxel-FG.": "Optionaler zusätzlicher HUD-Schutz für Frayxel-FG.",
+  "Scene Feed": "Scene Feed"
 }
