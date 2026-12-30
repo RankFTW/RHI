@@ -184,13 +184,15 @@ public partial class MainViewModel
                 await DeployShadersForCardAsync(card);
 
             // Rebuild the detail panel — DXVK install changes GraphicsApi, RsStatus, and badge.
-            // DetailPanelBuilder is imperative so NotifyAll alone won't update it.
+            // Clear DxvkIsInstalling first so BuildDxvkRow doesn't snapshot "Installing...".
+            card.DxvkIsInstalling = false;
             RequestDetailPanelRebuild?.Invoke(card);
         }
         catch (Exception ex)
         {
             card.DxvkActionMessage = L("❌ Install failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallDxvk", ex, note: $"Game: {card.GameName}");
+            card.DxvkIsInstalling = false;
             RequestDetailPanelRebuild?.Invoke(card);
         }
         finally
@@ -269,6 +271,8 @@ public partial class MainViewModel
                 await DeployShadersForCardAsync(card);
 
             // Rebuild the detail panel — uninstall reverts GraphicsApi and RS state.
+            // Clear DxvkIsInstalling first so BuildDxvkRow doesn't snapshot "Installing...".
+            card.DxvkIsInstalling = false;
             RequestDetailPanelRebuild?.Invoke(card);
             return true;
         }

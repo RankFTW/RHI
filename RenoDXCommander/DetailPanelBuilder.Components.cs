@@ -660,7 +660,8 @@ public partial class DetailPanelBuilder
                 if (p is "IsOsInstalled" or "OsActionLabel" or "OsStatusText"
                     or "OsStatusColor" or "OsDeleteVisibility" or "OsRowVisibility"
                     or "OsInstallEnabled" or "OsBtnBackground" or "OsInstalledFile" or "Is32Bit"
-                    or "MfgAdaInstalled" or "Rtx40MfgInstalled")
+                    or "MfgAdaInstalled" or "Rtx40MfgInstalled"
+                    or "DxvkIsInstalling" or "IsDxvkInstalled" or "DxvkStatus")
                 {
                     extrasTrigger = p;
                     break;

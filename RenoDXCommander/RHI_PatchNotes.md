@@ -33,11 +33,14 @@
 
 ### Changes
 
+- **Redesigned Settings page.** Replaced the long scrolling Settings wall with a clean grouped sidebar (**App**, **Gaming**, **Display & GPU**, **Mods**, **System**) and 16 focused single-category pages — including a dedicated **Capture & Replay** page, a **Quick Settings** home page with the most-used toggles and quick-jump tiles, collapsible cards on multi-card pages, responsive narrow-window category picker, and live `Ctrl + F` / `Ctrl + K` search across every page (including collapsed cards) with auto-expand.
 - **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip, and setup text now describe the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation, and Reflex), 32/64-bit support, and first full download vs. incremental updates.
 - **Source engine renderer detection.** Multi-renderer Source games (such as Portal 2) now list the DirectX or Vulkan paths matching the game executable, and an uninstalled recommended Source mod no longer hides Vulkan.
 
 ### Bug Fixes
 
+- **NVIDIA profile exe collisions.** When registering a game's executable in its NVIDIA driver profile fails with `NVAPI_EXECUTABLE_ALREADY_IN_USE` (for example *Tales from the Borderlands*' `Borderlands.exe` colliding with the built-in *Borderlands* profile), RHI now automatically registers a path-qualified `<folder>/<exe>` entry so NVIDIA applies the right profile.
+- **DXVK row stuck on "Installing...".** Fixed the DXVK row in Extras staying on **Installing...** after installing or uninstalling DXVK (it rebuilt the row before clearing `DxvkIsInstalling`).
 - **Quick Switch & Resume window focus.** Fixed a resumed game sometimes staying hidden behind the desktop (e.g. DX11 games like Archolos) by polling for window visibility while the thawed process wakes up, avoiding unnecessary `SW_RESTORE` on non-minimized fullscreen/borderless windows, and re-focusing after the switch curtain closes. Resuming a suspended game from RHI now also prompts/suspends any other currently running game first so two games don't run simultaneously.
 - **SDR paper white.** Fixed RHI switching back to Windows brightness after an interrupted shutdown. RHI now resumes your manual setting if Windows restores the previous brightness or keeps the level you chose.
 - **Classic+ scrolling.** You can scroll the game page again with the mouse over the empty space on either side of the cards.

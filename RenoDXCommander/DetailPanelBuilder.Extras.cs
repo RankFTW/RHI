@@ -204,7 +204,8 @@ public partial class DetailPanelBuilder
             or "OsStatusColor" or "OsDeleteVisibility" or "OsRowVisibility"
             or "OsInstallEnabled" or "OsBtnBackground" or "OsInstalledFile" or "Is32Bit"
             // Installed state the Extras conflict checks read (MFG Unlock can be added from the addon picker)
-            or "MfgAdaInstalled" or "Rtx40MfgInstalled")
+            or "MfgAdaInstalled" or "Rtx40MfgInstalled"
+            or "DxvkIsInstalling" or "IsDxvkInstalled" or "DxvkStatus")
         {
             RequestExtrasRebuild(card);
         }

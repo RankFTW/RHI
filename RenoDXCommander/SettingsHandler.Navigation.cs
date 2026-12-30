@@ -63,7 +63,7 @@ public partial class SettingsHandler
     private string? _highlightedSectionKey;
     private bool _isNarrowLayout;
 
-    private DispatcherQueueTimer? _scrollSpyTimer;
+    private DispatcherQueueTimer? _scrollSpyTimer = null;
     private DispatcherQueueTimer? _searchDebounceTimer;
     private DispatcherQueueTimer? _cardFlashTimer;
     private Border? _flashCard;
@@ -103,163 +103,7 @@ public partial class SettingsHandler
         _navSetupDone = true;
         try
         {
-            // Found by searching down from SettingsPanel: FrameworkElement.Parent can be null here
-            // (it was on the first open), so don't climb up from SettingsCardsPanel.
-            var cardsPanel = _window.SettingsCardsPanel;
-            var host = _window.SettingsPanel;
-            var sv = host.Children.OfType<ScrollViewer>()
-                .FirstOrDefault(s => ReferenceEquals(s.Content, cardsPanel));
-            if (sv == null)
-            {
-                CrashReporter.Log("[SettingsHandler.EnsureSettingsNavigation] Unexpected Settings layout — navigation not added");
-                return;
-            }
-
-            // 1. Discover sections and build their jump buttons
-            var buttons = new List<Button>();
-            foreach (var child in cardsPanel.Children)
-            {
-                if (child is not StackPanel sp || sp.Tag is not string tag
-                    || !tag.StartsWith(SectionTagPrefix, StringComparison.Ordinal)) continue;
-                var key = tag.Substring(SectionTagPrefix.Length);
-                var title = GetSectionTitle(sp) ?? key;
-                var btn = CreateNavButton(title, key);
-                _sections.Add(new SettingsSection(key, sp, title, btn));
-                buttons.Add(btn);
-            }
-            if (_sections.Count == 0)
-            {
-                CrashReporter.Log("[SettingsHandler.EnsureSettingsNavigation] No Section:* panels found — navigation not added");
-                return;
-            }
-
-            // 2. Search box + label
-            _settingsSearchBox = new TextBox
-            {
-                PlaceholderText = L("e.g. hotkey, HDR, ReBAR"),
-                FontSize = 13,
-                MinHeight = 34,
-                CornerRadius = new CornerRadius(8),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                Background = UIFactory.Brush(ResourceKeys.SurfaceInputBrush),
-                BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
-            };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_settingsSearchBox, L("Find a setting"));
-            ToolTipService.SetToolTip(_settingsSearchBox,
-                L("Searches setting names, descriptions and tooltips as you type. Enter searches straight away, Esc clears."));
-            _settingsSearchBox.TextChanged += SettingsSearchBox_TextChanged;
-            _settingsSearchBox.KeyDown += SettingsSearchBox_KeyDown;
-            _searchPanel = new StackPanel { Spacing = 4 };
-            _searchPanel.Children.Add(new TextBlock
-            {
-                Text = L("Find a setting"),
-                FontSize = 11,
-                Margin = new Thickness(4, 0, 4, 0),
-                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            });
-            // The box, then the "Tabs" toggle beside it (SettingsHandler.Tabs.cs)
-            var searchRow = new Grid { ColumnSpacing = 6 };
-            searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            searchRow.Children.Add(_settingsSearchBox);
-            _tabsToggle = MakeTabsToggle();
-            Grid.SetColumn(_tabsToggle, 1);
-            searchRow.Children.Add(_tabsToggle);
-            _searchPanel.Children.Add(searchRow);
-
-            // 3. Nav column: search on top, then the jump list. Fixed width, right-aligned in its
-            //    column so it stays next to the sections when the window is wider than the block.
-            _navList = new StackPanel { Spacing = 2, Padding = new Thickness(24, 24, 0, 24) };
-            _searchPanel.Margin = new Thickness(0, 0, 0, 10);
-            _navList.Children.Add(_searchPanel);
-            foreach (var b in buttons) _navList.Children.Add(b);
-            _navBorder = new Border
-            {
-                Width = NavColumnWidth,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Child = new ScrollViewer
-                {
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                    Content = _navList,
-                },
-            };
-            Grid.SetColumn(_navBorder, 0);
-            Grid.SetRow(_navBorder, 0);
-            Grid.SetRowSpan(_navBorder, 2);
-
-            // Above the sections, outside the ScrollViewer: the search box (narrow window or tabs), then the
-            // tab strip (tabs only)
-            _searchSlot = new Border();
-            var topStack = new StackPanel { Spacing = 12 };
-            topStack.Children.Add(_searchSlot);
-            topStack.Children.Add(BuildSettingsTabStrip());
-            _narrowSearchHost = new Border
-            {
-                Padding = new Thickness(24, 16, 24, 0),
-                MaxWidth = SettingsContentMaxWidth,
-                Visibility = Visibility.Collapsed,
-                Child = topStack,
-            };
-            Grid.SetColumn(_narrowSearchHost, 1);
-            Grid.SetRow(_narrowSearchHost, 0);
-
-            // 4. Search results panel (first child of SettingsCardsPanel, hidden until a query is typed)
-            _searchResultsPanel = new StackPanel { Spacing = 10, Visibility = Visibility.Collapsed };
-
-            // 5. Timers
-            var dq = _window.DispatcherQueue;
-            _scrollSpyTimer = dq.CreateTimer();
-            _scrollSpyTimer.Interval = TimeSpan.FromMilliseconds(100);
-            _scrollSpyTimer.IsRepeating = false;
-            _scrollSpyTimer.Tick += (_, _) => UpdateSectionHighlight();
-            _searchDebounceTimer = dq.CreateTimer();
-            _searchDebounceTimer.Interval = TimeSpan.FromMilliseconds(200);
-            _searchDebounceTimer.IsRepeating = false;
-            _searchDebounceTimer.Tick += (_, _) => ApplySettingsSearch(_settingsSearchBox?.Text ?? "");
-            _cardFlashTimer = dq.CreateTimer();
-            _cardFlashTimer.Interval = TimeSpan.FromMilliseconds(1500);
-            _cardFlashTimer.IsRepeating = false;
-            _cardFlashTimer.Tick += (_, _) => EndCardFlash();
-
-            // 6. Re-parent: host Grid row → new root Grid [nav | ScrollViewer]. Everything above is built
-            //    first so a failure can't leave the page without its ScrollViewer.
-            // Transparent background so the empty space beside the nav column takes the mouse wheel too
-            var root = new Grid { Background = s_transparentBrush };
-            _navColumn = new ColumnDefinition { Width = new GridLength(NavColumnWidth) };
-            root.ColumnDefinitions.Add(_navColumn);
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            Grid.SetRow(root, Grid.GetRow(sv));
-
-            int index = host.Children.IndexOf(sv);
-            host.Children.RemoveAt(index);
-            Grid.SetColumn(sv, 1);
-            Grid.SetRow(sv, 1);
-            root.Children.Add(_navBorder);
-            root.Children.Add(_narrowSearchHost);
-            root.Children.Add(sv);
-            host.Children.Insert(index, root);
-            _settingsScroll = sv;
-            sv.Background ??= s_transparentBrush; // the gutters beside the cards take the wheel too
-
-            cardsPanel.Children.Insert(0, _searchResultsPanel);
-
-            // Sections sit directly right of the nav column (centring is done by widening that column)
-            cardsPanel.HorizontalAlignment = HorizontalAlignment.Left;
-            cardsPanel.MaxWidth = SettingsContentMaxWidth;
-            cardsPanel.Padding = new Thickness(28, 24, 24, 40);
-
-            // 7. Events (attached once)
-            sv.ViewChanged += SettingsScroll_ViewChanged;
-            // The wheel over the nav column or the space beside it scrolls the settings (handledEventsToo:
-            // the nav column's own ScrollViewer marks it handled even when it has nothing to scroll)
-            root.AddHandler(UIElement.PointerWheelChangedEvent,
-                new PointerEventHandler(SettingsRoot_PointerWheelChanged), handledEventsToo: true);
-            root.SizeChanged += (_, e) => UpdateSettingsNarrowLayout(e.NewSize.Width);
-
-            CrashReporter.Log($"[SettingsHandler.EnsureSettingsNavigation] Settings navigation added ({_sections.Count} sections)");
+            BuildRedesignedSettingsShell();
         }
         catch (Exception ex)
         {
@@ -424,23 +268,16 @@ public partial class SettingsHandler
         EnsureSettingsNavigation();
         _cachedSearchIndex = null;
         StartUpdateCountdown();
+        RefreshQuickSettingsHome();
         if (wasAlreadyOpen || _settingsScroll == null) return; // keep the current position
 
-        // Always start with the search cleared
+        // Always start with the search cleared on the remembered (or Quick Settings) page
         ExitSettingsSearch(clearBox: true, restoreScroll: false);
         _pinnedSectionKey = null;
         _navAnimating = false;
         _restoreOffset = double.NaN;
-        _restoreKey = ViewModel.Settings.SettingsLastSection;
-        // Achievements was its own section before 2.9.5 Beta 3; it's a card in the overlay section now
-        if (string.Equals(_restoreKey, "Achievements", StringComparison.OrdinalIgnoreCase)) _restoreKey = "RhiOverlay";
-        // Tune presets was its own section before 2.9.6.4 Beta 6; it's a card in Launch & presets now
-        if (string.Equals(_restoreKey, "Tune", StringComparison.OrdinalIgnoreCase)) _restoreKey = LaunchSectionKey;
-        if (string.IsNullOrEmpty(_restoreKey) || FindSection(_restoreKey) == null)
-            _restoreKey = _sections.Count > 0 ? _sections[0].Key : null;
-        SetHighlightedSection(_restoreKey);
-        ShowSettingsTab(_restoreKey); // tabs: open on the last section's tab (no-op for the list)
-        ScheduleRestoreScroll(0);
+        _restoreKey = null;
+        SelectSettingsPage(ViewModel.Settings.SettingsLastSection, saveAsLast: false);
     }
 
     private bool _pageHooksDone;
@@ -643,71 +480,28 @@ public partial class SettingsHandler
     }
 
     /// <summary>
-    /// Controller LB / RB: jumps to the previous / next section (no animation, so focusing its first
-    /// control afterwards doesn't fight the scroll). Returns the section's panel, or null.
+    /// Controller LB / RB: jumps to the previous / next settings page. Returns the page's panel, or null.
     /// </summary>
     internal FrameworkElement? PadJumpSection(int delta)
     {
-        // Tabs: LB / RB move between tabs (only one section is visible)
-        var visible = SettingsTabbed && !IsSettingsSearchActive
-            ? TabbableSections()
-            : _sections.Where(s => s.Panel.Visibility == Visibility.Visible).ToList();
-        if (visible.Count == 0) return null;
-        int index = visible.FindIndex(s => string.Equals(s.Key, _highlightedSectionKey, StringComparison.Ordinal));
-        int next = Math.Clamp(index < 0 ? 0 : index + delta, 0, visible.Count - 1);
-        JumpToSection(visible[next].Key, animate: false, saveAsLast: true);
-        return visible[next].Panel;
+        if (_sections.Count == 0) return null;
+        int index = _sections.FindIndex(s => string.Equals(s.Key, _highlightedSectionKey, StringComparison.OrdinalIgnoreCase));
+        int next = Math.Clamp(index < 0 ? 0 : index + delta, 0, _sections.Count - 1);
+        SelectSettingsPage(_sections[next].Key, saveAsLast: true);
+        return _sections[next].Panel;
     }
 
     /// <summary>The currently active Settings section key (for Back / Forward history).</summary>
     internal string? CurrentSectionKey => _highlightedSectionKey ?? _restoreKey ?? ViewModel.Settings.SettingsLastSection;
 
     /// <summary>Navigates directly to a Settings section (used by Back / Forward history).</summary>
-    internal void NavigateToSection(string key) => JumpToSection(key, animate: false, saveAsLast: true);
+    internal void NavigateToSection(string key) => SelectSettingsPage(key, saveAsLast: true);
 
-    /// <summary>Dev screenshot hook: shows a Settings section (e.g. "Display").</summary>
+    /// <summary>Dev screenshot hook: shows a Settings section (e.g. "Displays").</summary>
     internal void DevJumpToSection(string key) =>
-        _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => JumpToSection(key, animate: false, saveAsLast: false));
+        _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => SelectSettingsPage(key, saveAsLast: false));
 
-    private void JumpToSection(string key, bool animate, bool saveAsLast)
-    {
-        var sv = _settingsScroll;
-        var section = FindSection(key);
-        if (sv == null || section == null) return;
-
-        if (IsSettingsSearchActive || (_settingsSearchBox?.Text.Length ?? 0) > 0)
-        {
-            ExitSettingsSearch(clearBox: true, restoreScroll: false);
-            _window.SettingsCardsPanel.UpdateLayout();
-        }
-        if (SettingsTabbed)
-        {
-            // Tabs: open the section's tab; it's then the only (so first) visible section → top
-            ShowSettingsTab(section.Key);
-            _window.SettingsCardsPanel.UpdateLayout();
-        }
-        if (saveAsLast)
-        {
-            // A user jump cancels any pending open-time restore
-            _restoreKey = null;
-            _restoreOffset = double.NaN;
-        }
-
-        var firstVisible = _sections.FirstOrDefault(s => s.Panel.Visibility == Visibility.Visible);
-        double target = ReferenceEquals(section, firstVisible) ? 0 : (GetTopInSettingsContent(section.Panel) ?? 0) - 16;
-        target = Math.Clamp(target, 0, Math.Max(0, sv.ScrollableHeight));
-
-        _pinnedSectionKey = section.Key;
-        _pinnedOffset = target;
-        _navAnimating = animate && Math.Abs(sv.VerticalOffset - target) >= 1;
-        if (!sv.ChangeView(null, target, null, !animate)) _navAnimating = false;
-        SetHighlightedSection(section.Key);
-        if (saveAsLast)
-        {
-            PersistLastSection(section.Key);
-            _window.OnNavStateChanged();
-        }
-    }
+    private void JumpToSection(string key, bool animate, bool saveAsLast) => SelectSettingsPage(key, saveAsLast);
 
     private void SettingsScroll_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
@@ -768,8 +562,7 @@ public partial class SettingsHandler
         if (string.Equals(_highlightedSectionKey, key, StringComparison.Ordinal) && key != null) return;
         _highlightedSectionKey = key;
         foreach (var s in _sections)
-            ApplyNavButtonStyle(s.Button, key != null && string.Equals(s.Key, key, StringComparison.Ordinal));
-        RebuildSettingsTabs();
+            ApplyRedesignedNavButtonStyle(s.Button, s.Key, key != null && string.Equals(s.Key, key, StringComparison.Ordinal));
     }
 
     // ── Search ────────────────────────────────────────────────────────────────
@@ -855,7 +648,6 @@ public partial class SettingsHandler
             _searchResultsPanel.Children.Clear();
         }
         SetHighlightedSection(_preSearchHighlightKey);
-        ShowSettingsTab(_preSearchHighlightKey); // tabs turned on during the search: one section again
         if (restoreScroll && _settingsScroll != null)
         {
             _window.SettingsCardsPanel.UpdateLayout();
@@ -863,36 +655,26 @@ public partial class SettingsHandler
         }
     }
 
-    /// <summary>Walks every visible card and collects searchable texts (labels, button text, tooltips).</summary>
+    /// <summary>Walks every redesigned page (except Quick Settings home) and collects searchable texts
+    /// across all cards, including collapsed cards.</summary>
     private List<SearchEntry> BuildSettingsSearchIndex()
     {
         var list = new List<SearchEntry>();
-        // Sections hidden only because another tab is open are still searched
-        bool WasHidden(UIElement el)
-            => !_tabHidden.Contains(el)
-               && (_searchHiddenElements.TryGetValue(el, out var v) ? v : el.Visibility) == Visibility.Collapsed;
-
         foreach (var s in _sections)
         {
-            if (WasHidden(s.Panel)) continue;
-            for (int i = 1; i < s.Panel.Children.Count; i++) // [0] = section heading
-                IndexSettingsNode(s.Panel.Children[i], new IndexContext(s), list);
-        }
-
-        // Cards appended in C# outside the sections (none today) count as the last section
-        var last = _sections[^1];
-        foreach (var child in _window.SettingsCardsPanel.Children)
-        {
-            if (ReferenceEquals(child, _searchResultsPanel) || WasHidden(child)) continue;
-            if (child is StackPanel sp && sp.Tag is string tag && tag.StartsWith(SectionTagPrefix, StringComparison.Ordinal)) continue;
-            IndexSettingsNode(child, new IndexContext(last), list, isRoot: true);
+            if (string.Equals(s.Key, HomePageKey, StringComparison.OrdinalIgnoreCase)) continue;
+            for (int i = 1; i < s.Panel.Children.Count; i++) // [0] = page header
+                IndexSettingsNode(s.Panel.Children[i], new IndexContext(s), list, isRoot: true);
         }
         return list;
     }
 
     private void IndexSettingsNode(DependencyObject? node, IndexContext ctx, List<SearchEntry> list, bool isRoot = false)
     {
-        if (node is UIElement ue && !isRoot && (ue.Visibility == Visibility.Collapsed || ue.Opacity <= 0)) return;
+        // Always descend into collapsed collapsible-card bodies so search still finds hidden settings
+        bool isCollapsedCardChild = ctx.Card != null && _collapsibleCards.TryGetValue(ctx.Card, out var cs)
+            && cs.IsCollapsed && node is UIElement u && cs.Body.Children.Contains(u);
+        if (node is UIElement ue && !isRoot && !isCollapsedCardChild && (ue.Visibility == Visibility.Collapsed || ue.Opacity <= 0)) return;
         if (node is Border cardCandidate && ctx.Card == null) ctx.Card = cardCandidate;
 
         var tip = GetTooltipText(node);
@@ -1100,8 +882,8 @@ public partial class SettingsHandler
         if (sv == null) return;
         // Park focus on the search box first: the clicked row is about to be removed
         _settingsSearchBox?.Focus(FocusState.Programmatic);
-        ExitSettingsSearch(clearBox: true, restoreScroll: false);
-        ShowSettingsTab(entry.SectionKey); // tabs: the result's section may be on another tab
+        SelectSettingsPage(entry.SectionKey, saveAsLast: true);
+        ExpandCardIfCollapsed(entry.Card);
         _window.SettingsCardsPanel.UpdateLayout();
 
         // Centre the setting (its row when there is one) vertically in the window
@@ -1119,7 +901,6 @@ public partial class SettingsHandler
         _pinnedOffset = target;
         _navAnimating = false;
         sv.ChangeView(null, target, null, true);
-        SetHighlightedSection(entry.SectionKey);
         FlashCard(entry.Card, entry.Element);
     }
 

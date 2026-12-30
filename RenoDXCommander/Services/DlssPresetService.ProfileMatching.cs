@@ -816,8 +816,8 @@ public partial class DlssPresetService
             var profile = DriverSettingsProfile.CreateProfile(_session, profileName, null);
             created = profile;
 
-            // Add the exe as an application
-            ProfileApplication.CreateApplication(profile, gameExe, profileName, "", Array.Empty<string>(), false, "");
+            // Add the exe as an application (falls back to <folder>/<exe> if bare exe is already in another profile)
+            var registeredExe = RegisterProfileApplication(profile, gameExe, installPath, profileName);
             created = null; // complete: from here on it's a normal profile
 
             _session.Save();
@@ -833,7 +833,7 @@ public partial class DlssPresetService
             _persistentProfileNameCache![gameName] = profileName;
             SavePersistentProfileCache();
 
-            CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Created profile '{gameName}' with app '{gameExe}'");
+            CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Created profile '{gameName}' with app '{registeredExe}'");
             ProfilesCreatedCount++;
             return profile;
         }
@@ -957,17 +957,40 @@ public partial class DlssPresetService
                     return; // Already registered
             }
 
-            // Not registered — add the largest exe
+            // Not registered — add the largest exe (falls back to <folder>/<exe> if bare exe is owned by another profile)
             var gameExe = exeFiles.OrderByDescending(e => new FileInfo(e).Length).Select(Path.GetFileName).FirstOrDefault();
             if (string.IsNullOrEmpty(gameExe)) return;
 
-            ProfileApplication.CreateApplication(profile, gameExe, gameName, "", Array.Empty<string>(), false, "");
+            var registeredExe = RegisterProfileApplication(profile, gameExe, installPath, gameName);
             _session?.Save();
-            CrashReporter.Log($"[DlssPresetService.EnsureExeRegistered] Added '{gameExe}' to profile '{profile.Name}' for '{gameName}'");
+            CrashReporter.Log($"[DlssPresetService.EnsureExeRegistered] Added '{registeredExe}' to profile '{profile.Name}' for '{gameName}'");
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.EnsureExeRegistered] Failed for '{gameName}' — {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Registers <paramref name="gameExe"/> on <paramref name="profile"/>. If NVAPI rejects the bare
+    /// filename with <c>NVAPI_EXECUTABLE_ALREADY_IN_USE</c> (e.g. Tales from the Borderlands'
+    /// <c>Borderlands.exe</c> colliding with the built-in Borderlands profile), retries with a
+    /// path-qualified <c>&lt;parentFolder&gt;/&lt;exe&gt;</c> entry which NVIDIA prioritizes over bare exe matches.
+    /// </summary>
+    private static string RegisterProfileApplication(DriverSettingsProfile profile, string gameExe, string installPath, string friendlyName)
+    {
+        try
+        {
+            ProfileApplication.CreateApplication(profile, gameExe, friendlyName, "", Array.Empty<string>(), false, "");
+            return gameExe;
+        }
+        catch (Exception ex) when (ex.Message.Contains("EXECUTABLE_ALREADY_IN_USE", StringComparison.OrdinalIgnoreCase))
+        {
+            var folder = Path.GetFileName(installPath.TrimEnd('\\', '/'));
+            if (string.IsNullOrWhiteSpace(folder)) throw;
+            var qualified = $"{folder}/{gameExe}".ToLowerInvariant();
+            ProfileApplication.CreateApplication(profile, qualified, friendlyName, "", Array.Empty<string>(), false, "");
+            return qualified;
         }
     }
 

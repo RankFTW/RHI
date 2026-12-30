@@ -12,7 +12,7 @@ namespace RenoDXCommander;
 
 public partial class SettingsHandler
 {
-    private Button? _tabsToggle;
+    private Button? _tabsToggle = null;
     private Border? _searchSlot;                // holds the search box when it sits above the sections
     private Border? _settingsTabStrip;
     private Controls.WrapPanel? _settingsTabRow;
