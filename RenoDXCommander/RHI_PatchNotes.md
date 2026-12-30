@@ -7,6 +7,8 @@
 
 ## v2.9.7.8
 
+*Includes all v2.9.7.7 patch notes merged below so nothing is missed, plus new Capture audio quality (AAC / Lossless FLAC), custom recording folder selection, 5.1/7.1 surround downmix, and region-recording AV1/VLC playback fixes.*
+
 ### New
 
 - **Built-in Gameplay Recording, Instant Replay & HDR Snipping — Goodbye ShadowPlay, Goodbye ShareX & Snipping Tool!**
