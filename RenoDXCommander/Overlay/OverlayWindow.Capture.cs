@@ -44,6 +44,12 @@ internal sealed partial class OverlayWindow
         CaptureProtocol.CornerBottomLeft,
         CaptureProtocol.CornerBottomRight,
     };
+    private static readonly string[] OvAudioQualityChoices =
+    {
+        CaptureProtocol.AudioAac128,
+        CaptureProtocol.AudioAac192,
+        CaptureProtocol.AudioFlac,
+    };
 
     /// <summary>Switches an already-open Overlay dashboard into the right-side Recording flyout.</summary>
     internal void EnterCaptureFlyout()
@@ -491,6 +497,12 @@ internal sealed partial class OverlayWindow
             L("Capture game and Windows system audio."),
             new[] { L("Off"), L("On") }, st.CaptureAudioEnabled ? 1 : 0,
             i => st.CaptureAudioEnabled = i == 1);
+
+        AddOpt(L("Audio quality"),
+            L("192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC."),
+            new[] { L("128 kbps (AAC)"), L("192 kbps (AAC)"), L("Lossless (FLAC)") },
+            Math.Max(0, Array.IndexOf(OvAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality))),
+            i => st.CaptureAudioQuality = OvAudioQualityChoices[i]);
 
         AddOpt(L("Microphone"),
             L("Capture your default microphone."),

@@ -104,9 +104,9 @@ struct Handle {
     operator HANDLE() const { return h; }
 };
 struct Options {
-    wstring codec = L"hevc", hdrMode = L"auto", mic, path;
+    wstring codec = L"hevc", hdrMode = L"auto", audioCodec = L"aac", mic, path;
     HWND hwnd = nullptr;
-    int monitor = 0, fps = 60, height = 0, mbps = 40, seconds = 60, memory = 1024, maxFileSizeMb = 0;
+    int monitor = 0, fps = 60, height = 0, mbps = 40, audioBitrateKbps = 192, seconds = 60, memory = 1024, maxFileSizeMb = 0;
     int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
     bool cursor = false, audio = true, microphone = false, separate = true;
 };
@@ -115,6 +115,9 @@ struct Format {
     int w = 0, h = 0, fps = 0, audios = 0;
     bool hdr = false;
     float peak = 1000, average = 400, black = 0.005f;
+    wstring audioCodec = L"aac";
+    int audioBitrateKbps = 192;
+    Bytes flacStreamInfo;
 };
 struct Packet {
     int track = 0;

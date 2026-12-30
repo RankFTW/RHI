@@ -32,6 +32,7 @@ public sealed partial class MainWindow
             bitrateMbps = Math.Clamp((int)Math.Round(st.CaptureBitrateMbps * areaRatio), 3, st.CaptureBitrateMbps);
         }
         int estMb = CaptureProtocol.EstimateReplayRamMb(st.CaptureReplaySeconds, bitrateMbps, st.CaptureMaxFileSizeMb);
+        var (audioCodec, audioBitrateKbps) = CaptureProtocol.ResolveAudioEncoding(st.CaptureAudioQuality);
         return new CaptureStartOptions(
             Hwnd: region != null ? 0 : hwnd,
             MonitorIndex: region?.MonitorIndex ?? 0,
@@ -42,6 +43,8 @@ public sealed partial class MainWindow
             BitrateMbps: bitrateMbps,
             IncludeCursor: st.CaptureIncludeCursor,
             CaptureAudio: st.CaptureAudioEnabled,
+            AudioCodec: audioCodec,
+            AudioBitrateKbps: audioBitrateKbps,
             CaptureMic: st.CaptureMicEnabled,
             MicDeviceId: st.CaptureMicDeviceId,
             SeparateMicTrack: st.CaptureSeparateMicTrack,
