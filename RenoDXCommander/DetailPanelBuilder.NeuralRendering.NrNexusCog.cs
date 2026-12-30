@@ -170,7 +170,7 @@ public partial class DetailPanelBuilder
 
         var slMultipliers = new List<string> { "2x", "3x", "4x", "5x", "6x" };
         if (v2) slMultipliers.Add(L("Dynamic"));
-        bool dynamic = v2 && Read(NrNexusFg.SlDynamic, 0, 1, v3 ? 1 : 0) == 1;
+        bool dynamic = NrNexusFg.StreamlineDynamic(vals, version);
         ComboBox? maxCombo = null, targetCombo = null;
         cog.AddCombo(L("Streamline Multiplier"),
             v2 ? L("Frame multiplier with NVIDIA Streamline output. Dynamic lets the driver pick it to reach your display's refresh rate, on graphics cards and drivers that support it.")

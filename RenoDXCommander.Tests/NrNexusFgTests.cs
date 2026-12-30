@@ -117,6 +117,20 @@ public class NrNexusFgTests : IDisposable
     }
 
     [Fact]
+    public void V3Dynamic_DistinguishesImplicitAutoAndHistoricalFixedRate()
+    {
+        Assert.True(StreamlineDynamic(Vals(), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((SlMultiplier, "4")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((SlDynamic, "")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals((Backend, "1"), (XefgFrames, "2")), "3.0.0"));
+        Assert.True(StreamlineDynamic(Vals((SlDynamic, "1"), (SlMultiplier, "4")), "3.0.0"));
+        Assert.False(StreamlineDynamic(Vals(), "2.3.0"));
+        var legacy = Vals((Backend, "1"), (XefgStreamline, "1"), (XefgPacing, "3"));
+        Assert.Equal(new[] { SceneFeed }, Complete(legacy, new Dictionary<string, string?> { [SceneFeed] = "0" }, "3.0.0").Keys);
+        Assert.Null(Complete(legacy, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0")[XefgStreamline]);
+    }
+
+    [Fact]
     public void Frayxel_RouteUpdatesOnlyItsRequiredKeys()
     {
         var vals = Vals((Backend, "3"), (Model, "3"), (FrayxelQuality, "2"), (FrayxelHud, "1"),
@@ -125,10 +139,10 @@ public class NrNexusFgTests : IDisposable
         Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(vals, "2.3.0")!.Value);
         Assert.Null(ReadRoute(vals, "2.0.0"));
         Assert.Equal(new[] { Output.Streamline }, OutputsFor(Algorithm.Frayxel));
-        var next = Overlay(vals, Complete(vals, RouteChanges(Algorithm.Frayxel, Output.Nexus), "3.0.0"));
+        var next = NrNexusFg.Overlay(vals, Complete(vals, RouteChanges(Algorithm.Frayxel, Output.Nexus), "3.0.0"));
         Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(next, "3.0.0")!.Value);
         Assert.Equal(vals.OrderBy(x => x.Key), next.OrderBy(x => x.Key));
-        next = Overlay(vals, Complete(vals, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0"));
+        next = NrNexusFg.Overlay(vals, Complete(vals, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0"));
         Assert.Equal((Algorithm.XessFg, Output.IntelSdk), ReadRoute(next, "3.0.0")!.Value);
         Assert.Equal("3", next[Model]); // inactive model and algorithm settings are retained
         Assert.Equal("2", next[FrayxelQuality]); Assert.Equal("5", next[Input]);

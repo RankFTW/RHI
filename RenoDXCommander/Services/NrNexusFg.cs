@@ -52,6 +52,21 @@ internal static class NrNexusFg
     }
     internal static int ModelMaximum(string? version) => HasFrayxel(version) ? 3 : 2;
 
+    internal static bool StreamlineDynamic(IReadOnlyDictionary<string, string> vals, string? version)
+    {
+        if (!IsV3(version)) return IsV2(version) && Number(vals, SlDynamic, 0, 1, 0) == 1;
+        // Mirrors v3.0.0 fg_route_config.hpp MfgRate: an explicit historical
+        // fixed rate must not turn into Auto just because Dynamic is absent.
+        var rate = new[] { SlDynamic, SlMultiplier, SlDynamicTarget, SlDynamicMaximum };
+        var local = new[] { XefgFrames, XefgAuto, "NRIndependentXeFGDynamicMaxMultiplier",
+            VfgMultiplier, VfgAuto, "NRIndependentVFGDynamicMaxMultiplier", "NRIndependentFGDynamicTargetFps" };
+        var backend = Number(vals, Backend, 0, 3, -1);
+        bool legacy = backend == 1 && Number(vals, XefgStreamline, 0, 1, 0) == 1;
+        bool previouslyIndependent = backend >= 0 ? backend != 3 : Number(vals, Model, 0, 3, -1) < 0;
+        bool implicitAuto = !rate.Any(vals.ContainsKey) && !legacy && !(previouslyIndependent && local.Any(vals.ContainsKey));
+        return Number(vals, SlDynamic, 0, 1, implicitAuto ? 1 : 0) == 1;
+    }
+
     internal static IReadOnlyList<string> KnownKeys(string? version)
     {
         var keys = KnownKeys(IsV2(version)).ToList();
@@ -217,9 +232,17 @@ internal static class NrNexusFg
         {
             if (changes.ContainsKey(TensorCore)) all[TensorCoreVersion] = "1";
             bool route = changes.Any(kv => (kv.Key.Equals(Backend, StringComparison.OrdinalIgnoreCase)
-                || kv.Key.Equals(Model, StringComparison.OrdinalIgnoreCase))
+                || kv.Key.Equals(Model, StringComparison.OrdinalIgnoreCase)
+                || kv.Key.Equals(XefgPacing, StringComparison.OrdinalIgnoreCase))
                 && current.GetValueOrDefault(kv.Key) != kv.Value);
-            if (route && current.ContainsKey(PendingEdit)) all[PendingEdit] = null;
+            if (route)
+            {
+                // Same retired route keys as v3.0.0 FgRouteSelectionChanges.
+                if (current.ContainsKey(XefgStreamline)) all[XefgStreamline] = null;
+                if (current.ContainsKey(PendingEdit)) all[PendingEdit] = null;
+                if (changes.GetValueOrDefault(Backend) == "2" && current.ContainsKey(VfgPreferDriver))
+                    all[VfgPreferDriver] = null;
+            }
         }
         return all;
     }
