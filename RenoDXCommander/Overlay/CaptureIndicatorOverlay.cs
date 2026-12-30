@@ -20,19 +20,14 @@ internal sealed class CaptureIndicatorOverlay : IDisposable
 
     private const uint WM_NCHITTEST = 0x0084;
     private const uint WM_MOUSEACTIVATE = 0x0021;
-    private const uint WM_TIMER = 0x0113;
     private const uint WM_APP_UPDATE = 0x8001;
     private const uint WM_CLOSE = 0x0010;
     private const uint WM_DESTROY = 0x0002;
     private const int HTTRANSPARENT = -1;
     private const int MA_NOACTIVATE = 3;
     private static readonly IntPtr HWND_TOPMOST = new(-1);
-    private const uint SWP_NOSIZE = 0x0001;
-    private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_SHOWWINDOW = 0x0040;
-    private static readonly UIntPtr TopmostTimerId = new(1);
-    private const uint TopmostTimerMs = 1500;
 
     private const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
     private const uint ULW_ALPHA = 0x00000002;
@@ -147,7 +142,6 @@ internal sealed class CaptureIndicatorOverlay : IDisposable
 
         if (!green && !red)
         {
-            KillTimer(hwnd, TopmostTimerId);
             ShowWindow(hwnd, SW_HIDE);
             return;
         }
@@ -171,7 +165,6 @@ internal sealed class CaptureIndicatorOverlay : IDisposable
 
         RenderPill(hwnd, x, y, w, h, green, red);
         SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-        SetTimer(hwnd, TopmostTimerId, TopmostTimerMs, IntPtr.Zero);
         CrashReporter.Log($"[CaptureIndicatorOverlay] Shown (green={green}, red={red}, corner={corner}, rect={x},{y} {w}x{h})");
     }
 
@@ -322,11 +315,7 @@ internal sealed class CaptureIndicatorOverlay : IDisposable
             case WM_APP_UPDATE:
                 _activeInstance?.ApplyUpdate(hwnd);
                 return IntPtr.Zero;
-            case WM_TIMER:
-                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                return IntPtr.Zero;
             case WM_CLOSE:
-                KillTimer(hwnd, TopmostTimerId);
                 DestroyWindow(hwnd);
                 return IntPtr.Zero;
             case WM_DESTROY:

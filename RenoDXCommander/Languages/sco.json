@@ -6851,5 +6851,13 @@
   "Izueh (experimental)": "Izueh (experimental)",
   "Luma repository": "Luma repository",
   "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Luma repository set tae {0}. Refresh or check for updates tae load builds fae it.",
-  "Official (Filoppi)": "Official (Filoppi)"
+  "Official (Filoppi)": "Official (Filoppi)",
+  "Automatically discover and reconstruct scene data. Direct inputs and supported estimation remain available when off.": "Automatically find an' reconstruct scene data. Direct inputs an' supported estimation stay available when aff.",
+  "Enhanced HUD protection": "Enhanced HUD protection",
+  "Frayxel-FG quality": "Frayxel-FG quality",
+  "Frayxel-FG quality with NVIDIA Streamline output.": "Frayxel-FG quality wi’ NVIDIA Streamline output.",
+  "Optional extra HUD protection for Frayxel-FG.": "Optional extra HUD protection for Frayxel-FG.",
+  "Scene Feed": "Scene Feed",
+  "Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Shows a wee green dot in the chosen screen corner while Instant Replay is armed (excluded fae recordin's an' never steals game focus). Aff by default because on-screen overlays can stop Hardware Independent Flip (MPO) in some games.",
+  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Shows a wee red dot in the chosen screen corner while recordin' (excluded fae recordin's an' never steals game focus). Aff by default because on-screen overlays can stop Hardware Independent Flip (MPO) in some games."
 }

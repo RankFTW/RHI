@@ -140,9 +140,10 @@ internal sealed partial class DetailLayoutHost
                     Foreground = TabsTheme.B(TabsTheme.TextPrimary),
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 });
+                var sizeText = sizeMb >= 1024.0 ? $"{sizeMb / 1024.0:0.00} GB" : $"{sizeMb:0.0} MB";
                 info.Children.Add(new TextBlock
                 {
-                    Text = $"{fi.LastWriteTime:g} · {sizeMb:0.1} MB" + (isReplay ? " · " + L("Replay") : ""),
+                    Text = $"{fi.LastWriteTime:g} · {sizeText}" + (isReplay ? " · " + L("Replay") : ""),
                     FontSize = 11,
                     Foreground = TabsTheme.B(TabsTheme.TextMuted),
                 });

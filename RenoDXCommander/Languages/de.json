@@ -6883,5 +6883,13 @@
   "Izueh (experimental)": "Izueh (experimentell)",
   "Luma repository": "Luma-Repository",
   "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Luma-Repository auf {0} gesetzt. Aktualisiere oder suche nach Updates, um Builds daraus zu laden.",
-  "Official (Filoppi)": "Offiziell (Filoppi)"
+  "Official (Filoppi)": "Offiziell (Filoppi)",
+  "Automatically discover and reconstruct scene data. Direct inputs and supported estimation remain available when off.": "Szenendaten automatisch erkennen und rekonstruieren. Direkte Eingaben und unterstützte Schätzungen bleiben beim Ausschalten verfügbar.",
+  "Enhanced HUD protection": "Erweiterter HUD-Schutz",
+  "Frayxel-FG quality": "Frayxel-FG-Qualität",
+  "Frayxel-FG quality with NVIDIA Streamline output.": "Qualität von Frayxel-FG mit NVIDIA-Streamline-Ausgabe.",
+  "Optional extra HUD protection for Frayxel-FG.": "Optionaler zusätzlicher HUD-Schutz für Frayxel-FG.",
+  "Scene Feed": "Scene Feed",
+  "Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Zeigt einen kleinen grünen Punkt in der gewählten Bildschirmecke an, solange Instant Replay aktiv ist (wird nicht mit aufgenommen und stiehlt keinen Spielfokus). Standardmäßig aus, da Bildschirm-Overlays in manchen Spielen Hardware Independent Flip (MPO) verhindern können.",
+  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Zeigt einen kleinen roten Punkt in der gewählten Bildschirmecke an, solange eine Aufnahme läuft (wird nicht mit aufgenommen und stiehlt keinen Spielfokus). Standardmäßig aus, da Bildschirm-Overlays in manchen Spielen Hardware Independent Flip (MPO) verhindern können."
 }
