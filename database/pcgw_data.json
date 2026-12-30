@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56405,
-  "generated": "2026-12-30T06:37:21Z",
+  "game_count": 56408,
+  "generated": "2026-12-30T12:33:28Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -8752,6 +8752,10 @@
     "Ananias Roguelike": {
       "steam_appid": 372080
     },
+    "Ananta": {
+      "steam_appid": 4814120,
+      "engine": "Unity"
+    },
     "Anarchy Arcade": {
       "steam_appid": 266430,
       "dx9": true,
@@ -16550,11 +16554,11 @@
     "Batman Forever: The Arcade Game": {},
     "Batman Returns": {},
     "Batman: Arkham Asylum": {
-      "steam_appid": 35010,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Eidos\\Batman Arkham Asylum\\BmGame\\Config\\, %USERPROFILE%\\Documents\\Square Enix\\Batman Arkham Asylum GOTY\\BmGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 35010,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\Eidos\\Batman Arkham Asylum\\BmGame\\Config\\, %USERPROFILE%\\Documents\\Square Enix\\Batman Arkham Asylum GOTY\\BmGame\\Config\\"
     },
     "Batman: Arkham City": {
       "steam_appid": 57400,
@@ -50172,6 +50176,11 @@
     "Drive Switch Evade": {
       "steam_appid": 881980
     },
+    "Drive UP: Together": {
+      "dx11": true,
+      "steam_appid": 4058120,
+      "engine": "Unity"
+    },
     "Drive for Your Life": {
       "steam_appid": 1053650,
       "engine": "Unity"
@@ -59257,10 +59266,10 @@
       "engine": "Gamebryo (TES Engine)"
     },
     "Fallout 4": {
-      "steam_appid": 377160,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Fallout4\\",
-      "engine": "Creation Engine"
+      "steam_appid": 377160,
+      "engine": "Creation Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Fallout4\\"
     },
     "Fallout 4 VR": {
       "steam_appid": 611660,
@@ -61519,11 +61528,11 @@
       "engine": "Unreal Engine 4"
     },
     "Final Fantasy VII Remake Intergrade": {
-      "steam_appid": 1462040,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REMAKE\\Saved\\Config\\WindowsNoEditor\\",
+      "steam_appid": 1462040,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REMAKE\\WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REMAKE\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Final Fantasy VII Revelation": {
       "steam_appid": 4354570,
@@ -104777,12 +104786,12 @@
       "steam_appid": 1027050
     },
     "Middle-earth: Shadow of Mordor": {
-      "steam_appid": 241930,
       "dx11": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\WB Games\\Shadow of Mordor\\",
-      "engine": "LithTech Jupiter EX"
+      "steam_appid": 241930,
+      "engine": "LithTech Jupiter EX",
+      "config_path": "%USERPROFILE%\\Documents\\WB Games\\Shadow of Mordor\\"
     },
     "Middle-earth: Shadow of War": {
       "steam_appid": 356190,
@@ -113828,8 +113837,8 @@
     },
     "Nicktoons Winners Cup Racing": {
       "dx9": true,
-      "config_path": "<path-to-game>\\ogre.cfg<br><path-to-game>\\nickoptions.cfg",
-      "engine": "Ogre"
+      "engine": "Ogre",
+      "config_path": "<path-to-game>\\ogre.cfg<br><path-to-game>\\nickoptions.cfg"
     },
     "Nicky - The Home Alone Golf Ball": {
       "steam_appid": 829370,
@@ -140314,10 +140323,10 @@
       "engine": "X-Ray Engine"
     },
     "S.T.A.L.K.E.R.: Shadow of Chernobyl": {
-      "steam_appid": 4500,
       "dx9": true,
-      "config_path": "%PUBLIC%\\Documents\\stalker-shoc\\",
-      "engine": "X-Ray Engine"
+      "steam_appid": 4500,
+      "engine": "X-Ray Engine",
+      "config_path": "%PUBLIC%\\Documents\\stalker-shoc\\"
     },
     "S.T.A.L.K.E.R.: Shadow of Chornobyl Enhanced Edition": {
       "dx12": true,
@@ -157445,8 +157454,8 @@
       "engine": "Virtools"
     },
     "Still Life 2": {
-      "steam_appid": 46490,
       "dx9": true,
+      "steam_appid": 46490,
       "config_path": "<path-to-game>\\EXTDataSave"
     },
     "Still Not Dead": {
@@ -158867,11 +158876,11 @@
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Main Loop videogames\\Submersed"
     },
     "Subnautica": {
-      "steam_appid": 264710,
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\SNAppData\\SavedGames\\options\\options.bin",
-      "engine": "Unity"
+      "steam_appid": 264710,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\SNAppData\\SavedGames\\options\\options.bin"
     },
     "Subnautica 2": {
       "steam_appid": 1962700,
@@ -164422,10 +164431,10 @@
       "steam_appid": 445070
     },
     "Tattletail": {
-      "steam_appid": 568090,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Waygetter Electronics\\Tattletail",
-      "engine": "Unity"
+      "steam_appid": 568090,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Waygetter Electronics\\Tattletail"
     },
     "Tattoo Tycoon": {
       "steam_appid": 2375260
@@ -171691,6 +171700,11 @@
       "config_path": "<path-to-game>\\Save\\global.sav, <path-to-game>\\shipofharkinian.json",
       "engine": "libultraship"
     },
+    "The Legend of Zelda: Twilight Princess (Courage Reborn)": {
+      "vulkan": true,
+      "opengl": true,
+      "config_path": "<path-to-game>\\config.ini"
+    },
     "The Legend of Zelda: Twilight Princess (Dusklight)": {
       "dx11": true,
       "dx12": true,
@@ -173635,10 +173649,10 @@
       "engine": "Unity"
     },
     "The Quarry": {
-      "steam_appid": 1577120,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TheQuarry\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1577120,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\TheQuarry\\Saved\\Config\\WindowsNoEditor\\"
     },
     "The Quarter Game": {
       "steam_appid": 703630
@@ -191137,9 +191151,9 @@
       "steam_appid": 410390
     },
     "Warhaven": {
-      "steam_appid": 2107670,
       "dx11": true,
       "dx12": true,
+      "steam_appid": 2107670,
       "engine": "Unreal Engine 4"
     },
     "Warhawks: European Theater": {
@@ -197508,8 +197522,8 @@
       "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\yso_win\\"
     },
     "Ys Seven": {
-      "steam_appid": 587100,
       "dx9": true,
+      "steam_appid": 587100,
       "config_path": "<path-to-game>\\savedata\\systemdata.dat"
     },
     "Ys V: Lost Kefin, Kingdom of Sand": {},

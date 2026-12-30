@@ -6718,5 +6718,19 @@
   "What RHI does when a game starts, Display Modes and Display Layouts.": "X'jagħmel RHI meta tibda logħba, Display Modes u Display Layouts.",
   "Windows startup, Admin Mode, language, controller support and update schedule.": "Bidu ma' Windows, Admin Mode, lingwa, appoġġ tal-kontrollur u skeda tal-aġġornamenti.",
   "Zero-copy GPU gameplay recording, Instant Replay, HDR snipping and hotkeys.": "Reġistrazzjoni tal-logħob zero-copy bil-GPU, Instant Replay, HDR snipping u hotkeys.",
-  "ZeroHook and Starlit Observatory integration and updates.": "Integrazzjoni u aġġornamenti ta' ZeroHook u Starlit Observatory."
+  "ZeroHook and Starlit Observatory integration and updates.": "Integrazzjoni u aġġornamenti ta' ZeroHook u Starlit Observatory.",
+  "Found {0} file(s) in:\n{1}\n\nMove them to the new folder?\n{2}": "Instabu {0} fajl(s) f':\n{1}\n\nTrid tmexxihom fil-folder il-ġdid?\n{2}",
+  "Keep in old folder": "Żomm fil-folder il-qadim",
+  "Move existing recordings?": "Tmexxi r-reġistrazzjonijiet eżistenti?",
+  "Move files": "Mexxi l-fajls",
+  "Moved {0} file(s) ({1} skipped — may be in use or already exist).": "Tmexxew {0} fajl(s) ({1} maqbuża — jistgħu jkunu qed jintużaw jew diġà jeżistu).",
+  "Moved {0} file(s) to {1}": "Tmexxew {0} fajl(s) għal {1}",
+  "Pick where RHI saves recorded clips, Instant Replays and HDR snips.": "Agħżel fejn RHI jissejvja l-klips, l-Instant Replays u l-HDR snips.",
+  "Reset back to the default Videos\\RHI folder.": "Irrisettja lura għall-folder default Videos\\RHI.",
+  "128 kbps (AAC)": "128 kbps (AAC)",
+  "192 kbps (AAC)": "192 kbps (AAC)",
+  "192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC.": "192 kbps (AAC) huwa l-ogħla bitrate integrat ta' Windows AAC u jaħdem kullimkien (Discord, browsers, telefowns). 128 kbps (AAC) jagħmel fajls ftit iżgħar. Lossless (FLAC) jirrekordja awdjo perfett ta' 48 kHz għal edituri tal-vidjo u VLC.",
+  "Audio quality": "Kwalità tal-awdjo",
+  "Captures game and Windows system audio via WASAPI loopback (48 kHz stereo, with automatic 5.1/7.1 downmix).": "Jaqbad l-awdjo tal-logħba u tas-sistema Windows permezz ta' WASAPI loopback (48 kHz stereo, b'downmix awtomatiku ta' 5.1/7.1).",
+  "Lossless (FLAC)": "Lossless (FLAC)"
 }
