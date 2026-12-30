@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56404,
-  "generated": "2026-12-29T18:32:01Z",
+  "generated": "2026-12-30T00:43:03Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -4753,8 +4753,8 @@
     },
     "Adrenalin: Extreme Show": {
       "dx9": true,
-      "config_path": "<path-to-game>\\settings.ini",
-      "engine": "Dagor Engine"
+      "engine": "Dagor Engine",
+      "config_path": "<path-to-game>\\settings.ini"
     },
     "Adrenaline Adventure": {
       "steam_appid": 555760
@@ -5780,8 +5780,8 @@
     },
     "Age of Pirates: Caribbean Tales": {
       "steam_appid": 817460,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "Storm"
+      "engine": "Storm",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Age of Pixels": {
       "steam_appid": 1077250
@@ -11244,10 +11244,10 @@
       "steam_appid": 952930
     },
     "Arma 2": {
-      "steam_appid": 33900,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\ARMA 2\\ArmA2.cfg, %USERPROFILE%\\Documents\\ARMA 2\\ArmA2OA.cfg",
-      "engine": "Real Virtuality"
+      "steam_appid": 33900,
+      "engine": "Real Virtuality",
+      "config_path": "%USERPROFILE%\\Documents\\ARMA 2\\ArmA2.cfg, %USERPROFILE%\\Documents\\ARMA 2\\ArmA2OA.cfg"
     },
     "Arma 3": {
       "steam_appid": 107410,
@@ -18867,10 +18867,10 @@
       "engine": "Voyager"
     },
     "Beyond Good & Evil: 20th Anniversary Edition": {
-      "steam_appid": 2556990,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Beyond Good & Evil - 20th Anniversary Edition",
-      "engine": "Jade"
+      "steam_appid": 2556990,
+      "engine": "Jade",
+      "config_path": "%USERPROFILE%\\Saved Games\\Beyond Good & Evil - 20th Anniversary Edition"
     },
     "Beyond Gravity": {
       "steam_appid": 317510,
@@ -24829,11 +24829,11 @@
       "steam_appid": 1117420
     },
     "Brütal Legend": {
-      "steam_appid": 225260,
       "dx9": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\Doublefine\\BrutalLegend\\screen.dat",
-      "engine": "Buddha"
+      "steam_appid": 225260,
+      "engine": "Buddha",
+      "config_path": "%APPDATA%\\Doublefine\\BrutalLegend\\screen.dat"
     },
     "BuKnight: The Order of the Golden Crest": {
       "opengl": true,
@@ -61473,8 +61473,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY TACTICS - The Ivalice Chronicles\\Steam\\<user-id>\\"
     },
     "Final Fantasy Type-0 HD": {
-      "steam_appid": 340170,
       "dx11": true,
+      "steam_appid": 340170,
       "config_path": "%LOCALAPPDATA%\\SquareEnix\\FinalFantasyType-0HD\\save\\SYSTEMDATA\\TYPE0SYS.BIN"
     },
     "Final Fantasy V": {
@@ -69862,10 +69862,10 @@
       "engine": "XNA"
     },
     "Gnosia": {
-      "steam_appid": 1608290,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\PLAYISM\\Gnosia, %USERPROFILE%\\AppData\\LocalLow\\Playism\\Gnosia\\save\\setting\\",
-      "engine": "Unity"
+      "steam_appid": 1608290,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\PLAYISM\\Gnosia, %USERPROFILE%\\AppData\\LocalLow\\Playism\\Gnosia\\save\\setting\\"
     },
     "Gnrblex": {
       "steam_appid": 1060560
@@ -75009,8 +75009,8 @@
       "steam_appid": 845520
     },
     "Hard to Be a God": {
-      "steam_appid": 391030,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 391030
     },
     "Hard-Life": {
       "steam_appid": 850870,
@@ -94375,11 +94375,11 @@
       "engine": "Nu2"
     },
     "Lego The Incredibles": {
-      "steam_appid": 818320,
       "dx9": true,
       "dx11": true,
-      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO The Incredibles\\",
-      "engine": "Nu2"
+      "steam_appid": 818320,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO The Incredibles\\"
     },
     "Lego The Lord of the Rings": {
       "steam_appid": 214510,
@@ -103195,10 +103195,10 @@
       "dx9": true
     },
     "Megabonk": {
-      "steam_appid": 3405340,
       "dx11": true,
       "dx12": true,
       "opengl": true,
+      "steam_appid": 3405340,
       "engine": "Unity"
     },
     "Megabyte Punch": {
@@ -126713,10 +126713,10 @@
       "engine": "Unreal Engine 4"
     },
     "Postal III": {
-      "steam_appid": 10220,
       "dx9": true,
-      "config_path": "<path-to-game>\\p3\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 10220,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\p3\\cfg\\"
     },
     "Postal Redux": {
       "steam_appid": 401680,
@@ -136844,8 +136844,8 @@
       "steam_appid": 670490
     },
     "Rise of Nations": {
-      "config_path": "%APPDATA%\\Microsoft Games\\Rise of Nations\\",
-      "engine": "Big Huge Engine"
+      "engine": "Big Huge Engine",
+      "config_path": "%APPDATA%\\Microsoft Games\\Rise of Nations\\"
     },
     "Rise of Nations: Extended Edition": {
       "steam_appid": 287450,
@@ -143272,14 +143272,14 @@
     },
     "Sea Dogs": {
       "steam_appid": 764670,
-      "config_path": "<path-to-game>\\engine.ini",
-      "engine": "Storm"
+      "engine": "Storm",
+      "config_path": "<path-to-game>\\engine.ini"
     },
     "Sea Dogs: To Each His Own": {
-      "steam_appid": 223330,
       "dx9": true,
-      "config_path": "<path-to-game>\\engine.ini",
-      "engine": "Storm"
+      "steam_appid": 223330,
+      "engine": "Storm",
+      "config_path": "<path-to-game>\\engine.ini"
     },
     "Sea Explorer": {
       "steam_appid": 846210
@@ -151918,10 +151918,10 @@
       "engine": "Unreal Engine 4"
     },
     "South Park: The Fractured but Whole": {
-      "steam_appid": 488790,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\SouthPark - The Fractured but Whole\\*.cfg",
-      "engine": "Snowdrop"
+      "steam_appid": 488790,
+      "engine": "Snowdrop",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\SouthPark - The Fractured but Whole\\*.cfg"
     },
     "South Park: The Stick of Truth": {
       "steam_appid": 213670,
@@ -159194,10 +159194,10 @@
       "steam_appid": 847940
     },
     "Sulfur": {
-      "steam_appid": 2124120,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Perfect Random\\Sulfur\\PlayerSetting_*",
-      "engine": "Unity"
+      "steam_appid": 2124120,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Perfect Random\\Sulfur\\PlayerSetting_*"
     },
     "Sullen": {
       "steam_appid": 547210
@@ -163073,10 +163073,10 @@
       "engine": "Merkury"
     },
     "TY the Tasmanian Tiger 2": {
-      "steam_appid": 411970,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ty the Tasmanian Tiger 2\\",
-      "engine": "Merkury"
+      "steam_appid": 411970,
+      "engine": "Merkury",
+      "config_path": "%USERPROFILE%\\Documents\\Ty the Tasmanian Tiger 2\\"
     },
     "TY the Tasmanian Tiger 3": {
       "steam_appid": 411980,
@@ -171738,10 +171738,11 @@
       "engine": "Nu2"
     },
     "The Lego Ninjago Movie Video Game": {
-      "steam_appid": 640590,
+      "dx9": true,
       "dx11": true,
-      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\The LEGO Ninjago Movie Video Game\\PCCONFIG.TXT",
-      "engine": "Nu2"
+      "steam_appid": 640590,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\The LEGO Ninjago Movie Video Game\\PCCONFIG.TXT"
     },
     "The Leisure of Grisaia": {
       "steam_appid": 460160,
