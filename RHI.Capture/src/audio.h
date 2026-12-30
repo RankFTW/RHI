@@ -120,6 +120,31 @@ struct Input {
                     return 0.f;
                 return value(data + i * stride + min(channel, channels - 1) * bits / 8);
             };
+            auto readStereo = [&](int i) -> Stereo {
+                if (flags & AUDCLNT_BUFFERFLAGS_SILENT)
+                    return {0.f, 0.f};
+                if (channels == 1) {
+                    float m = read(i, 0);
+                    return {m, m};
+                }
+                if (channels == 2)
+                    return {read(i, 0), read(i, 1)};
+                // Proper surround-to-stereo downmix (FL=0, FR=1, FC=2, LFE=3, BL=4, BR=5, SL=6, SR=7)
+                float fl = read(i, 0), fr = read(i, 1);
+                if (channels >= 6) {
+                    float fc = read(i, 2), lfe = read(i, 3), bl = read(i, 4), br = read(i, 5);
+                    float sl = channels >= 8 ? read(i, 6) : 0.f;
+                    float sr = channels >= 8 ? read(i, 7) : 0.f;
+                    float l = (fl + 0.7071f * fc + 0.5f * lfe + 0.7071f * bl + 0.7071f * sl) * 0.7071f;
+                    float r = (fr + 0.7071f * fc + 0.5f * lfe + 0.7071f * br + 0.7071f * sr) * 0.7071f;
+                    return {l, r};
+                }
+                if (channels >= 4) {
+                    float bl = read(i, 2), br = read(i, 3);
+                    return {(fl + 0.7071f * bl) * 0.85f, (fr + 0.7071f * br) * 0.85f};
+                }
+                return {fl, fr};
+            };
             if (start > first + rate * 2) {
                 queue.clear();
                 first = start;
@@ -129,10 +154,9 @@ struct Input {
             for (Tick i = max<Tick>(0, first + Tick(queue.size()) - start); i < count; ++i) {
                 double x = double(i) * inputRate / rate;
                 int a = min(int(frames) - 1, int(x)), b = min(a + 1, int(frames) - 1);
-                Stereo pair{};
-                for (int c = 0; c < 2; c++)
-                    pair[c] = lerp(read(a, c), read(b, c), float(x - a));
-                queue.push_back(pair);
+                auto sa = readStereo(a), sb = readStereo(b);
+                float frac = float(x - a);
+                queue.push_back({lerp(sa[0], sb[0], frac), lerp(sa[1], sb[1], frac)});
             }
             check_hresult(capture->ReleaseBuffer(frames));
         }
@@ -157,7 +181,50 @@ struct Aac {
     DWORD capacity = 0;
     Tick produced = 0;
     int track;
-    explicit Aac(int id) : track(id) {
+    bool isFlac = false;
+    Bytes *flacStreamInfo = nullptr;
+    Aac(int id, const wstring &audioCodec, int bitrateKbps, Bytes *streamInfoOut = nullptr)
+        : track(id), isFlac(audioCodec == L"flac"), flacStreamInfo(streamInfoOut) {
+        if (isFlac && tryInitFlac())
+            return;
+        isFlac = false;
+        initAac(bitrateKbps);
+    }
+    bool tryInitFlac() {
+        try {
+            Activations a;
+            MFT_REGISTER_TYPE_INFO type{MFMediaType_Audio, MFAudioFormat_FLAC};
+            if (FAILED(MFTEnumEx(MFT_CATEGORY_AUDIO_ENCODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_SORTANDFILTER,
+                                 nullptr, &type, &a.list, &a.count)) || !a.count)
+                return false;
+            if (FAILED(a.list[0]->ActivateObject(IID_PPV_ARGS(mft.put()))))
+                return false;
+            auto inMt = media(MFMediaType_Audio, MFAudioFormat_PCM);
+            inMt->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
+            inMt->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate);
+            inMt->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+            inMt->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 4);
+            inMt->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, rate * 4);
+            if (FAILED(mft->SetInputType(0, inMt.get(), 0)))
+                return false;
+            auto outMt = media(MFMediaType_Audio, MFAudioFormat_FLAC);
+            outMt->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
+            outMt->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate);
+            outMt->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
+            if (FAILED(mft->SetOutputType(0, outMt.get(), 0)))
+                return false;
+            MFT_OUTPUT_STREAM_INFO info{};
+            check_hresult(mft->GetOutputStreamInfo(0, &info));
+            capacity = max<DWORD>(info.cbSize, 65536);
+            check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0));
+            check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0));
+            return true;
+        } catch (...) {
+            mft = nullptr;
+            return false;
+        }
+    }
+    void initAac(int bitrateKbps) {
         Activations a;
         MFT_REGISTER_TYPE_INFO type{MFMediaType_Audio, MFAudioFormat_AAC};
         check_hresult(MFTEnumEx(MFT_CATEGORY_AUDIO_ENCODER, MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_SORTANDFILTER,
@@ -165,12 +232,13 @@ struct Aac {
         if (!a.count)
             fail(L"no_encoder", L"Media Foundation AAC encoder unavailable");
         check_hresult(a.list[0]->ActivateObject(IID_PPV_ARGS(mft.put())));
+        UINT bytesPerSec = bitrateKbps <= 128 ? 16000u : bitrateKbps <= 160 ? 20000u : 24000u;
         for (bool compressed : {false, true}) {
             auto mt = media(MFMediaType_Audio, compressed ? MFAudioFormat_AAC : MFAudioFormat_PCM);
             mt->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2);
             mt->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate);
             mt->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
-            mt->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, compressed ? 24000 : rate * 4);
+            mt->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, compressed ? bytesPerSec : rate * 4);
             if (compressed) {
                 mt->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 0);
                 mt->SetUINT32(MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0x29);
@@ -192,9 +260,38 @@ struct Aac {
             auto s = output(mft.get(), capacity, changed);
             if (!s)
                 break;
-            Tick t = produced * second / rate;
-            produced += block;
-            emit({track, t, produced * second / rate - t, true, encoded(s.get())});
+            auto bytes = encoded(s.get());
+            if (isFlac && bytes && bytes->size() >= 4 && memcmp(bytes->data(), "fLaC", 4) == 0) {
+                // Strip leading FLAC stream header + metadata blocks (capture STREAMINFO for dfLa)
+                size_t pos = 4;
+                while (pos + 4 <= bytes->size()) {
+                    uint8_t hdr = (*bytes)[pos];
+                    bool last = (hdr & 0x80) != 0;
+                    uint8_t btype = hdr & 0x7f;
+                    size_t blen = (size_t((*bytes)[pos + 1]) << 16) | (size_t((*bytes)[pos + 2]) << 8) | (*bytes)[pos + 3];
+                    pos += 4;
+                    if (btype == 0 && blen == 34 && pos + 34 <= bytes->size() && flacStreamInfo && flacStreamInfo->empty())
+                        flacStreamInfo->assign(bytes->begin() + pos, bytes->begin() + pos + 34);
+                    pos += blen;
+                    if (last)
+                        break;
+                }
+                if (pos >= bytes->size())
+                    continue;
+                bytes = make_shared<Bytes>(bytes->begin() + pos, bytes->end());
+            }
+            if (!bytes || bytes->empty())
+                continue;
+            LONGLONG sampleDur = 0;
+            if (isFlac && SUCCEEDED(s->GetSampleDuration(&sampleDur)) && sampleDur > 0) {
+                Tick t = produced;
+                produced += sampleDur;
+                emit({track, t, sampleDur, true, move(bytes)});
+            } else {
+                Tick t = produced * second / rate;
+                produced += block;
+                emit({track, t, produced * second / rate - t, true, move(bytes)});
+            }
         }
     }
     void feed(const array<int16_t, block * 2> &pcm, Tick offset, const Emit &emit) {
@@ -208,7 +305,7 @@ struct Aac {
         b->SetCurrentLength(sizeof(pcm));
         s->SetSampleTime(offset * second / rate);
         s->SetSampleDuration(block * second / rate);
-        check(mft->ProcessInput(0, s.get(), 0), L"AAC encode");
+        check(mft->ProcessInput(0, s.get(), 0), isFlac ? L"FLAC encode" : L"AAC encode");
         pull(emit);
     }
     void finish(const Emit &emit) {
@@ -227,8 +324,14 @@ struct Audio {
         if (o.microphone)
             mic = make_unique<Input>(true, o.mic);
         f.audios = (system || mic) ? (system && mic && o.separate ? 2 : 1) : 0;
-        for (int i = 1; i <= f.audios; i++)
-            enc.push_back(make_unique<Aac>(i));
+        f.audioCodec = o.audioCodec;
+        f.audioBitrateKbps = o.audioBitrateKbps;
+        for (int i = 1; i <= f.audios; i++) {
+            auto e = make_unique<Aac>(i, o.audioCodec, o.audioBitrateKbps, &f.flacStreamInfo);
+            if (!e->isFlac)
+                f.audioCodec = L"aac";
+            enc.push_back(move(e));
+        }
     }
     void pump(Tick epoch, Tick until, const Emit &emit, bool end = false) {
         if (enc.empty())

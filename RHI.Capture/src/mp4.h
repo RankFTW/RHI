@@ -44,6 +44,98 @@ struct Boxes : Bytes {
 };
 struct Config {
     map<int, Bytes> headers;
+    // Patch NVENC/hardware AV1 OBU_SEQUENCE_HEADER in-place when the encoder pads
+    // max_frame_width/max_frame_height above the actual coded dimensions (e.g. NVENC
+    // clamps max_frame_width >= 1920, max_frame_height >= 1080 even for small region snips,
+    // causing VLC to render the clip tiny in a 1920x1080 black window and mobile hardware
+    // AV1 decoders like Google Pixel to display green stride-corrupted stripes).
+    static void patchAv1SeqHeader(uint8_t *payload, size_t len, int targetW, int targetH) {
+        if (!payload || len < 6 || targetW < 1 || targetH < 1)
+            return;
+        size_t totalBits = len * 8;
+        size_t pos = 0;
+        bool ok = true;
+        auto read = [&](int n) -> uint32_t {
+            if (pos + size_t(n) > totalBits) {
+                ok = false;
+                return 0;
+            }
+            uint32_t v = 0;
+            for (int i = 0; i < n; ++i) {
+                size_t bit = pos++;
+                v = (v << 1) | ((payload[bit >> 3] >> (7 - (bit & 7))) & 1u);
+            }
+            return v;
+        };
+        auto skip = [&](int n) {
+            if (pos + size_t(n) > totalBits)
+                ok = false;
+            else
+                pos += size_t(n);
+        };
+        auto write = [&](size_t at, int n, uint32_t val) {
+            for (int i = 0; i < n; ++i) {
+                size_t bit = at + size_t(i);
+                uint32_t b = (val >> (n - 1 - i)) & 1u;
+                uint8_t mask = uint8_t(1u << (7 - (bit & 7)));
+                if (b)
+                    payload[bit >> 3] |= mask;
+                else
+                    payload[bit >> 3] &= uint8_t(~mask);
+            }
+        };
+
+        read(3); // seq_profile
+        read(1); // still_picture
+        bool reduced = read(1) != 0;
+        if (reduced) {
+            skip(5); // seq_level_idx[0]
+        } else {
+            bool timing = read(1) != 0;
+            bool decModel = false;
+            int bufDelayBits = 0;
+            if (timing) {
+                skip(32); // num_units_in_display_tick
+                skip(32); // time_scale
+                if (read(1)) { // equal_picture_interval -> uvlc()
+                    int lz = 0;
+                    while (ok && !read(1) && lz < 32)
+                        ++lz;
+                    if (lz < 32)
+                        skip(lz);
+                }
+                decModel = read(1) != 0;
+                if (decModel) {
+                    bufDelayBits = int(read(5)) + 1;
+                    skip(32 + 5 + 5);
+                }
+            }
+            bool initDelay = read(1) != 0;
+            int opCount = int(read(5)) + 1;
+            for (int op = 0; op < opCount && ok; ++op) {
+                skip(12); // operating_point_idc
+                uint32_t lvl = read(5);
+                if (lvl > 7)
+                    skip(1); // seq_tier
+                if (decModel && read(1))
+                    skip(bufDelayBits * 2 + 1);
+                if (initDelay && read(1))
+                    skip(4);
+            }
+        }
+        int fwBits = int(read(4)) + 1;
+        int fhBits = int(read(4)) + 1;
+        size_t wPos = pos;
+        int maxW = int(read(fwBits)) + 1;
+        size_t hPos = pos;
+        int maxH = int(read(fhBits)) + 1;
+        if (!ok)
+            return;
+        if (targetW <= maxW && targetH <= maxH && (targetW < maxW || targetH < maxH)) {
+            write(wPos, fwBits, uint32_t(targetW - 1));
+            write(hPos, fhBits, uint32_t(targetH - 1));
+        }
+    }
     // Convert Annex B start codes to four-byte lengths. Keep the parameter
     // sets in-band as well as in the init segment, including on replay seeks.
     void prepare(Packet &p, const Format &f) {
@@ -51,32 +143,54 @@ struct Config {
             return;
         auto &b = *p.data;
         if (f.codec == L"av1") {
-            if (p.key || headers.empty()) {
-                size_t i = 0;
-                while (i < b.size()) {
-                    auto begin = i;
-                    uint8_t h = b[i++];
-                    if (h & 4)
-                        ++i;
-                    if (!(h & 2))
+            Bytes cleaned;
+            bool stripped = false;
+            size_t i = 0;
+            while (i < b.size()) {
+                auto begin = i;
+                uint8_t h = b[i++];
+                if (h & 4) {
+                    if (i >= b.size())
                         break;
-                    size_t len = 0;
-                    for (unsigned shift = 0; shift < 56 && i < b.size(); shift += 7) {
-                        auto x = b[i++];
-                        len |= size_t(x & 127) << shift;
-                        if (!(x & 128))
-                            break;
-                    }
-                    if (i > b.size() || len > b.size() - i)
-                        break;
-                    if (((h >> 3) & 15) == 1) {
-                        headers[1] = Bytes(b.begin() + begin, b.begin() + i + len);
-                        p.key = true;
-                        break;
-                    }
-                    i += len;
+                    ++i;
                 }
+                if (!(h & 2)) {
+                    if (stripped)
+                        cleaned.insert(cleaned.end(), b.begin() + begin, b.end());
+                    break;
+                }
+                size_t len = 0;
+                for (unsigned shift = 0; shift < 56 && i < b.size(); shift += 7) {
+                    auto x = b[i++];
+                    len |= size_t(x & 127) << shift;
+                    if (!(x & 128))
+                        break;
+                }
+                if (i > b.size() || len > b.size() - i)
+                    break;
+                int obuType = (h >> 3) & 15;
+                size_t end = i + len;
+                if (obuType == 2) {
+                    // Strip OBU_TEMPORAL_DELIMITER per AV1-ISOBMFF Section 2.4
+                    if (!stripped) {
+                        cleaned.reserve(b.size());
+                        cleaned.insert(cleaned.end(), b.begin(), b.begin() + begin);
+                        stripped = true;
+                    }
+                    i = end;
+                    continue;
+                }
+                if (obuType == 1) {
+                    patchAv1SeqHeader(b.data() + i, len, f.w, f.h);
+                    headers[1] = Bytes(b.begin() + begin, b.begin() + end);
+                    p.key = true;
+                }
+                if (stripped)
+                    cleaned.insert(cleaned.end(), b.begin() + begin, b.begin() + end);
+                i = end;
             }
+            if (stripped && !cleaned.empty())
+                b.swap(cleaned);
             return;
         }
         bool hevc = f.codec == L"hevc";
@@ -239,36 +353,67 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
                     b.box("stsd", [&] {
                         b.u32(0);
                         b.u32(1);
-                        if (audio)
-                            b.box("mp4a", [&] {
-                                b.zero(6);
-                                b.u16(1);
-                                b.zero(8);
-                                b.u16(2);
-                                b.u16(16);
-                                b.u32(0);
-                                b.u32(48000u << 16);
-                                b.box("esds", [&] {
+                        if (audio) {
+                            if (f.audioCodec == L"flac") {
+                                b.box("fLaC", [&] {
+                                    b.zero(6);
+                                    b.u16(1);
+                                    b.zero(8);
+                                    b.u16(2);
+                                    b.u16(16);
                                     b.u32(0);
-                                    b.u8(3);
-                                    b.u8(25);
-                                    b.u16(track + 1);
-                                    b.u8(0);
-                                    b.u8(4);
-                                    b.u8(17);
-                                    b.u8(0x40);
-                                    b.u8(0x15);
-                                    b.zero(3);
-                                    b.u32(192000);
-                                    b.u32(192000);
-                                    b.u8(5);
-                                    b.u8(2);
-                                    b.u16(0x1190);
-                                    b.u8(6);
-                                    b.u8(1);
-                                    b.u8(2);
+                                    b.u32(48000u << 16);
+                                    b.box("dfLa", [&] {
+                                        b.u32(0);
+                                        b.u8(0x80);
+                                        b.u8(0);
+                                        b.u8(0);
+                                        b.u8(34);
+                                        if (f.flacStreamInfo.size() == 34) {
+                                            b.add(f.flacStreamInfo);
+                                        } else {
+                                            b.u16(16);
+                                            b.u16(65535);
+                                            b.zero(6);
+                                            uint64_t packed = (uint64_t(48000) << 44) | (uint64_t(1) << 41) | (uint64_t(15) << 36);
+                                            b.u64(packed);
+                                            b.zero(16);
+                                        }
+                                    });
                                 });
-                            });
+                            } else {
+                                uint32_t bps = uint32_t(f.audioBitrateKbps > 0 ? f.audioBitrateKbps : 192) * 1000u;
+                                b.box("mp4a", [&] {
+                                    b.zero(6);
+                                    b.u16(1);
+                                    b.zero(8);
+                                    b.u16(2);
+                                    b.u16(16);
+                                    b.u32(0);
+                                    b.u32(48000u << 16);
+                                    b.box("esds", [&] {
+                                        b.u32(0);
+                                        b.u8(3);
+                                        b.u8(25);
+                                        b.u16(track + 1);
+                                        b.u8(0);
+                                        b.u8(4);
+                                        b.u8(17);
+                                        b.u8(0x40);
+                                        b.u8(0x15);
+                                        b.zero(3);
+                                        b.u32(bps);
+                                        b.u32(bps);
+                                        b.u8(5);
+                                        b.u8(2);
+                                        b.u16(0x1190);
+                                        b.u8(6);
+                                        b.u8(1);
+                                        b.u8(2);
+                                    });
+                                });
+                            }
+                        }
                         else
                             b.box(f.codec == L"av1"    ? "av01"
                                   : f.codec == L"h264" ? "avc3"

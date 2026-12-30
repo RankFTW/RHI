@@ -463,6 +463,8 @@ public sealed class CaptureService : ICaptureService
         obj["bitrateMbps"] = Math.Clamp(o.BitrateMbps, 2, 200);
         obj["includeCursor"] = o.IncludeCursor;
         obj["captureAudio"] = o.CaptureAudio;
+        obj["audioCodec"] = string.IsNullOrWhiteSpace(o.AudioCodec) ? "aac" : o.AudioCodec;
+        obj["audioBitrateKbps"] = Math.Clamp(o.AudioBitrateKbps, 96, 192);
         obj["captureMic"] = o.CaptureMic;
         obj["micDeviceId"] = o.MicDeviceId ?? "";
         obj["separateMicTrack"] = o.SeparateMicTrack;

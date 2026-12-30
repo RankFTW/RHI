@@ -160,11 +160,17 @@ class Screen {
             open(nullptr, o);
         }
         int sx = 0, sy = 0, sw = size.Width, sh = size.Height;
-        if (o.cropW > 0 && o.cropH > 0) {
-            sx = clamp(o.cropX, 0, max(0, size.Width - 2));
-            sy = clamp(o.cropY, 0, max(0, size.Height - 2));
-            sw = clamp(o.cropW, 2, size.Width - sx);
-            sh = clamp(o.cropH, 2, size.Height - sy);
+        bool isRegion = o.cropW > 0 && o.cropH > 0;
+        if (isRegion) {
+            // Hardware AV1/HEVC encoders (NVENC/AMF/QSV) and mobile hardware decoders (e.g. Android Pixel)
+            // require 16-pixel aligned dimensions; unaligned widths produce green right-edge padding and
+            // broken playback on hardware decoders. Snap the crop itself to 16px for 1:1 sharpness.
+            int maxW = max(16, size.Width & ~15);
+            int maxH = max(16, size.Height & ~15);
+            sw = clamp((o.cropW + 8) & ~15, 16, maxW);
+            sh = clamp((o.cropH + 8) & ~15, 16, maxH);
+            sx = clamp(o.cropX, 0, max(0, size.Width - sw));
+            sy = clamp(o.cropY, 0, max(0, size.Height - sh));
         }
         cropX = sx;
         cropY = sy;
@@ -174,8 +180,14 @@ class Screen {
         uvRect[1] = float(sy) / float(size.Height);
         uvRect[2] = float(sw) / float(size.Width);
         uvRect[3] = float(sh) / float(size.Height);
-        f.h = max(2, (o.height ? min(sh, o.height) : sh) & ~1);
-        f.w = max(2, int(round(double(sw) * f.h / sh / 2)) * 2);
+        if (isRegion) {
+            f.h = max(16, (o.height ? min(sh, o.height) : sh) & ~15);
+            f.w = max(16, (int(round(double(sw) * f.h / sh)) + 8) & ~15);
+        } else {
+            // Keep standard 1080p exact (1080 % 8 == 0) while ensuring width is always 16px-aligned
+            f.h = max(16, (o.height ? min(sh, o.height) : sh) & ~7);
+            f.w = max(16, (int(round(double(sw) * f.h / sh)) + 8) & ~15);
+        }
         f.hdr = g.hdr && o.hdrMode == L"auto";
         f.fps = o.fps;
         f.codec = o.codec;
