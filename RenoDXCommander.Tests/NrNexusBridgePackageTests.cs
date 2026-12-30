@@ -171,11 +171,11 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             data.Length, "sha256:" + Hash(data));
     }
 
-    private Assets Make(string? fault = null, bool local = false, bool withSr = false, bool schema2 = false)
+    private Assets Make(string? fault = null, bool local = false, bool withSr = false, bool schema2 = false, string version = Version)
     {
         string suffix = local ? "-local-dev" : "";
-        string tag = local ? "unpublished" : "v" + Version;
-        string stem = $"v{Version}-{Source[..8]}{suffix}";
+        string tag = local ? "unpublished" : "v" + version;
+        string stem = $"v{version}-{Source[..8]}{suffix}";
         var kit = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             [Front32] = Pe(Front32, x86: fault != "bits"),
@@ -227,7 +227,7 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
         {
             ["renodx-dlss5.addon64"] = Pe("renodx-dlss5.addon64"),
             ["reshade-shaders/Shaders/NR Nexus.fx"] = [1],
-            ["NR-Nexus/VERSION.txt"] = Encoding.UTF8.GetBytes($"Version: {Version}\nTag: {tag}\nSource: {(fault == "source" ? "different" : Source)}\n"),
+            ["NR-Nexus/VERSION.txt"] = Encoding.UTF8.GetBytes($"Version: {version}\nTag: {tag}\nSource: {(fault == "source" ? "different" : Source)}\n"),
             ["NR-Nexus/DEPENDENCIES.json"] = [2],
             ["NR-Nexus/nexus-temporal.dll"] = Pe("nexus-temporal.dll"),
             [Nr] = Pe("nvngx_dlssnr.dll"),
@@ -240,9 +240,9 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             full.Add(name, bytes);
         kit["licenses/Vulkan-Headers/Apache-2.0.txt"] = [11];
         var fullPath = Zip("NR-Nexus-" + stem + "-windows-x64.zip", full);
-        var corePath = Zip($"RHI-Nexus-v{Version}-core.zip", full.Where(p => p.Key != Nr).ToDictionary());
+        var corePath = Zip($"RHI-Nexus-v{version}-core.zip", full.Where(p => p.Key != Nr).ToDictionary());
         static Package.Asset Asset(string path) => new(Path.GetFileName(path), new FileInfo(path).Length, Hash(File.ReadAllBytes(path)));
-        var index = new Package.Index(1, Version, Asset(fullPath), Asset(corePath),
+        var index = new Package.Index(1, version, Asset(fullPath), Asset(corePath),
             new() { ["dlssnr"] = new("1", "test", "https://example.invalid/") },
             full.Select(pair => new Package.Row(pair.Key, pair.Key.StartsWith("licenses/", StringComparison.Ordinal)
                 ? "NR-Nexus/" + pair.Key : pair.Key, pair.Value.Length, Hash(pair.Value),
@@ -251,7 +251,7 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
         File.WriteAllBytes(indexPath, Encode(index));
         kit["Bridge/PAYLOAD.json"] = Encode(new
         {
-            schema = schema2 && fault != "mixed-schema" ? 2 : 1, version = Version, tag, source = Source, fullSha256 = index.Full.Sha256,
+            schema = schema2 && fault != "mixed-schema" ? 2 : 1, version = version, tag, source = Source, fullSha256 = index.Full.Sha256,
             coreSha256 = fault == "base" ? Hash([45]) : index.Core.Sha256,
             files = kit.Select(pair => new { path = pair.Key, bytes = pair.Value.Length, sha256 = Hash(pair.Value) }),
         });

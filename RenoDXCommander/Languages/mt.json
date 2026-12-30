@@ -6718,5 +6718,11 @@
   "What RHI does when a game starts, Display Modes and Display Layouts.": "X'jagħmel RHI meta tibda logħba, Display Modes u Display Layouts.",
   "Windows startup, Admin Mode, language, controller support and update schedule.": "Bidu ma' Windows, Admin Mode, lingwa, appoġġ tal-kontrollur u skeda tal-aġġornamenti.",
   "Zero-copy GPU gameplay recording, Instant Replay, HDR snipping and hotkeys.": "Reġistrazzjoni tal-logħob zero-copy bil-GPU, Instant Replay, HDR snipping u hotkeys.",
-  "ZeroHook and Starlit Observatory integration and updates.": "Integrazzjoni u aġġornamenti ta' ZeroHook u Starlit Observatory."
+  "ZeroHook and Starlit Observatory integration and updates.": "Integrazzjoni u aġġornamenti ta' ZeroHook u Starlit Observatory.",
+  "Automatically discover and reconstruct scene data. Direct inputs and supported estimation remain available when off.": "Sib u rrikostruwixxi awtomatikament id-data tax-xena. L-inputs diretti u l-istima appoġġjata jibqgħu disponibbli meta mitfi.",
+  "Enhanced HUD protection": "Protezzjoni mtejba tal-HUD",
+  "Frayxel-FG quality": "Kwalità ta' Frayxel-FG",
+  "Frayxel-FG quality with NVIDIA Streamline output.": "Kwalità ta' Frayxel-FG bl-output ta' NVIDIA Streamline.",
+  "Optional extra HUD protection for Frayxel-FG.": "Protezzjoni addizzjonali fakultattiva tal-HUD għal Frayxel-FG.",
+  "Scene Feed": "Scene Feed"
 }

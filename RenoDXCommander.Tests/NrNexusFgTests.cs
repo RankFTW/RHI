@@ -79,6 +79,61 @@ public class NrNexusFgTests : IDisposable
         Assert.DoesNotContain(XefgStreamline, KnownKeys(v2: true));
     }
 
+    [Theory]
+    [InlineData("1.9.1", false, false, 1, 4)]
+    [InlineData("2.0.0", false, false, 1, 4)]
+    [InlineData("2.2.0", false, true, 1, 4)]
+    [InlineData("2.3.0", false, true, 1, 4)]
+    [InlineData("3.0.0", true, true, 2, 5)]
+    [InlineData("4.0.0", false, false, 1, 4)]
+    public void InstalledVersion_SelectsActualChoices(string version, bool v3, bool frayxel, int fullscreen, int input)
+    {
+        Assert.Equal(v3, IsV3(version));
+        Assert.Equal(frayxel, HasFrayxel(version));
+        Assert.Equal(fullscreen, FullscreenMaximum(version));
+        Assert.Equal(input, InputMaximum(version));
+        Assert.Equal(v3, KnownKeys(version).Contains(SceneFeed));
+        Assert.Equal(frayxel, KnownKeys(version).Contains(FrayxelQuality));
+        Assert.Equal(!v3 && KnownVersion(version), KnownKeys(version).Contains(OpticalFlow));
+    }
+
+    [Fact]
+    public void V3AutoAndLegacyEnabled_PreserveExplicitAndUnknownValues()
+    {
+        var vals = Vals((Fullscreen, "2"), (Input, "5"), (Enabled, "2"), (SceneFeed, "0"),
+            (OpticalFlow, "1"), (Backend, "3"), (Model, "3"), (FrayxelHud, "1"));
+        Assert.Equal(2, Selection(vals, Fullscreen, 0, FullscreenMaximum("3.0.0"), 2));
+        Assert.Equal(5, Selection(vals, Input, 0, InputMaximum("3.0.0"), 5));
+        Assert.Equal(1, EnabledSelection(vals, "3.0.0"));
+        Assert.Equal(2, EnabledSelection(vals, "2.3.0"));
+        Assert.Equal(2, Selection(Vals(), Fullscreen, 0, 2, 2));
+        Assert.Equal(-1, Selection(Vals((Fullscreen, "")), Fullscreen, 0, 2, 2));
+        Assert.Equal(-1, Selection(Vals((Input, "9")), Input, 0, 5, 5));
+        Assert.Equal(new[] { SceneFeed }, Complete(vals, new Dictionary<string, string?> { [SceneFeed] = "1" }, "3.0.0").Keys);
+        Assert.Equal("2", vals[Enabled]);
+        Assert.Null(ReadRoute(Vals((Backend, "3"), (Model, "7")), "3.0.0"));
+        Assert.Null(ReadRoute(vals, "4.0.0"));
+        Assert.Equal(new[] { SceneFeed }, Complete(vals, new Dictionary<string, string?> { [SceneFeed] = "1" }, "4.0.0").Keys);
+    }
+
+    [Fact]
+    public void Frayxel_RouteUpdatesOnlyItsRequiredKeys()
+    {
+        var vals = Vals((Backend, "3"), (Model, "3"), (FrayxelQuality, "2"), (FrayxelHud, "1"),
+            (Input, "5"), (SlMultiplier, "4"), (SlDynamic, "1"));
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(vals, "3.0.0")!.Value);
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(vals, "2.3.0")!.Value);
+        Assert.Null(ReadRoute(vals, "2.0.0"));
+        Assert.Equal(new[] { Output.Streamline }, OutputsFor(Algorithm.Frayxel));
+        var next = Overlay(vals, Complete(vals, RouteChanges(Algorithm.Frayxel, Output.Nexus), "3.0.0"));
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(next, "3.0.0")!.Value);
+        Assert.Equal(vals.OrderBy(x => x.Key), next.OrderBy(x => x.Key));
+        next = Overlay(vals, Complete(vals, RouteChanges(Algorithm.XessFg, Output.IntelSdk), "3.0.0"));
+        Assert.Equal((Algorithm.XessFg, Output.IntelSdk), ReadRoute(next, "3.0.0")!.Value);
+        Assert.Equal("3", next[Model]); // inactive model and algorithm settings are retained
+        Assert.Equal("2", next[FrayxelQuality]); Assert.Equal("5", next[Input]);
+    }
+
     [Fact]
     public void WriteIniValues_ChangesOnlyItsSection()
     {

@@ -5,6 +5,12 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.8 Beta
+
+### Bug Fixes
+
+- **NR Nexus 3.0 settings:** the cog and component-config now use the installed version’s Auto fullscreen, automatic FG input, Scene Feed and Frayxel-FG settings without rewriting other choices. Older NR Nexus versions retain their own options.
+
 ## v2.9.7.7
 
 ### New

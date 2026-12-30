@@ -1,10 +1,10 @@
-// NrNexusFg.cs -- NR Nexus's frame generation settings ([RenoDX.DLSS5] in reshade.ini) as NR Nexus 2.0 reads them
+// NrNexusFg.cs -- NR Nexus's frame generation settings ([RenoDX.DLSS5] in reshade.ini) as NR Nexus reads them (version-specific)
 // (fg_route_config.hpp / fg_route_persistence.hpp in williamstosh/DLSS5-NR-Nexus). The ⚙ and RHI.Cli's component-config
 // both write through Complete, so a change always comes with the keys that belong to it.
 //
 // A route = the algorithm that makes the frames + the output that shows them:
 //   NRIndependentFGBackend 0 AMD FSR, 1 XeSS-FG on its own, 2 NVIDIA VFG on its own, 3 NVIDIA Streamline (the default)
-//   NRDLSSMFGModel (backend 3 only) 0 DLSS-G, 1 XeSS-FG (the default), 2 NVIDIA VFG
+//   NRDLSSMFGModel (backend 3 only) 0 DLSS-G, 1 XeSS-FG (the default), 2 NVIDIA VFG, 3 Frayxel-FG (2.2+)
 //   NRIndependentXeFGHighMultiplierPacing (backend 1 only) 1 Intel SDK, 3 Nexus
 // Each backend has its own multiplier keys. Streamline Dynamic (NRDLSSMFGDynamic*) needs 2.0.
 
@@ -14,7 +14,7 @@ namespace RenoDXCommander.Services;
 
 internal static class NrNexusFg
 {
-    internal enum Algorithm { XessFg, DlssG, Vfg, Fsr }
+    internal enum Algorithm { XessFg, DlssG, Vfg, Fsr, Frayxel }
     internal enum Output { Streamline, IntelSdk, Nexus, AmdFsr }
 
     internal const string Enabled = "NRIndependentFG";
@@ -22,6 +22,59 @@ internal static class NrNexusFg
     internal const string Backend = "NRIndependentFGBackend";
     internal const string Model = "NRDLSSMFGModel";
     internal const string OpticalFlow = "NRTemporalGuideEstimation";
+    internal const string SceneFeed = "NRSceneFeed";
+    internal const string FrayxelQuality = "NRIndependentFGFrayxelQuality";
+    internal const string FrayxelHud = "NRIndependentFGFrayxelHudProtection";
+    internal const string Fullscreen = "NRFullscreenMode";
+
+    // Frozen Nexus v3.0.0 and v2.2/v2.3 runtime declarations (fg_input.hpp,
+    // ui/independent_fg_panel.hpp, dlssnr.hpp) and the versioned installer contract.
+    internal static Version? ParseVersion(string? version) =>
+        Version.TryParse(version?.Split('-', '+')[0], out var v) ? v : null;
+    internal static bool IsV3(string? version) => ParseVersion(version) is { Major: 3, Minor: 0, Build: 0 };
+    internal static bool HasFrayxel(string? version) => IsV3(version) || ParseVersion(version) is { Major: 2, Minor: >= 2 };
+    internal static bool KnownVersion(string? version) => ParseVersion(version) is { Major: 1 or 2 } || IsV3(version);
+
+    // A missing value uses the installed version's default. A saved but invalid
+    // value has no selected choice; do not present or persist a fabricated value.
+    internal static int Selection(IReadOnlyDictionary<string, string> vals, string key, int min, int max, int fallback) =>
+        vals.ContainsKey(key) ? Number(vals, key, min, max, -1) : fallback;
+
+    internal static int FullscreenMaximum(string? version) => IsV3(version) ? 2 : 1;
+    internal static int InputMaximum(string? version) => IsV3(version) ? 5 : 4;
+    internal static int EnabledMaximum(string? version) => 2;
+    // v3 still reads historical Native-only=2 as enabled, but presents a
+    // single On/Off control. A new UI change writes 0 or 1 only.
+    internal static int EnabledSelection(IReadOnlyDictionary<string, string> vals, string? version)
+    {
+        int value = Selection(vals, Enabled, 0, EnabledMaximum(version), 0);
+        return IsV3(version) && value == 2 ? 1 : value;
+    }
+    internal static int ModelMaximum(string? version) => HasFrayxel(version) ? 3 : 2;
+
+    internal static IReadOnlyList<string> KnownKeys(string? version)
+    {
+        var keys = KnownKeys(IsV2(version)).ToList();
+        if (!KnownVersion(version) || IsV3(version)) keys.Remove(OpticalFlow);
+        if (IsV3(version)) keys.Add(SceneFeed);
+        if (HasFrayxel(version)) keys.AddRange([FrayxelQuality, FrayxelHud]);
+        return keys;
+    }
+
+    // Only these changed settings need the version-specific value rules. Other
+    // existing raw settings retain component-config's existing behavior.
+    internal static int? ValueMaximum(string key, string? version) =>
+        !KnownVersion(version) ? null : key.Equals(Fullscreen, StringComparison.OrdinalIgnoreCase) ? FullscreenMaximum(version)
+        : key.Equals(Input, StringComparison.OrdinalIgnoreCase) ? InputMaximum(version)
+        : key.Equals(Enabled, StringComparison.OrdinalIgnoreCase) ? EnabledMaximum(version)
+        : key.Equals(Model, StringComparison.OrdinalIgnoreCase) ? ModelMaximum(version)
+        : key.Equals(SceneFeed, StringComparison.OrdinalIgnoreCase) && IsV3(version) ? 1
+        : key.Equals(FrayxelQuality, StringComparison.OrdinalIgnoreCase) && HasFrayxel(version) ? 2
+        : key.Equals(FrayxelHud, StringComparison.OrdinalIgnoreCase) && HasFrayxel(version) ? 1
+        : null;
+
+    internal static bool ValidChoice(string value, int maximum) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 0 && n <= maximum;
     internal const string SlMultiplier = "NRDLSSMFGMultiplier";
     internal const string SlDynamic = "NRDLSSMFGDynamic";
     internal const string SlDynamicMaximum = "NRDLSSMFGDynamicMaximum";
@@ -78,15 +131,25 @@ internal static class NrNexusFg
             0 => (Algorithm.Fsr, Output.AmdFsr),
             1 => (Algorithm.XessFg, Number(vals, XefgPacing, 0, 3, 0) >= 2 ? Output.Nexus : Output.IntelSdk),
             2 => (Algorithm.Vfg, Output.Nexus),
-            _ => (Number(vals, Model, 0, 2, 1) switch { 0 => Algorithm.DlssG, 2 => Algorithm.Vfg, _ => Algorithm.XessFg }, Output.Streamline),
+            _ => (Number(vals, Model, 0, 3, 1) switch { 0 => Algorithm.DlssG, 2 => Algorithm.Vfg, 3 => Algorithm.Frayxel, _ => Algorithm.XessFg }, Output.Streamline),
         };
+
+    // Read through the exact installed version. An unknown explicit route is
+    // left unselected; an unrelated edit must not convert it to XeSS-FG.
+    internal static (Algorithm Algorithm, Output Output)? ReadRoute(IReadOnlyDictionary<string, string> vals, string? version)
+    {
+        var backend = Selection(vals, Backend, 0, 3, 3);
+        if (backend < 0 || (backend == 3 && Selection(vals, Model, 0, ModelMaximum(version), 1) < 0)
+            || (backend == 1 && Selection(vals, XefgPacing, 0, 3, 0) < 0)) return null;
+        return ReadRoute(vals);
+    }
 
     /// <summary>The keys that select a route. An output the algorithm doesn't offer becomes its recommended one.</summary>
     internal static Dictionary<string, string?> RouteChanges(Algorithm algorithm, Output output)
     {
         if (!OutputsFor(algorithm).Contains(output)) output = OutputsFor(algorithm)[0];
         if (output == Output.Streamline)
-            return new() { [Backend] = "3", [Model] = algorithm switch { Algorithm.DlssG => "0", Algorithm.Vfg => "2", _ => "1" } };
+            return new() { [Backend] = "3", [Model] = algorithm switch { Algorithm.DlssG => "0", Algorithm.Vfg => "2", Algorithm.Frayxel => "3", _ => "1" } };
         return algorithm switch
         {
             Algorithm.XessFg => new() { [Backend] = "1", [XefgPacing] = output == Output.Nexus ? "3" : "1" },
@@ -141,6 +204,22 @@ internal static class NrNexusFg
             if (current.ContainsKey(XefgStreamline)) all[XefgStreamline] = null;
             if (current.ContainsKey(VfgPreferDriver)) all[VfgPreferDriver] = null;
             if (current.ContainsKey(PendingEdit)) all[PendingEdit] = null;
+        }
+        return all;
+    }
+
+    internal static Dictionary<string, string?> Complete(IReadOnlyDictionary<string, string> current,
+        IReadOnlyDictionary<string, string?> changes, string? version)
+    {
+        if (KnownVersion(version) && !IsV3(version)) return Complete(current, changes, IsV2(version));
+        var all = new Dictionary<string, string?>(changes, StringComparer.OrdinalIgnoreCase);
+        if (IsV3(version))
+        {
+            if (changes.ContainsKey(TensorCore)) all[TensorCoreVersion] = "1";
+            bool route = changes.Any(kv => (kv.Key.Equals(Backend, StringComparison.OrdinalIgnoreCase)
+                || kv.Key.Equals(Model, StringComparison.OrdinalIgnoreCase))
+                && current.GetValueOrDefault(kv.Key) != kv.Value);
+            if (route && current.ContainsKey(PendingEdit)) all[PendingEdit] = null;
         }
         return all;
     }
