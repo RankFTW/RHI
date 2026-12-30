@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RHI — ReShade HDR Installer for PC Games</title>
-<meta name="description" content="One free, open-source Windows app to detect your game library across 8 storefronts and manage ReShade, RenoDX & Luma HDR, DLSS 5 Neural Rendering, DLSS/Streamline DLLs, ReLimiter, OptiScaler, Gyro4All, and NVIDIA Driver Settings.">
+<meta name="description" content="One free, open-source Windows app to detect your game library across 8 storefronts and manage ReShade (incl. Async), RenoDX & Luma HDR, built-in 10-bit HDR10 Gameplay Recording, Instant Replay & HDR Snipping, DLSS 5 Neural Rendering, DLSS/Streamline DLLs, ReLimiter, OptiScaler, Anti-Deadzone, Gyro4All, and NVIDIA Driver Settings.">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="RHI — ReShade HDR Installer">
-<meta property="og:description" content="Manage ReShade, RenoDX & Luma HDR, DLSS 5 Neural Rendering & Neural Sliders, DLSS/Streamline DLLs, ReLimiter, OptiScaler, and NVIDIA Driver Settings across 8 storefronts.">
+<meta property="og:description" content="HDR mods, ReShade, DLSS 5 Neural Rendering, built-in 10-bit HDR10 Gameplay Recording, Instant Replay & HDR Snipping (replacing ShadowPlay & ShareX), ReLimiter, OptiScaler, and NVIDIA Driver Settings across 8 storefronts.">
 <meta property="og:image" content="https://rankftw.github.io/RHI/assets/og-image.png?v=2">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,6 +27,7 @@
     </a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#features">Features</a>
+      <a href="#capture">Recording</a>
       <a href="#neural">Neural Rendering</a>
       <a href="#safety">Safety</a>
       <a href="#install">Install</a>
@@ -52,12 +53,13 @@
             <span>Now over 1 million downloads</span>
           </div>
         </div>
-        <h1>Every HDR mod, upscaler, and frame limiter — in one place.</h1>
+        <h1>Every HDR mod, upscaler, recorder, and frame limiter — in one place.</h1>
         <p class="lede">
-          RHI scans your PC across 8 storefronts and installs, updates, and cleanly removes
-          <strong>ReShade</strong>, <strong>RenoDX &amp; Luma HDR</strong>, <strong>DLSS 5 Neural Rendering</strong>,
+          RHI scans your PC across 8 storefronts and manages
+          <strong>ReShade (incl. Async)</strong>, <strong>RenoDX &amp; Luma HDR</strong>, <strong>10-bit HDR10 Gameplay Recording, Instant Replay &amp; HDR Snipping</strong>
+          (replacing NVIDIA ShadowPlay, ShareX &amp; Snipping Tool), <strong>DLSS 5 Neural Rendering</strong>,
           <strong>DLSS / Streamline DLLs</strong>, <strong>ReLimiter</strong>, <strong>OptiScaler</strong>,
-          <strong>Gyro4All</strong>, and <strong>NVIDIA Driver Settings</strong> — with automatic backups and zero manual DLL hunting.
+          <strong>Anti-Deadzone &amp; Gyro4All</strong>, and <strong>NVIDIA Driver Settings</strong> — with automatic backups and zero manual DLL hunting.
         </p>
         <div class="cta">
           <a class="btn" href="download/">Download for Windows</a>
@@ -118,9 +120,9 @@
       <div class="grid-3">
         <article class="card">
           <h3>ReShade, RenoDX &amp; Luma HDR</h3>
-          <p>Matches your games against the RenoDX and Luma wikis, installs the right DirectX, OpenGL, or Vulkan build, manages 100+ shader packs and add-ons, and keeps everything updated in one click.</p>
+          <p>Matches your games against the RenoDX and Luma wikis, installs Stable, Nightly, <strong>ReShade Async</strong> (auto-updating), Legacy, No Addons or Custom builds across DirectX, OpenGL &amp; Vulkan, and manages 80+ shader packs and add-ons.</p>
           <div class="pill-row">
-            <span class="chip blue">Auto prerequisites</span>
+            <span class="chip blue">ReShade Async</span>
             <span class="chip">Vulkan layer</span>
             <span class="chip">Shader picker</span>
           </div>
@@ -128,7 +130,7 @@
 
         <article class="card">
           <h3>DLSS / Streamline &amp; NVIDIA Profiles</h3>
-          <p>Swap DLSS SR, RR, FG, NR, and Streamline DLLs per game or across your whole library. Configure NVAPI presets (J/K/E), custom render scales, FPS caps, VSync, Low Latency, and Multi Frame Gen FG Mode.</p>
+          <p>Swap DLSS SR, RR, FG, NR, and Streamline DLLs per game or across your whole library. Configure NVAPI presets (J/K/L/M/E), custom render scales, FPS caps, VSync, Low Latency, Multi Frame Gen, and driver updates without the NVIDIA App.</p>
           <div class="pill-row">
             <span class="chip blue">Batch deploy</span>
             <span class="chip">NVAPI presets</span>
@@ -146,33 +148,75 @@
         </article>
 
         <article class="card">
-          <h3>OptiScaler, Wrappers &amp; Gyro4All</h3>
-          <p>Manage OptiScaler (including presets and forks), DXVK, dgVoodoo2, Ultimate ASI Loader, MFG Unlocks, and Gyro4All controller gyro aiming — all with automatic backups and clean removal.</p>
+          <h3>OptiScaler, Wrappers &amp; Controller Tools</h3>
+          <p>Manage OptiScaler (presets &amp; forks), HSF (DLSS-G, XeMFG &amp; ANR), DXVK (Lilium HDR default), dgVoodoo2, Ultimate ASI Loader, <strong>Anti-Deadzone</strong> (XInput, DirectInput 8, WGI &amp; native DualSense / DS4), and <strong>Gyro4All</strong>.</p>
           <div class="pill-row">
-            <span class="chip">OptiScaler</span>
-            <span class="chip">DXVK / dgVoodoo2</span>
+            <span class="chip">OptiScaler &amp; HSF</span>
+            <span class="chip blue">Anti-Deadzone</span>
             <span class="chip">Gyro4All</span>
           </div>
         </article>
 
         <article class="card">
-          <h3>ZeroHook &amp; Ultra+ Mod Manager</h3>
-          <p>Launch <strong>ZeroHook</strong> (system-wide overlay hook blocker &amp; live DLL inspector, downloaded with checksum verification) and <strong>Ultra+ Mod Manager</strong> straight from RHI's top bar — with automatic download if not installed yet.</p>
+          <h3>ZeroHook, Starlit Observatory &amp; Ultra+</h3>
+          <p>Launch <strong>ZeroHook</strong> (overlay hook blocker &amp; live DLL inspector), <strong>Starlit Observatory</strong> (drive writes, per-app VRAM &amp; SSD health), and <strong>Ultra+ Mod Manager</strong> straight from RHI's top bar with automatic downloads and updates.</p>
           <div class="pill-row">
             <span class="chip blue">ZeroHook</span>
-            <span class="chip blue">Ultra+ Manager</span>
-            <span class="chip">One-click launch</span>
+            <span class="chip blue">Starlit Observatory</span>
+            <span class="chip">Ultra+ Manager</span>
           </div>
         </article>
 
         <article class="card">
-          <h3>Spotlight, Overlay &amp; Gamepad</h3>
-          <p>Switch between Classic+, Tabs, and Spotlight layouts with Steam &amp; SteamGridDB artwork, Steam &amp; Xbox achievements, full controller navigation (Xbox, DualSense, Steam Controller), an in-game RHI overlay, portable mode, and 5 languages.</p>
+          <h3>Spotlight, Quick Switch &amp; Clean Settings</h3>
+          <p>Classic+, Tabs, and Spotlight layouts with Steam &amp; SteamGridDB art, <strong>Suspend &amp; Resume (Quick Switch)</strong>, in-game RHI Overlay, Steam &amp; Xbox achievements, <strong>redesigned Settings</strong> (Quick Settings home + 16 focused pages), portable mode, and 11 languages.</p>
           <div class="pill-row">
-            <span class="chip green">3 layouts</span>
+            <span class="chip green">Quick Switch</span>
             <span class="chip">RHI Overlay</span>
-            <span class="chip">Portable</span>
-            <span class="chip">5 languages</span>
+            <span class="chip">11 languages</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gameplay Recording, Instant Replay & HDR Snipping -->
+  <section class="band alt" id="capture">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Goodbye ShadowPlay · Goodbye ShareX &amp; Snipping Tool</p>
+        <h2>Built-in 10-bit HDR10 Recording, Instant Replay &amp; HDR Snipping.</h2>
+        <p>Zero game DLL injection (100% anti-cheat safe) and zero-copy GPU hardware encoding on NVIDIA (NVENC), AMD (AMF), and Intel (QSV) — built straight into RHI.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>Full Game &amp; Desktop Recording</h3>
+          <p>Capture any game or your full desktop to MP4 (<code>Alt + F9</code>) in native <strong>10-bit HDR10 (HEVC / AV1)</strong>, tonemapped SDR, or SDR-only, with system audio, optional separate mic track, and a <strong>Max file size</strong> cap (99 MB Discord preset or any custom MB limit).</p>
+          <div class="pill-row">
+            <span class="chip green">10-bit HDR10</span>
+            <span class="chip blue">NVENC / AMF / QSV</span>
+            <span class="chip">Max file size cap</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Instant Replay &amp; Alt + Z Flyout</h3>
+          <p>Keep the last 15 s – 5 min rolling in RAM (zero SSD wear) and save clips with <code>Alt + F10</code>. Auto-arms only in games, opens a live <strong>Alt + Z</strong> in-game Recording flyout, and offers optional ShadowPlay-style corner status dots excluded from recordings.</p>
+          <div class="pill-row">
+            <span class="chip blue">RAM buffer</span>
+            <span class="chip">Alt + Z menu</span>
+            <span class="chip">Corner indicators</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Region Recording &amp; Frozen HDR Snips</h3>
+          <p>Hover any window, panel, or monitor and click — or drag any custom box — to <strong>Snip image</strong> (<code>Shift + Alt + S</code>, freezes the screen instantly, true <strong>16-bit HDR PNG</strong> straight to clipboard with optional clipboard-only mode) or <strong>Record region</strong> (<code>Shift + Alt + F9</code>). Browse clips in Spotlight's <strong>Clips</strong> card.</p>
+          <div class="pill-row">
+            <span class="chip green">16-bit HDR PNG</span>
+            <span class="chip">Frozen snips</span>
+            <span class="chip">Clips card</span>
           </div>
         </article>
       </div>
@@ -180,20 +224,21 @@
   </section>
 
   <!-- Neural Rendering -->
-  <section class="band alt" id="neural">
+  <section class="band" id="neural">
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-kicker">DLSS 5 Neural Rendering</p>
-        <h2>Every Neural Rendering method, plus live Neural Sliders.</h2>
-        <p>Pick the right method for any DirectX, Vulkan, or OpenGL game — RHI deploys the add-on, NR DLL, shaders, and companion tools automatically.</p>
+        <h2>Every Neural Rendering method, plus NR Nexus Bridge &amp; Neural Sliders.</h2>
+        <p>Pick the right method for almost any 32-bit or 64-bit DirectDraw, DirectX 8–12, Vulkan, OpenGL, or Glide game — RHI deploys the add-on, NR DLL, converters, shaders, and companion tools automatically.</p>
       </div>
 
       <div class="grid-2">
         <article class="card">
-          <h3>4 Managed NR Methods</h3>
-          <p>Choose <strong>GITC Uplift</strong> (any game, with or without DLSS), <strong>ShortFuse DLSS Tool</strong> (full DLSS + Streamline stack), <strong>DLSS5 Tool</strong> (lightweight DX12, with optional Foveated build), or <strong>DLSS5 Feeder</strong> (synthetic DLSS contract for non-DLSS &amp; 32-bit games). Switch methods cleanly at any time.</p>
+          <h3>5 Managed NR Methods &amp; Legacy Bridge</h3>
+          <p>Choose <strong>GITC Uplift</strong> (default for every game), <strong>NR Nexus &amp; NR Nexus Bridge</strong> (multi-pass DLSS 5, DLSS SR/DLAA, Auto HDR, up to 8× MFG &amp; Reflex across 32/64-bit &amp; legacy APIs with automatic dgVoodoo2 / d3d8to9 / DXVK converters), <strong>ShortFuse DLSS Tool</strong>, <strong>DLSS5 Tool</strong> (with optional Foveated build), or <strong>DLSS5 Feeder</strong>.</p>
           <div class="pill-row">
             <span class="chip green">GITC Uplift</span>
+            <span class="chip blue">NR Nexus &amp; Bridge</span>
             <span class="chip">ShortFuse</span>
             <span class="chip">DLSS5 Tool</span>
             <span class="chip">Feeder</span>
@@ -214,7 +259,7 @@
   </section>
 
   <!-- Safety -->
-  <section class="band" id="safety">
+  <section class="band alt" id="safety">
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-kicker">Built to Protect Your Games</p>
@@ -240,7 +285,7 @@
   </section>
 
   <!-- Install -->
-  <section class="band alt" id="install">
+  <section class="band" id="install">
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-kicker">Getting Started</p>
@@ -256,7 +301,7 @@
         <div class="step">
           <div class="step-num">2</div>
           <h3>Add a Free GitHub Token</h3>
-          <p>In <strong>Settings › Accounts &amp; Data › GitHub token</strong>, paste a free classic GitHub token (no scopes needed) to raise GitHub's rate limit from 60 to 5,000 requests/hour.</p>
+          <p>In <strong>Settings › Accounts &amp; Artwork › GitHub token</strong>, paste a free classic GitHub token (no scopes needed) to raise GitHub's rate limit from 60 to 5,000 requests/hour.</p>
         </div>
         <div class="step">
           <div class="step-num">3</div>
@@ -268,7 +313,7 @@
   </section>
 
   <!-- CLI & MCP -->
-  <section class="band" id="cli">
+  <section class="band alt" id="cli">
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-kicker">Automation &amp; AI Agents</p>
@@ -319,7 +364,7 @@
   </section>
 
   <!-- FAQ -->
-  <section class="band alt" id="faq">
+  <section class="band" id="faq">
     <div class="wrap">
       <div class="sec-head">
         <p class="sec-kicker">Questions</p>
@@ -333,11 +378,11 @@
         </details>
         <details>
           <summary>Is RHI safe to use with multiplayer or anti-cheat games?</summary>
-          <p>Never inject ReShade, mods, or custom DLLs into online multiplayer games with anti-cheat (VAC, EAC, BattlEye, Vanguard, etc.). RHI automatically detects VAC-protected Steam games offline and warns you before installing, and is designed for single-player games.</p>
+          <p>Never inject ReShade, mods, or custom DLLs into online multiplayer games with anti-cheat (VAC, EAC, BattlEye, Vanguard, etc.). RHI automatically detects VAC-protected Steam games offline and warns you before installing. RHI's built-in <strong>Gameplay Recording, Instant Replay &amp; HDR Snipping</strong> uses Windows Graphics Capture with zero DLL injection, so it's 100% anti-cheat safe.</p>
         </details>
         <details>
           <summary>Does RHI work on AMD and Intel GPUs?</summary>
-          <p>Yes — ReShade, RenoDX, Luma HDR, ReLimiter, Display Commander, OptiScaler (with FSR/XeSS), DXVK, dgVoodoo2, and Gyro4All all work on AMD and Intel GPUs. NVIDIA-specific features (NVAPI presets, NVIDIA Driver Settings, DLSS 5) apply to NVIDIA GPUs.</p>
+          <p>Yes — Gameplay Recording &amp; Instant Replay (via AMD AMF &amp; Intel QSV hardware encoding), ReShade (incl. Async), RenoDX, Luma HDR, ReLimiter, Display Commander, OptiScaler (with FSR/XeSS), DXVK, dgVoodoo2, Anti-Deadzone, and Gyro4All all work on AMD and Intel GPUs. NVIDIA-specific features (NVAPI presets, NVIDIA Driver Settings, DLSS 5) apply to NVIDIA GPUs.</p>
         </details>
         <details>
           <summary>How cleanly does RHI uninstall mods?</summary>
@@ -345,7 +390,7 @@
         </details>
         <details>
           <summary>Can I run RHI in portable / self-contained mode?</summary>
-          <p>Yes. Choose self-contained mode during first-run setup, or switch at any time under <strong>Settings › Tools &amp; Maintenance › Data location</strong> to store all settings, caches, and staged mods in a <code>Data</code> folder next to <code>RHI.exe</code>.</p>
+          <p>Yes. Choose self-contained mode during first-run setup, or switch at any time under <strong>Settings › Backup, Data &amp; Tools › Data location</strong> to store all settings, caches, and staged mods in a <code>Data</code> folder next to <code>RHI.exe</code>.</p>
         </details>
       </div>
     </div>

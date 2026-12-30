@@ -14,7 +14,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **HDR in a minute.** Pick a game and click Install on its HDR mod. RHI finds the right RenoDX or Luma mod, installs ReShade first under the right name and keeps both updated.
 - **One-click Tune.** The **Tune** button sets a game up from a preset (ReShade, HDR mod, frame limiter, newest DLSS and its presets, driver settings) and **Untune** takes back only what it added.
-- **No more tool juggling.** It replaces the ReShade installer, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods.
+- **No more tool juggling.** It replaces the ReShade installer, NVIDIA App / ShadowPlay, ShareX / Snipping Tool, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods.
 - **Safe to try.** RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly. **Safe mode** starts a game without its mods, to see if one of them is causing a problem.
 - **Per-game control.** Every setting can be set once for all games and changed for any one of them.
 - **Always current.** New game support and fixes arrive through a remote manifest, without waiting for an app update.
@@ -32,10 +32,17 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - **[DXVK + Lilium HDR](https://github.com/EndlesslyFlowering/dxvk)**: scRGB HDR for DX8 to DX11 games.
 - **Available Mods**: one searchable list of every game with a RenoDX, Luma or Ultra+ mod.
 
+### Gameplay recording, Instant Replay & HDR snipping
+
+- **Replaces NVIDIA ShadowPlay / NVIDIA App, ShareX & Windows Snipping Tool** with zero game DLL injection (100% anti-cheat safe) and zero-copy GPU hardware encoding on **NVIDIA (NVENC)**, **AMD (AMF)** and **Intel (QSV)**.
+- **Full game & desktop recording (`Alt + F9`)**: capture gameplay or your entire desktop to MP4 with native **10-bit HDR10 (HEVC / AV1)** or SDR, system audio, optional separate microphone track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
+- **Instant Replay & `Alt + Z` in-game menu**: keep the last 15 s – 5 min rolling in RAM (zero SSD wear), save highlights with `Alt + F10`, auto-arm only in games, open the live **Recording** flyout with **`Alt + Z`**, and show optional ShadowPlay-style corner status dots.
+- **ShareX-style region recording & frozen 16-bit HDR PNG snips**: hover any window, panel or monitor and click — or drag any custom box — to **Snip image** (`Shift + Alt + S`, freezes the screen instantly, true 16-bit HDR PNG straight to clipboard with an optional clipboard-only mode) or **Record region** (`Shift + Alt + F9`). Browse saved clips in Spotlight's **Clips** card.
+
 ### ReShade, fully managed
 
 - The right DLL name for every game's graphics API, or your own.
-- Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too.
+- Stable, Nightly, **Async** ([MohannedElfatih/reshade](https://github.com/MohannedElfatih/reshade/releases), auto-updating), Legacy, No Addons or your own build, per game. Vulkan games handled too.
 - **Over 80 shader packs**, each with a **Details** link to its source, an addon manager and ReShade presets: the same for all games, extras for one game, or a different set. Save shader selections as profiles and share them.
 - Your hotkeys, screenshot folder and peak brightness written to every game, or your own ready-made ReShade.ini put in with a click.
 
@@ -72,7 +79,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **[Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge)**: DLSS, FSR and XeSS through OptiScaler in Unity games that only have TAA, or no TAA at all.
 - **[HDR Bridge](https://github.com/danyalziakhan/hdrbridge)**: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12).
-- **Anti-Deadzone** in Extras → Controller adjusts each stick separately, with live tuning in the RHI Overlay.
+- **Anti-Deadzone** in Extras → Controller adjusts each stick separately, with live tuning in the RHI Overlay — supporting XInput, DirectInput 8 (`dinput8.dll`), Windows.Gaming.Input, and native **DualSense / DualShock 4** (USB & Bluetooth via `version.dll`).
 - **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, managed from Extras → Controller.
 - **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
 - **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)**, **Ultra+ Mod Manager** and **[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** (by Kronir — drive writes, per-app VRAM, SSD health and desktop widget), one click away in the top bar.
@@ -81,7 +88,8 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### A launcher you'll want to use
 
 - **Three layouts**: **Tabs** (the default), Classic+, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
-- **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, choose **Background bleed**, **Fullscreen background** or a **Custom image** (with drag-and-zoom **Move background** in Edit layout, artwork brightness, card opacity and translucent bars/panels), toggle **Show buttons** / **Compact view** and **Hide scrollbars**, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots, notes and the **Console**.
+- **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, choose **Background bleed**, **Fullscreen background** or a **Custom image** (with drag-and-zoom **Move background** in Edit layout, artwork brightness, card opacity and translucent bars/panels), toggle **Show buttons** / **Compact view** and **Hide scrollbars**, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots, **clips**, notes and the **Console**.
+- **Clean, organised Settings**: grouped sidebar (**App**, **Gaming**, **Display & GPU**, **Mods**, **System**) with 16 focused pages, a **Quick Settings** home page, collapsible cards, and instant `Ctrl + F` search across every setting.
 - **Suspend & Resume (Quick Switch)**: pause a running single-player game at 0% CPU and GPU, free its VRAM with RHI's bundled Quick Switch ReShade add-on, and jump straight back in — up to 2 suspended games and 1 active (3 total). Switch with a global hotkey or right from the **RHI Overlay** (which makes Suspend & Resume a much smoother, console-like experience).
 - **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, controller battery level, notes, mod setup, one-click **Quick switch**, and your 5 **Recently played** games (with a full-screen artwork loading splash so you never drop back to the desktop).
 - **Built-in Console**: press **Ctrl + `** (or click **Console** in the status bar) to search the last 2,000 log lines and run `RHI.Cli` commands directly or from dropdowns.
@@ -111,7 +119,7 @@ Game not detected? Add its folder in Settings, click **+** next to the search bo
 
 - Windows 10 or 11 (64-bit) and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer checks and opens the download page if it's missing). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download.
 - An NVIDIA card for DLSS presets, driver settings and Neural Rendering. ReShade, RenoDX, Luma and OptiScaler work on any card.
-- **Recommended: a free GitHub token** (no permissions needed). Without one GitHub allows 60 requests an hour, which can make downloads and update checks fail. Add it in Settings → Accounts & Data.
+- **Recommended: a free GitHub token** (no permissions needed). Without one GitHub allows 60 requests an hour, which can make downloads and update checks fail. Add it in Settings → Accounts & Artwork.
 
 ## Translations
 
@@ -133,7 +141,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 | Scots | Complete |
 | 简体中文 (Simplified Chinese) | Nearly complete, by HuaHua-Technophile and Juij |
 
-Live progress for every language: [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md). Pick a language in **Settings › General › Language** or on the first-run screen; if you've never picked one, RHI follows your Windows language.
+Live progress for every language: [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md). Pick a language in **Settings → Appearance & Theme** or on the first-run screen; if you've never picked one, RHI follows your Windows language.
 
 **Help translate**
 
@@ -161,6 +169,7 @@ RHI installs other people's work. All credit goes to their authors.
 | Component | Author |
 |---|---|
 | [ReShade](https://reshade.me) | crosire |
+| [ReShade Async](https://github.com/MohannedElfatih/reshade) | MohannedElfatih |
 | [RenoDX](https://github.com/clshortfuse/renodx) | clshortfuse & contributors |
 | [RenoDX UE-Extended](https://github.com/marat569/renodx) | Marat |
 | [RenoDX Unity](https://github.com/NotVoosh/renodx-unity) | NotVoosh |

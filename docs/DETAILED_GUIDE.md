@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.6. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.7. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 Also available in [Français](guide/fr.md) (translated by Ilithy).
 
@@ -37,7 +37,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
 
 **[Part 9: Playing your games](#part-9-playing-your-games)**
-- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
+- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch) · [Gameplay recording, Instant Replay & HDR snipping](#gameplay-recording-instant-replay--hdr-snipping) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
 
 **[Part 10: The Settings page](#part-10-the-settings-page)**
 
@@ -619,6 +619,7 @@ RHI names the ReShade DLL from the game's API and bitness:
 |---|---|
 | **Stable** (default) | The latest release with addon support. |
 | **Nightly** | The latest development build. Only downloaded again when it changes. |
+| **Async** | [MohannedElfatih's ReShade Async](https://github.com/MohannedElfatih/reshade/releases) builds, downloaded on demand and automatically checked for updates whenever new releases are posted (works for both DirectX and Vulkan games). |
 | **Custom** | Your own ReShade DLL. Put it in `%LOCALAPPDATA%\RHI\Custom\ReShade\` and choose it in the dialog. If you replace the file, RHI redeploys it on the next refresh or update check. |
 | **No Addons** | Standard ReShade without addon support. Switching removes addon ReShade, RenoDX, ReLimiter and Display Commander. Shaders still work. |
 | **Legacy...** | Pick an older version. Legacy games are left out of ReShade updates. |
@@ -1415,7 +1416,7 @@ Put your own DLLs (mods RHI doesn't install, such as Special K) into games throu
 
 Use **Extras → Controller → Anti-Deadzone** when small stick movements do nothing in an offline game. This component adapts [RicardoMercy's Anti-Deadzone Manager](https://github.com/RicardoMercy/Anti-Deadzone-Manager) for RHI. You can close RHI after setup. Avoid games with anti-cheat.
 
-1. Close the game. Select **Install Anti-Deadzone**. RHI looks for XInput imports in the game executable and suggests a DLL. If it can't find one it suggests `xinput1_4.dll`. Some games use `xinput1_3.dll` or `xinput9_1_0.dll`. For Windows.Gaming.Input Gamepad support, choose `version.dll` if the game loads it. A DLL name already in use is left alone.
+1. Close the game. Select **Install Anti-Deadzone**. RHI inspects the game executable and suggests the matching DLL: `xinput1_4.dll` / `xinput1_3.dll` / `xinput9_1_0.dll` for XInput games, `dinput8.dll` for DirectInput 8 games (supports both Sony DualSense/DualShock 4 and Xbox/generic DirectInput layouts while leaving keyboards and mice untouched), or `version.dll` for Windows.Gaming.Input and native **DualSense / DualSense Edge / DualShock 4** (USB & Bluetooth, Raw Input & HID). A DLL name already in use is left alone.
 2. Increase anti-deadzone gradually for the stick you want to adjust. At zero the stick is unchanged. If the camera or character starts moving by itself, increase that stick's buffer. Circle uses the distance from the centre. Cross and Square use the same per-axis calculation in this version.
 3. Confirm the install, launch the game, then adjust live from the cog or the **RHI Overlay**. Switch off processing to compare. Reset restores zero adjustment on both sticks.
 4. To change the DLL, close the game, uninstall and install again. Uninstall removes the proxy and its local profile. If another mod replaced the DLL, RHI leaves it alone.
@@ -1656,6 +1657,19 @@ When Quick Switch is enabled for a game, RHI installs its bundled Quick Switch R
 - **Safe across restarts**: suspended games stay safely parked if you restart or update RHI, and re-attach automatically when RHI opens again.
 - **Single-player only**: don't use Quick Switch with online or anti-cheat games.
 
+## Gameplay recording, Instant Replay & HDR snipping
+
+RHI includes a built-in, zero-bloat capture suite (`RHI.Capture.exe`) that replaces **NVIDIA ShadowPlay / NVIDIA App**, **Windows Snipping Tool**, and **ShareX** in one place — with **zero game DLL injection** (100% anti-cheat safe) and zero-copy GPU hardware encoding on **NVIDIA (NVENC)**, **AMD (AMF)**, and **Intel (QSV)**.
+
+Configure everything in **Settings → Capture & Replay**:
+
+- **Full game & desktop recording (`Alt + F9`):** Capture gameplay or your entire desktop to MP4 with **Auto (10-bit HDR10)** (native BT.2020 PQ HDR10 when Windows HDR is active, SDR otherwise), **Tonemap to SDR**, or **SDR only**, using **HEVC (H.265)**, **AV1**, or **H.264**, system audio, an optional separate microphone audio track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
+- **Instant Replay (`Alt + F10`) & in-game Recording flyout (`Alt + Z`):** Keep the last 15 s – 5 min rolling in RAM (zero SSD wear) and save clips on demand. Enable **Arm replay only in games** so your GPU stays idle on the desktop. Press **`Alt + Z`** in any game to open the right-side **Recording** flyout to record, save replays, or tweak settings live (Instant Replay restarts automatically with your changes). Optional ShadowPlay-style corner dots (green for Replay, red for Recording — automatically excluded from captures) can be placed in any corner.
+- **ShareX-style region recording & frozen 16-bit HDR PNG snips:** Hover any open window, panel, or monitor and click once — or drag any custom box — on the desktop or over a game window:
+  - **Snip image (`Shift + Alt + S`):** Freezes the screen instantly (so tooltips and menus stay put), captures a true **16-bit HDR PNG** (or SDR PNG), and copies it straight to your clipboard — with an option to keep snips **clipboard-only** without writing to disk.
+  - **Record region (`Shift + Alt + F9`):** Records just that box with an unobtrusive outline (excluded from the video), saves the clip and copies it straight to your clipboard, with an optional gentle completion ding.
+- **Clips card:** Browse your saved `.mp4` recordings right inside Spotlight's **Clips** card.
+
 ## Screenshots
 
 In Spotlight, the picture button beside the game's name opens the game's screenshots in the side panel, newest first.
@@ -1698,9 +1712,9 @@ Starting RHI again while it's running brings the existing window to the front.
 
 The Settings page is one scrolling page with ten sections: General, Accounts & Data, ReShade, RenoDX & Luma, Displays, Launch & presets, DLSS / Streamline, Driver Settings, Components, Overlay & Achievements, and Tools & Maintenance.
 
-- **Find a setting** (top left) searches every label, button and tooltip as you type, for example `hotkey`, `HDR` or `ReBAR`. Click a result to jump to it.
-- Click a section name on the left to jump to it. Settings reopens at the section you used last.
-- **Tabs** (beside the search box) shows one section at a time as tabs. Click it again for the full list.
+- **Find a setting (`Ctrl + F` / `Ctrl + K`)** at the top of the sidebar searches every label, description and tooltip across all 16 pages (including collapsed cards). Click a result to jump straight to that page, expand the card and highlight the exact setting.
+- **Grouped sidebar:** Settings is organised into **Quick Settings** (home page with your most-used toggles and quick-jump tiles) plus 5 clean groups — **App**, **Gaming**, **Display & GPU**, **Mods**, and **System** — each opening a focused single-category page (including a dedicated **Capture & Replay** page). On narrow windows the sidebar automatically becomes a compact top category dropdown.
+- **Collapsible cards:** Multi-card pages let you click any card header (`▾` / `▸`) to collapse or expand it.
 - Each card has a short description; longer explanations are behind its **More** link (Settings search still finds them).
 - Lists (display modes, Tune presets, custom OptiScaler builds) have **Edit...** and a **⋯** menu to rename, move, hide, delete or replace an entry.
 
@@ -2110,6 +2124,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | Component | Author | Licence |
 |---|---|---|
 | [ReShade](https://reshade.me) | crosire | [BSD 3-Clause](https://github.com/crosire/reshade/blob/main/LICENSE.md) |
+| [ReShade Async](https://github.com/MohannedElfatih/reshade) | MohannedElfatih | [BSD 3-Clause](https://github.com/MohannedElfatih/reshade) |
 | [RenoDX](https://github.com/clshortfuse/renodx) | clshortfuse & contributors | [MIT](https://github.com/clshortfuse/renodx/blob/main/LICENSE) |
 | [RenoDX UE-Extended](https://github.com/marat569/renodx) | Marat | See repository |
 | [RenoDX Unity](https://github.com/NotVoosh/renodx-unity) | NotVoosh | See repository |
