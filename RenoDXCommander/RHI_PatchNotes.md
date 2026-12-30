@@ -12,10 +12,12 @@
 - **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
   - **Dedicated direct hotkey (`Alt + U`):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
   - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
+- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma** (available to everyone, no unlock file needed), plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
 - **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
 
 ### Bug Fixes
 
+- **Driver Settings staying empty after a dialog closes.** If a dialog (such as installing or removing a mod) was open while Driver Settings finished reading NVAPI, the section stayed empty until switching to another game and back. Driver Settings now rebuilds automatically as soon as the dialog closes, matching DLSS / Streamline and Neural Rendering.
 - **RenoDX ZIP packages preserve existing files**
   RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.
 - **Manually added games use the correct folder**

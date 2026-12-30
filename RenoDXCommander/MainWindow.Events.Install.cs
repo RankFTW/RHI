@@ -312,7 +312,7 @@ public sealed partial class MainWindow
 
             if (card.IsLumaInstalled)
                 await Windows.System.Launcher.LaunchUriAsync(
-                    new Uri("https://github.com/Filoppi/Luma-Framework/releases"));
+                    new Uri($"https://github.com/{Services.LumaSource.Repo}/releases"));
         }
         catch (Exception ex)
         {

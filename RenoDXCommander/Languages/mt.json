@@ -6741,5 +6741,10 @@
   "Ultra+ settings hotkey": "Hotkey tas-settings ta' Ultra+",
   "Colour range": "Firxa tal-kulur",
   "Limited (standard)": "Limitat (standard)",
-  "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.": "Limitat (standard): firxa TV/broadcast (16–235 / 64–940) — l-aħjar kompatibilità ma' YouTube, Discord, browsers u TVs. Sħiħ: juża l-firxa kollha 0–255 / 0–1023 għal preċiżjoni akbar f'DaVinci Resolve, Premiere, mpv u madVR."
+  "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.": "Limitat (standard): firxa TV/broadcast (16–235 / 64–940) — l-aħjar kompatibilità ma' YouTube, Discord, browsers u TVs. Sħiħ: juża l-firxa kollha 0–255 / 0–1023 għal preċiżjoni akbar f'DaVinci Resolve, Premiere, mpv u madVR.",
+  "Choose which GitHub repository RHI downloads Luma Framework builds and checks for updates from.\n\nOfficial (Filoppi/Luma-Framework) is the standard release repository. Izueh (Izueh/Luma-Framework) uses Izueh's experimental fork builds (including standalone Luma).": "Agħżel minn liema repo ta' GitHub RHI iniżżel il-builds ta' Luma Framework u jiċċekkja għall-aġġornamenti.\n\nUffiċjali (Filoppi/Luma-Framework) huwa r-repo standard. Izueh (Izueh/Luma-Framework) juża l-builds sperimentali ta' Izueh (inkluż Luma standalone).",
+  "Izueh (experimental)": "Izueh (sperimentali)",
+  "Luma repository": "Repo ta' Luma",
+  "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Ir-repo ta' Luma ġie ssettjat għal {0}. Agħmel Refresh jew iċċekkja għall-aġġornamenti biex tgħabbi l-builds minnu.",
+  "Official (Filoppi)": "Uffiċjali (Filoppi)"
 }
