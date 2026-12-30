@@ -5,6 +5,17 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.9 Beta
+
+### Bug Fixes
+
+- **RenoDX ZIP packages preserve existing files**
+  RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.
+- **Restore protects your current settings**
+  RHI now finishes copying the current files to safety before restoring any settings. If a safety copy fails, your current settings and pending restore plan stay in place.
+- **Backup creation reports unreadable files**
+  A locked settings file or game config now stops the backup instead of silently leaving it out. Files dated before 1980 can also be backed up.
+
 ## v2.9.7.8
 
 *Includes all v2.9.7.7 patch notes merged below so nothing is missed, plus new Capture audio quality (AAC / Lossless FLAC), custom recording folder selection, 5.1/7.1 surround downmix, and region-recording AV1/VLC playback fixes.*

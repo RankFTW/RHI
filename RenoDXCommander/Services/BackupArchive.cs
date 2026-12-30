@@ -194,8 +194,7 @@ public static class BackupArchive
 
                 if (!string.IsNullOrEmpty(nvidiaJson)) AddText(zip, NvidiaEntry, nvidiaJson);
             }
-            if (File.Exists(zipPath)) File.Delete(zipPath);
-            File.Move(temp, zipPath);
+            File.Move(temp, zipPath, overwrite: true);
         }
         finally
         {
@@ -282,24 +281,33 @@ public static class BackupArchive
     {
         var manifest = ReadManifest(zipPath);
         var restoreDir = Path.Combine(rhiDir, "restore");
-        if (Directory.Exists(restoreDir)) Directory.Delete(restoreDir, recursive: true);
-        Directory.CreateDirectory(restoreDir);
-        var keepDir = Path.Combine(rhiDir, "Backups", "before-restore-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        var keepDir = Path.Combine(rhiDir, "Backups", $"before-restore-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
 
         using (var zip = ZipFile.OpenRead(zipPath))
         {
+            // Complete the entire safety copy before replacing even the first file or clearing a pending plan.
+            var targets = new Dictionary<ZipArchiveEntry, string>();
+            foreach (var entry in zip.Entries)
+            {
+                var name = entry.FullName.Replace('\\', '/');
+                if (string.IsNullOrEmpty(entry.Name) || !name.StartsWith("rhi/", StringComparison.OrdinalIgnoreCase)) continue;
+                var rel = name[4..].Replace('/', '\\');
+                if (FileHelper.SafeCombine(rhiDir, rel) is not { } dest) continue;
+                var normalized = Path.GetRelativePath(rhiDir, dest);
+                if (!IsRestorableDataPath(normalized)) continue;
+                KeepCurrent(dest, keepDir, normalized);
+                targets.Add(entry, dest);
+            }
+
+            if (Directory.Exists(restoreDir)) Directory.Delete(restoreDir, recursive: true);
+            Directory.CreateDirectory(restoreDir);
             foreach (var entry in zip.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue; // folder entry
                 var name = entry.FullName.Replace('\\', '/');
-                if (name.StartsWith("rhi/", StringComparison.OrdinalIgnoreCase))
+                if (targets.TryGetValue(entry, out var dest))
                 {
-                    var rel = name[4..].Replace('/', '\\');
-                    if (!IsRestorableDataPath(rel)) { CrashReporter.Log($"[BackupArchive.ApplyData] Skipped '{name}' (not restorable data)"); continue; }
-                    var dest = FileHelper.SafeCombine(rhiDir, rel);
-                    if (dest == null) continue;
-                    KeepCurrent(dest, rhiDir, keepDir);
-                    if (rel.Equals(GameLibraryFile, StringComparison.OrdinalIgnoreCase))
+                    if (PathsEqual(dest, Path.Combine(rhiDir, GameLibraryFile)))
                     {
                         using var r = new StreamReader(entry.Open());
                         MergeGameLibrary(dest, r.ReadToEnd());
@@ -309,8 +317,8 @@ public static class BackupArchive
                 }
                 else if (name.StartsWith("games/", StringComparison.OrdinalIgnoreCase))
                 {
-                    var dest = FileHelper.SafeCombine(restoreDir, name.Replace('/', '\\'));
-                    if (dest != null) Extract(entry, dest);
+                    var gameDest = FileHelper.SafeCombine(restoreDir, name.Replace('/', '\\'));
+                    if (gameDest != null) Extract(entry, gameDest);
                 }
                 else if (name.Equals(NvidiaEntry, StringComparison.OrdinalIgnoreCase))
                 {
@@ -430,19 +438,13 @@ public static class BackupArchive
 
     private static void AddFile(ZipArchive zip, string entryName, string full)
     {
-        try
-        {
-            // FileShare.ReadWrite: settings.json and inis may be open in RHI or a running game
-            using var src = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
-            entry.LastWriteTime = File.GetLastWriteTime(full);
-            using var dst = entry.Open();
-            src.CopyTo(dst);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[BackupArchive.AddFile] Skipped '{full}' — {ex.Message}");
-        }
+        // A listed file that could not be read must not turn into a successful, incomplete backup.
+        using var src = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+        var timestamp = File.GetLastWriteTime(full);
+        if (timestamp.Year is >= 1980 and <= 2107) entry.LastWriteTime = timestamp;
+        using var dst = entry.Open();
+        src.CopyTo(dst);
     }
 
     private static void Extract(ZipArchiveEntry entry, string dest)
@@ -451,20 +453,16 @@ public static class BackupArchive
         entry.ExtractToFile(dest, overwrite: true);
     }
 
-    private static void KeepCurrent(string dest, string rhiDir, string keepDir)
+    private static void KeepCurrent(string dest, string keepDir, string relativePath)
     {
-        if (!File.Exists(dest)) return;
-        try
-        {
-            var copy = Path.Combine(keepDir, Path.GetRelativePath(rhiDir, dest));
-            if (File.Exists(copy)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(dest, copy);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[BackupArchive.KeepCurrent] '{dest}' — {ex.Message}");
-        }
+        // File.Exists also returns false on access errors. Only a genuinely absent file needs no backup.
+        try { _ = File.GetAttributes(dest); }
+        catch (FileNotFoundException) { return; }
+        catch (DirectoryNotFoundException) { return; }
+
+        var copy = FileHelper.SafeCombine(keepDir, relativePath) ?? throw new InvalidDataException(relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(dest, copy);
     }
 
     private static bool PathsEqual(string a, string b) =>

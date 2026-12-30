@@ -765,17 +765,20 @@ public class ModInstallService : IModInstallService
     {
         // Check addon search path first, then fall back to base install path
         var addonDir = GetAddonDeployPath(record.InstallPath);
-        var filePath = Path.Combine(addonDir, record.AddonFileName);
-        if (File.Exists(filePath))
-            File.Delete(filePath);
-        else
+        var realName = AddonFileNames.Canonical(record.AddonFileName);
+        var filePath = FileHelper.SafeCombine(addonDir, record.AddonFileName);
+        if (filePath == null || !File.Exists(filePath))
+            filePath = FileHelper.SafeCombine(record.InstallPath, record.AddonFileName);
+        if (filePath != null && File.Exists(filePath))
         {
-            // Fallback: file may have been installed before AddonPath was set
-            var fallback = Path.Combine(record.InstallPath, record.AddonFileName);
-            if (File.Exists(fallback)) File.Delete(fallback);
+            var folder = Path.GetDirectoryName(filePath)!;
+            if (realName.Equals(record.AddonFileName, StringComparison.OrdinalIgnoreCase)
+                && File.Exists(RenoDxZipPackage.ListPath(folder, realName)))
+                RenoDxZipPackage.RemoveFiles(folder, realName, removeAddon: true);
+            else
+                File.Delete(filePath);
         }
         // Copies under a duplicate-download name ("renodx-x (1).addon64") are the same mod: remove them too
-        var realName = AddonFileNames.Canonical(record.AddonFileName);
         foreach (var dir in new[] { addonDir, record.InstallPath }.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             AddonFileNames.RemoveDuplicates(dir, realName);

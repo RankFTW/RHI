@@ -139,6 +139,62 @@ public class BackupTests : IDisposable
     }
 
     [Fact]
+    public void ApplyData_BlockedSafetyFolder_LeavesCurrentSettingsAndPlan()
+    {
+        var (rhi, game) = OldPc();
+        var zip = Path.Combine(_root, "b.rhibackup");
+        BackupArchive.Write(zip, OneGame(game), rhi, new Dictionary<int, string> { [0] = game }, null);
+        var current = Dir("current");
+        Put(Path.Combine(current, "settings.json"), "current");
+        Put(Path.Combine(current, "Backups"), "blocked");
+        Put(Path.Combine(current, "restore", "plan.json"), "previous");
+        Assert.ThrowsAny<IOException>(() => BackupArchive.ApplyData(zip, current));
+        Assert.Equal("current", File.ReadAllText(Path.Combine(current, "settings.json")));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(current, "restore", "plan.json")));
+    }
+
+    [Fact]
+    public void ApplyData_LockedLaterFile_LeavesEarlierFilesAlone()
+    {
+        var (rhi, game) = OldPc();
+        var zip = Path.Combine(_root, "b.rhibackup");
+        Put(Path.Combine(rhi, "game_journal.json"), "old");
+        BackupArchive.Write(zip, OneGame(game), rhi, new Dictionary<int, string> { [0] = game }, null);
+        var current = Dir("current");
+        Put(Path.Combine(current, "settings.json"), "current");
+        var journal = Path.Combine(current, "game_journal.json");
+        Put(journal, "new");
+        using var held = File.Open(journal, FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => BackupArchive.ApplyData(zip, current));
+        Assert.Equal("current", File.ReadAllText(Path.Combine(current, "settings.json")));
+    }
+
+    [Fact]
+    public void Write_LockedSettings_PreservesPreviousBackup()
+    {
+        var (rhi, game) = OldPc();
+        var zip = Path.Combine(_root, "b.rhibackup");
+        var paths = new Dictionary<int, string> { [0] = game };
+        BackupArchive.Write(zip, OneGame(game), rhi, paths, null);
+        var before = File.ReadAllBytes(zip);
+        using var held = File.Open(Path.Combine(rhi, "settings.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => BackupArchive.Write(zip, OneGame(game), rhi, paths, null));
+        Assert.Equal(before, File.ReadAllBytes(zip));
+    }
+
+    [Fact]
+    public void Write_Pre1980Date_KeepsTheFile()
+    {
+        var (rhi, game) = OldPc();
+        var zip = Path.Combine(_root, "b.rhibackup");
+        File.SetLastWriteTime(Path.Combine(rhi, "settings.json"), new DateTime(1975, 1, 1));
+        BackupArchive.Write(zip, OneGame(game), rhi, new Dictionary<int, string> { [0] = game }, null);
+        using var archive = ZipFile.OpenRead(zip);
+        using var reader = new StreamReader(archive.GetEntry("rhi/settings.json")!.Open());
+        Assert.Equal(File.ReadAllText(Path.Combine(rhi, "settings.json")), reader.ReadToEnd());
+    }
+
+    [Fact]
     public void ApplyData_OverExistingData_KeepsCurrentFilesAndTheCurrentScanCache()
     {
         var (rhi, game) = OldPc();
