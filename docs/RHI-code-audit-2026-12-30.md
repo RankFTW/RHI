@@ -455,3 +455,16 @@ The audit above describes the original revision. These local changes are based o
 | 06, 22 | A failed read of a file selected for copying aborts the archive write. Pre-1980 timestamps no longer break ZIP creation. | Optional exports and files skipped before copying are separate. The same-minute naming issue in 21 remains open. |
 
 Ten regression tests were added in [RenoDxZipPackageTests](../RenoDXCommander.Tests/RenoDxZipPackageTests.cs) and [BackupTests](../RenoDXCommander.Tests/BackupTests.cs). The x64 suite passed 3,701 tests with 7 asset-dependent skips and no failures. Two further focused runs each passed 37 tests. The next critical items are 03, 04 and 05. No change to the startup setting is included in this batch.
+
+## Second local verification for 2.9.7.9
+
+| Findings | Change | Verification and limits |
+|---|---|---|
+| 03 | Manual game records require a matching installation folder, including during cached startup and refresh. | ManualRecordMatchingTests covers same-name installs and storefront reconciliation. |
+| 04 | DXVK checks for replacements before removal, update and reinstall. | DxvkFileSafetyTests covers changed files and plugin moves. Older installs without recorded hashes can only be checked for DXVK identification. |
+| 05, 11 | Streamline extends backup coverage for new plugins and selects local or ZIP originals per file. | DlssRestoreSafetyTests checks locked sources and mixed backups. Earlier originals already lost cannot be reconstructed. |
+| 07 | Restore stages the data and plan, then reverses completed changes on failure. | BackupTests blocks a late replacement and verifies the prior data and plan. Rollback requires writable destinations and does not cover process termination. |
+| 10 | DLSS restore propagates write failures and preserves the custom marker and backup for retry. | DlssRestoreSafetyTests verifies a locked DLL followed by a successful retry. |
+| 14 | OptiScaler returns an explicit update result. Callers count completed updates and skip follow-up deployment on failure. | BugHuntOptiScalerTests covers an unavailable build and a locked proxy followed by retry. This does not make every OptiScaler write transactional. |
+
+The x64 suite passed 3,717 tests with 7 skips and no failures. A separate focused rerun passed all 126 tests. The local publish was verified by timestamp and startup. The executable still reports 2.9.7.8 pending release.

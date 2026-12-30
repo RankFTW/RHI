@@ -34,6 +34,47 @@ public class DlssRestoreSafetyTests : IDisposable
     private static readonly byte[] Game = { 9, 9 };
 
     [Fact]
+    public void Restore_LockedSwap_KeepsMarkerAndCanRetry()
+    {
+        var dll = Put("nvngx_dlss.dll", Rhi);
+        Put("nvngx_dlss.dll.original", Game);
+        Put("nvngx_dlss.dll.rhi_custom", Rhi);
+        var svc = NewService();
+        using (File.Open(dll, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Throws<DlssSwapException>(() => svc.Restore(dll, _dir));
+        Assert.Equal(Game, File.ReadAllBytes(dll + ".original"));
+        Assert.Equal(Rhi, File.ReadAllBytes(dll));
+        Assert.True(File.Exists(dll + ".rhi_custom"));
+        Assert.True(svc.Restore(dll, _dir));
+        Assert.Equal(Game, File.ReadAllBytes(dll));
+        Assert.False(File.Exists(dll + ".rhi_custom"));
+    }
+
+    [Fact]
+    public void StreamlineZipBackup_NewPluginAddedWithoutReplacingFirstOriginal()
+    {
+        Put("sl.common.dll", Game);
+        var zip = Path.Combine(_dir, "backup.zip");
+        Assert.True(DlssStreamlineService.BackupStreamlineToZip(_dir, zip));
+        var before = File.ReadAllBytes(zip);
+        Put("sl.common.dll", Rhi);
+        var plugin = Put("sl.deepdvc.dll", Game);
+        using (File.Open(plugin, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.False(DlssStreamlineService.BackupStreamlineToZip(_dir, zip));
+        Assert.Equal(before, File.ReadAllBytes(zip));
+        Assert.True(DlssStreamlineService.BackupStreamlineToZip(_dir, zip));
+        using var z = System.IO.Compression.ZipFile.OpenRead(zip);
+        Assert.Equal(2, z.Entries.Count);
+        foreach (var name in new[] { "sl.common.dll", "sl.deepdvc.dll" })
+        {
+            using var src = z.GetEntry(name)!.Open();
+            using var ms = new MemoryStream();
+            src.CopyTo(ms);
+            Assert.Equal(Game, ms.ToArray());
+        }
+    }
+
+    [Fact]
     public void ZeroByteSentinel_FileKept()
     {
         // Feeder / Luma placed nvngx_dlssnr.dll in a game that had none
@@ -179,6 +220,28 @@ public class DlssRestoreSafetyTests : IDisposable
         RhiInstallManifest.AddSharedFileOwner(_dir, "nvngx_dlss.dll", "Dlss5Tool");
 
         Assert.NotNull(DlssStreamlineService.RestoreBlockedReason(dll, _dir));
+    }
+
+    [Fact]
+    public void RestoreStreamline_LocalBackupWinsAndNewPluginComesFromZip()
+    {
+        var common = Put("sl.common.dll", Game);
+        var zip = DlssStreamlineService.GetStreamlineAppDataBackupPath(_dir)!;
+        try
+        {
+            Assert.True(DlssStreamlineService.BackupStreamlineToZip(_dir, zip));
+            var plugin = Put("sl.deepdvc.dll", Game);
+            Assert.True(DlssStreamlineService.BackupStreamlineToZip(_dir, zip));
+            Put("sl.common.dll.original", [7, 7]);
+            Put("sl.common.dll", Rhi);
+            Put("sl.deepdvc.dll", Rhi);
+            NewService().RestoreStreamline(_dir, _dir, out var failed);
+            Assert.False(failed);
+            Assert.Equal(new byte[] { 7, 7 }, File.ReadAllBytes(common));
+            Assert.Equal(Game, File.ReadAllBytes(plugin));
+            Assert.False(File.Exists(zip));
+        }
+        finally { File.Delete(zip); }
     }
 
     [Fact]

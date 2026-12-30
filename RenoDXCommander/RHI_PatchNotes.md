@@ -11,8 +11,18 @@
 
 - **RenoDX ZIP packages preserve existing files**
   RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.
+- **Manually added games use the correct folder**
+  If two manual installs share a name, refreshing the library or restarting RHI no longer links one to mods installed in the other folder.
+- **DXVK checks for replaced DLLs**
+  RHI checks the game and OptiScaler plugin folders before updating, reinstalling or removing DXVK. New installs and updates record a fingerprint for each DLL so RHI can detect even a different DXVK build.
+- **Streamline backs up newly added plugins**
+  If a game update adds a Streamline DLL, RHI adds its original to the existing backup before replacing it. Restore can now use local originals and the backup ZIP together.
 - **Restore protects your current settings**
-  RHI now finishes copying the current files to safety before restoring any settings. If a safety copy fails, your current settings and pending restore plan stay in place.
+  RHI prepares the files and restore plan before applying them. If a later file is locked, RHI rolls back earlier changes and keeps your previous restore plan.
+- **DLSS restore reports blocked files**
+  If a DLL is locked, RHI reports the failure and keeps the original so you can retry after closing the game.
+- **OptiScaler update results**
+  Failed or cancelled updates no longer count as successful. Update All skips follow-up installs for that failed update.
 - **Backup creation reports unreadable files**
   A locked settings file or game config now stops the backup instead of silently leaving it out. Files dated before 1980 can also be backed up.
 

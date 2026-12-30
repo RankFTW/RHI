@@ -113,3 +113,5 @@ Most Lilium HDR shaders don't work on DX9 (require SM4+, DX9 ReShade compiles SM
 ## Failed installs and dxvk.conf (Dec 2026)
 - A first DX10/DX11 install that fails before its record is saved is undone (`StandardInstallUndo`, `UndoStandardFiles`): only files whose name was free are deleted, backups go back, ReShade returns to the local DLL. A reinstall isn't undone (its record still stands). DX9 has its own undo (`UndoDx9Target`).
 - A `dxvk.conf` RHI didn't write goes to `dxvk.conf.original` and into `BackedUpFiles`; uninstall deletes RHI's conf **before** restoring backups.
+
+DX9-11 records use DllHashes for deployed files, including copies moved between OptiScaler plugin folders. Legacy records lack hashes and require DXVK identification. Check ownership before the first mutation. DX8 has its own paired inventory.

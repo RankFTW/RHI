@@ -68,6 +68,27 @@ public class BackupTests : IDisposable
     };
 
     [Fact]
+    public void ApplyData_LateCommitFailure_RollsBackDataAndPreviousPlan()
+    {
+        var (rhi, game) = OldPc();
+        var zip = Path.Combine(_root, "b.rhibackup");
+        Put(Path.Combine(rhi, "game_journal.json"), "old");
+        Put(Path.Combine(rhi, "play_sessions.json"), "old sessions");
+        BackupArchive.Write(zip, OneGame(game), rhi, new Dictionary<int, string> { [0] = game }, null);
+        var current = Dir("current");
+        Put(Path.Combine(current, "settings.json"), "current");
+        Put(Path.Combine(current, "restore", "plan.json"), "previous");
+        var sessions = Path.Combine(current, "play_sessions.json");
+        Put(sessions, "new sessions");
+        using var held = File.Open(sessions, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var failure = Record.Exception(() => BackupArchive.ApplyData(zip, current));
+        Assert.True(failure is IOException or UnauthorizedAccessException);
+        Assert.Equal("current", File.ReadAllText(Path.Combine(current, "settings.json")));
+        Assert.False(File.Exists(Path.Combine(current, "game_journal.json")));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(current, "restore", "plan.json")));
+    }
+
+    [Fact]
     public void FindGameConfigFiles_FindsKnownFilesAndThePresetReShadeUses()
     {
         var (_, game) = OldPc();

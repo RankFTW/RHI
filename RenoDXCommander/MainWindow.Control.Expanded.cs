@@ -353,6 +353,10 @@ public sealed partial class MainWindow
                 ["presetsReset"] = pSvc.IsSupported,
             });
         }
+        catch (DlssSwapException ex)
+        {
+            return ControlReply.Fail(ControlErrorCodes.Failed, ex.Message);
+        }
         finally { _controlBusyWith = null; _controlGate.Release(); }
     }
 
