@@ -98,6 +98,23 @@ public class NrNexusFgTests : IDisposable
     }
 
     [Fact]
+    public void NativeV3ProductRecord_DrivesCogAndCliKeys()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(_dir, NrNexusService.Addon64), "fixture");
+        File.WriteAllText(Path.Combine(_dir, "NR-Nexus", "VERSION.txt"),
+            "Version: 3.0.0\nTag: v3.0.0\nSource: fixture\n");
+        Assert.Equal("3.0.0", NrNexusService.InstalledConfigVersion(_dir));
+        Assert.Contains(SceneFeed, MainWindow.NexusConfigKeys(_dir));
+        Assert.Contains(Fullscreen, MainWindow.NexusConfigKeys(_dir));
+        Assert.True(NrNexusService.WriteIniValues(_dir, Complete(Vals(), new Dictionary<string, string?> {
+            [Fullscreen] = "2", [Input] = "5", [Model] = "3", [SceneFeed] = "1" }, NrNexusService.InstalledConfigVersion(_dir))));
+        Assert.Equal("2", NrNexusService.ReadIniSection(_dir)[Fullscreen]);
+        Assert.Equal("5", NrNexusService.ReadIniSection(_dir)[Input]);
+        Assert.Equal((Algorithm.Frayxel, Output.Streamline), ReadRoute(NrNexusService.ReadIniSection(_dir), "3.0.0")!.Value);
+    }
+
+    [Fact]
     public void V3AutoAndLegacyEnabled_PreserveExplicitAndUnknownValues()
     {
         var vals = Vals((Fullscreen, "2"), (Input, "5"), (Enabled, "2"), (SceneFeed, "0"),

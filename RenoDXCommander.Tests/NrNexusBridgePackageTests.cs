@@ -50,7 +50,7 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     private static byte[] Encode(object value) => JsonSerializer.SerializeToUtf8Bytes(value, Json);
 
     // Synthetic Win32 version resources. No real runtime, executable code or DLL load.
-    private static byte[] VersionInfo(string original, bool dxvk)
+    private static byte[] VersionInfo(string original, bool dxvk, string productVersion)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.Unicode);
@@ -74,12 +74,15 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             () => writer.Write(Encoding.Unicode.GetBytes(value + "\0")));
         Block("VS_VERSION_INFO", 52, false, () =>
         {
-            foreach (uint word in new uint[] { 0xfeef04bd, 0x10000, 0x20003, 0, 0x20003, 0, 0x3f, 0, 0x40004, 2, 0, 0, 0 })
+            var v = System.Version.Parse(productVersion);
+            uint ms = ((uint)v.Major << 16) | (uint)v.Minor;
+            uint ls = ((uint)Math.Max(0, v.Build) << 16) | (uint)Math.Max(0, v.Revision);
+            foreach (uint word in new uint[] { 0xfeef04bd, 0x10000, ms, ls, ms, ls, 0x3f, 0, 0x40004, 2, 0, 0, 0 })
                 writer.Write(word);
             Block("StringFileInfo", 0, true, () => Block("040904B0", 0, true, () =>
             {
-                Value("FileVersion", Version);
-                Value("ProductVersion", Version);
+                Value("FileVersion", productVersion);
+                Value("ProductVersion", productVersion);
                 Value("OriginalFilename", original);
                 Value("ProductName", dxvk ? "DXVK" : "NR Nexus");
                 if (dxvk) Value("FileDescription", "Direct3D 9 Runtime");
@@ -94,7 +97,7 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     }
 
     private byte[] Pe(string filename, bool x86 = false, bool host = false, string? fault = null, string[]? exports = null,
-        bool dxvk = false, string? import = null)
+        bool dxvk = false, string? import = null, string productVersion = Version)
     {
         var bytes = File.ReadAllBytes(_images.Image(Path.GetFileName(filename), [], x64: !x86));
         void Word(int p, int v) => BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(p), (ushort)v);
@@ -122,7 +125,7 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             Word(0x20e, 1); Dword(0x210, 16); Dword(0x214, 0x80000018);
             Word(0x226, 1); Dword(0x228, 1); Dword(0x22c, 0x80000030);
             Word(0x23e, 1); Dword(0x240, 0x409); Dword(0x244, 0x48);
-            var version = VersionInfo(Path.GetFileName(filename), dxvk);
+            var version = VersionInfo(Path.GetFileName(filename), dxvk, productVersion);
             Dword(0x248, 0x1100); Dword(0x24c, (uint)version.Length);
             version.CopyTo(bytes, 0x300);
         }
@@ -178,9 +181,9 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
         string stem = $"v{version}-{Source[..8]}{suffix}";
         var kit = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
-            [Front32] = Pe(Front32, x86: fault != "bits"),
-            ["Bridge/renodx-dlss5-bridge.addon64"] = Pe("renodx-dlss5-bridge.addon64"),
-            [Carrier] = Pe(Carrier),
+            [Front32] = Pe(Front32, x86: fault != "bits", productVersion: version),
+            ["Bridge/renodx-dlss5-bridge.addon64"] = Pe("renodx-dlss5-bridge.addon64", productVersion: version),
+            [Carrier] = Pe(Carrier, productVersion: version),
             ["Bridge/Manage.ps1"] = [1],
             ["Bridge/Inspect.ps1"] = [2],
             ["Vulkan/GameFiles.ps1"] = [3],
@@ -222,19 +225,19 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             }, new JsonSerializerOptions(Json) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
         }
 
-        if (schema2) AddCompanions(kit, fault);
+        if (schema2) AddCompanions(kit, fault, version);
         var full = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
-            ["renodx-dlss5.addon64"] = Pe("renodx-dlss5.addon64"),
+            ["renodx-dlss5.addon64"] = Pe("renodx-dlss5.addon64", productVersion: version),
             ["reshade-shaders/Shaders/NR Nexus.fx"] = [1],
             ["NR-Nexus/VERSION.txt"] = Encoding.UTF8.GetBytes($"Version: {version}\nTag: {tag}\nSource: {(fault == "source" ? "different" : Source)}\n"),
             ["NR-Nexus/DEPENDENCIES.json"] = [2],
-            ["NR-Nexus/nexus-temporal.dll"] = Pe("nexus-temporal.dll"),
-            [Nr] = Pe("nvngx_dlssnr.dll"),
+            ["NR-Nexus/nexus-temporal.dll"] = Pe("nexus-temporal.dll", productVersion: version),
+            [Nr] = Pe("nvngx_dlssnr.dll", productVersion: version),
             ["NR-Nexus/licenses/RenoFX/LICENSE"] = [3],
             ["NR-Nexus/licenses/temporal/NVIDIA-VFG/Notice.txt"] = [4],
         };
-        if (withSr) full["NR-Nexus/nvngx_dlss.dll"] = Pe("nvngx_dlss.dll");
+        if (withSr) full["NR-Nexus/nvngx_dlss.dll"] = Pe("nvngx_dlss.dll", productVersion: version);
         kit["Vulkan/PAYLOAD.json"] = Encode(full.Select(pair => new { path = pair.Key, sha256 = Hash(pair.Value) }));
         foreach (var (name, bytes) in kit.Where(p => p.Key.StartsWith("licenses/", StringComparison.Ordinal)))
             full.Add(name, bytes);
