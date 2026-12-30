@@ -162,6 +162,7 @@ RHI.Cli custom-dll uninstall <dll>|all "<game>"
 RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
 RHI.Cli settings set --reshade-banner hidden # hide ReShade's startup banner (ReShade 6.9+); reshade-write-all applies it now
 RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma) out of update checks, Update All and automatic updates in every game
+RHI.Cli settings set --luma-repo izueh      # switch Luma repo between official (Filoppi/Luma-Framework) and izueh (Izueh/Luma-Framework, experimental)
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons

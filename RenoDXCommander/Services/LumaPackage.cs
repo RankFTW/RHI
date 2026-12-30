@@ -190,20 +190,38 @@ public static class LumaToml
 }
 
 /// <summary>
-/// The GitHub repo Luma is downloaded from. Filoppi/Luma-Framework, except with unlock.txt and
-/// %LocalAppData%\RHI\luma_repo.txt naming another repo ("Izueh/Luma-Framework"), for testing a fork's builds.
+/// The GitHub repo Luma is downloaded from. Defaults to Filoppi/Luma-Framework, can be switched to
+/// Izueh/Luma-Framework in Settings › ReShade &amp; Luma (or overridden via %LocalAppData%\RHI\luma_repo.txt
+/// with unlock.txt for dev testing).
 /// </summary>
 public static class LumaSource
 {
     public const string DefaultRepo = "Filoppi/Luma-Framework";
+    public const string IzuehRepo   = "Izueh/Luma-Framework";
 
     private static readonly string OverrideFile = RhiPaths.Combine("luma_repo.txt");
 
+    private static string? _configuredRepo;
     private static string? _repo;
 
     public static string Repo => _repo ??= ReadRepo();
 
     public static bool IsOverridden => !Repo.Equals(DefaultRepo, StringComparison.OrdinalIgnoreCase);
+
+    public static string NormalizeRepo(string? repo)
+    {
+        var v = (repo ?? "").Trim();
+        if (v.Equals("izueh", StringComparison.OrdinalIgnoreCase)
+            || v.Equals(IzuehRepo, StringComparison.OrdinalIgnoreCase))
+            return IzuehRepo;
+        return DefaultRepo;
+    }
+
+    public static void SetConfiguredRepo(string? repo)
+    {
+        _configuredRepo = NormalizeRepo(repo);
+        _repo = null;
+    }
 
     private static string ReadRepo()
     {
@@ -223,7 +241,7 @@ public static class LumaSource
         {
             CrashReporter.Log($"[LumaSource] luma_repo.txt unreadable — {ex.Message}");
         }
-        return DefaultRepo;
+        return _configuredRepo ?? DefaultRepo;
     }
 
     /// <summary>"owner/name" with GitHub's allowed characters only.</summary>

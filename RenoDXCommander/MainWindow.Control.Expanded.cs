@@ -1258,6 +1258,7 @@ public sealed partial class MainWindow
             // Settings > Components to check: update checks, Update All and automatic updates, for every game
             ["checkDxvkUpdates"] = !s.GlobalSkipDxvkUpdates,
             ["checkLumaUpdates"] = !s.GlobalSkipLumaUpdates,
+            ["lumaRepo"] = Services.LumaSource.Repo,
             // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
             ["globalBackgroundFpsLimit"] = globalBgFps,
             ["globalPresentMethod"] = globalPresentMethod,
@@ -1304,6 +1305,20 @@ public sealed partial class MainWindow
             if (!ControlCommands.TryParseOnOff(checkLumaRaw, out var on))
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --check-luma '{checkLumaRaw}'. Use on or off.");
             checkLuma = on;
+        }
+        string? lumaRepo = null;
+        if (opts.TryGetValue("luma-repo", out var lumaRepoRaw))
+        {
+            var t = lumaRepoRaw.Trim();
+            if (t.Equals("official", StringComparison.OrdinalIgnoreCase)
+                || t.Equals("filoppi", StringComparison.OrdinalIgnoreCase)
+                || t.Equals(Services.LumaSource.DefaultRepo, StringComparison.OrdinalIgnoreCase))
+                lumaRepo = Services.LumaSource.DefaultRepo;
+            else if (t.Equals("izueh", StringComparison.OrdinalIgnoreCase)
+                || t.Equals(Services.LumaSource.IzuehRepo, StringComparison.OrdinalIgnoreCase))
+                lumaRepo = Services.LumaSource.IzuehRepo;
+            else
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --luma-repo '{lumaRepoRaw}'. Use official or izueh.");
         }
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
@@ -1451,6 +1466,13 @@ public sealed partial class MainWindow
 
         if (checkDxvk is { } dxvkOn) { s.GlobalSkipDxvkUpdates = !dxvkOn; updated["checkDxvkUpdates"] = dxvkOn; }
         if (checkLuma is { } lumaOn) { s.GlobalSkipLumaUpdates = !lumaOn; updated["checkLumaUpdates"] = lumaOn; }
+        if (lumaRepo != null)
+        {
+            s.LumaRepo = lumaRepo;
+            Services.LumaSource.SetConfiguredRepo(lumaRepo);
+            updated["lumaRepo"] = lumaRepo;
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] LumaRepo → {lumaRepo}");
+        }
         if (quickSwitchVramAddon is { } qsvaOn)
         {
             s.QuickSwitchVramAddon = qsvaOn;
