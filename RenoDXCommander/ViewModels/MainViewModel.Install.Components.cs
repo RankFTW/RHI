@@ -52,14 +52,7 @@ public partial class MainViewModel
             }
             else
             {
-                var dcRec = auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                    r.Store.Equals(card.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == "DisplayCommander")
-                    ?? auxRecords.FirstOrDefault(r =>
-                        r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                        r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                        r.AddonType == "DisplayCommander");
+                var dcRec = ManualAuxRecord(auxRecords, gameName, installPath, IsDcRecord);
                 if (dcRec != null && File.Exists(Path.Combine(dcRec.InstallPath, dcRec.InstalledAs)))
                 {
                     dcStatus = GameStatus.Installed;
@@ -73,14 +66,7 @@ public partial class MainViewModel
             string? osFile = null;
             string? osVersion = null;
 
-            var osRec = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(card.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                r.AddonType == OptiScalerService.AddonType)
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == OptiScalerService.AddonType);
+            var osRec = ManualAuxRecord(auxRecords, gameName, installPath, IsOsRecord);
             if (osRec != null && File.Exists(Path.Combine(osRec.InstallPath, osRec.InstalledAs)))
             {
                 osStatus = GameStatus.Installed;
@@ -93,10 +79,7 @@ public partial class MainViewModel
             var dxvkRecords = _dxvkService.LoadAllRecords();
             var dxvkRec = dxvkRecords.FirstOrDefault(r =>
                 r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(card.Source ?? "", StringComparison.OrdinalIgnoreCase))
-                ?? dxvkRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
+                RecordRename.SamePath(r.InstallPath, installPath));
             if (dxvkRec != null)
             {
                 dxvkVersion = dxvkRec.DxvkVersion;

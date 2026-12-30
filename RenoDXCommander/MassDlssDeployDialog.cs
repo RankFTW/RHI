@@ -564,6 +564,7 @@ public class MassDlssDeployDialog
         await using var progressSession = await DialogService.ShowProgressAsync(progressDialog, 10);
         if (progressSession == null) return;
 
+        var restoreFailures = new List<string>();
         for (int i = 0; i < eligibleCards.Count; i++)
         {
             var card = eligibleCards[i];
@@ -580,8 +581,18 @@ public class MassDlssDeployDialog
             if (card.HasAnyDlssBackup)
             {
                 // Files another RHI component placed or uses are left alone: don't count those games as restored
-                if (_dlssService.RestoreAll(detection, card.InstallPath) == 0) restoredCount++;
-                else keptCount++;
+                try
+                {
+                    if (await Task.Run(() => _dlssService.RestoreAll(detection, card.InstallPath)) == 0) restoredCount++;
+                    else keptCount++;
+                }
+                catch (DlssSwapException ex)
+                {
+                    restoreFailures.Add($"{card.GameName}: {L(ex.Message)}");
+                    card.RefreshDlssVersions(_dlssService);
+                    card.NotifyAll();
+                    continue;
+                }
                 card.RefreshDlssVersions(_dlssService);
                 card.NotifyAll();
             }
@@ -596,7 +607,12 @@ public class MassDlssDeployDialog
         if (restoredCount > 0) reportText.AppendLine(L("Restored {0} game(s) to default DLLs.", restoredCount));
         if (keptCount > 0) reportText.AppendLine(L("Left some DLLs as they are in {0} game(s): another RHI component placed or uses them.", keptCount));
         if (presetsResetCount > 0) reportText.AppendLine(L("Reset presets to Default on {0} game(s).", presetsResetCount));
-        if (restoredCount == 0 && keptCount == 0 && presetsResetCount == 0) reportText.Append(L("No games had backups to restore or presets to reset."));
+        if (restoreFailures.Count > 0)
+        {
+            reportText.AppendLine(L("Failed: {0} game(s)", restoreFailures.Count));
+            foreach (var failure in restoreFailures) reportText.AppendLine(failure);
+        }
+        if (restoreFailures.Count == 0 && restoredCount == 0 && keptCount == 0 && presetsResetCount == 0) reportText.Append(L("No games had backups to restore or presets to reset."));
 
         var resultDialog = new ContentDialog
         {

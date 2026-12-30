@@ -18,6 +18,7 @@ public partial class SettingsHandler
     private ComboBox? _captureReplayDurationCombo;
     private ComboBox? _captureCodecCombo;
     private ComboBox? _captureHdrCombo;
+    private ComboBox? _captureRangeCombo;
     private ComboBox? _captureFpsCombo;
     private ComboBox? _captureResCombo;
     private ComboBox? _captureBitrateCombo;
@@ -241,6 +242,20 @@ public partial class SettingsHandler
         }, L("HDR recording"), hdrTip);
         hdrCell.Child = _captureHdrCombo;
         left.Children.Add(hdrRow);
+
+        var rangeTip = L("Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.");
+        var rangeRow = AddTip(MakeSettingRow(L("Colour range"), out var rangeCell), rangeTip);
+        _captureRangeCombo = MakeCombo(
+            new[] { L("Limited (standard)"), L("Full") },
+            string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i =>
+            {
+                st.CaptureColorRange = i == 1 ? CaptureProtocol.RangeFull : CaptureProtocol.RangeLimited;
+                ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
+            }, L("Colour range"), rangeTip);
+        rangeCell.Child = _captureRangeCombo;
+        left.Children.Add(rangeRow);
 
         var fpsTip = L("Target recording frame rate. 60 fps is the best balance of smoothness and file size; 120 fps uses more encoder bandwidth and bitrate.");
         var fpsRow = AddTip(MakeSettingRow(L("Frame rate"), out var fpsCell), fpsTip);
@@ -761,6 +776,7 @@ public partial class SettingsHandler
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;
         if (_captureIndCornerCombo != null) _captureIndCornerCombo.SelectedIndex = Math.Max(0, Array.IndexOf(CaptureCornerChoices, CaptureProtocol.NormalizeCorner(st.CaptureIndicatorCorner)));
         if (_captureSoundCombo != null) _captureSoundCombo.SelectedIndex = st.CaptureSoundEnabled ? 1 : 0;
+        if (_captureRangeCombo != null) _captureRangeCombo.SelectedIndex = string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureAudioQualityCombo != null) _captureAudioQualityCombo.SelectedIndex = Math.Max(0, Array.IndexOf(CaptureAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality)));
         if (_captureSaveSnipCombo != null) _captureSaveSnipCombo.SelectedIndex = st.CaptureSaveSnipToDisk ? 1 : 0;
         if (_captureMaxSizeCombo != null)

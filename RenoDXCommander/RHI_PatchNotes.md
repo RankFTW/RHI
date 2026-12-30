@@ -5,6 +5,36 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.9 Beta
+
+### New
+
+- **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
+  - **Dedicated direct hotkey (`Alt + U`):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
+  - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
+- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma** (available to everyone, no unlock file needed), plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
+- **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
+
+### Bug Fixes
+
+- **Driver Settings staying empty after a dialog closes.** If a dialog (such as installing or removing a mod) was open while Driver Settings finished reading NVAPI, the section stayed empty until switching to another game and back. Driver Settings now rebuilds automatically as soon as the dialog closes, matching DLSS / Streamline and Neural Rendering.
+- **RenoDX ZIP packages preserve existing files**
+  RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.
+- **Manually added games use the correct folder**
+  If two manual installs share a name, refreshing the library or restarting RHI no longer links one to mods installed in the other folder.
+- **DXVK checks for replaced DLLs**
+  RHI checks the game and OptiScaler plugin folders before updating, reinstalling or removing DXVK. New installs and updates record a fingerprint for each DLL so RHI can detect even a different DXVK build.
+- **Streamline backs up newly added plugins**
+  If a game update adds a Streamline DLL, RHI adds its original to the existing backup before replacing it. Restore can now use local originals and the backup ZIP together.
+- **Restore protects your current settings**
+  RHI prepares the files and restore plan before applying them. If a later file is locked, RHI rolls back earlier changes and keeps your previous restore plan.
+- **DLSS restore reports blocked files**
+  If a DLL is locked, RHI reports the failure and keeps the original so you can retry after closing the game.
+- **OptiScaler update results**
+  Failed or cancelled updates no longer count as successful. Update All skips follow-up installs for that failed update.
+- **Backup creation reports unreadable files**
+  A locked settings file or game config now stops the backup instead of silently leaving it out. Files dated before 1980 can also be backed up.
+
 ## v2.9.7.8
 
 *Includes all v2.9.7.7 patch notes merged below so nothing is missed, plus new Capture audio quality (AAC / Lossless FLAC), custom recording folder selection, 5.1/7.1 surround downmix, and region-recording AV1/VLC playback fixes.*

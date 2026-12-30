@@ -279,7 +279,7 @@ public static partial class McpServer
                     "language", "beta", "driver-branch",
                     "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
-                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "global-present-method", "global-dxvk-as-native", "reshade-banner", "check-dxvk", "check-luma",
+                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "global-present-method", "global-dxvk-as-native", "reshade-banner", "check-dxvk", "check-luma", "luma-repo",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
@@ -442,6 +442,7 @@ public static partial class McpServer
             ("reshade-banner", "string", "ReShade's startup banner in every game: 'shown' or 'hidden' (needs ReShade 6.9+). Use rhi_reshade_write_all afterwards to apply it to installed games now", false),
             ("check-dxvk", "string", "Include DXVK in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),
             ("check-luma", "string", "Include Luma in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),
+            ("luma-repo", "string", "Luma Framework GitHub repository: 'official' (Filoppi/Luma-Framework) or 'izueh' (Izueh/Luma-Framework, experimental)", false),
             ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
         Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
             ("game", "string", "Game name", true),

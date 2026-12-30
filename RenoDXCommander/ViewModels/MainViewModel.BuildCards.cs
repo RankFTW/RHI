@@ -337,18 +337,18 @@ public partial class MainViewModel
         foreach (var r in records)
         {
             modByNameStore.TryAdd((r.GameName, r.Store), r);
-            modByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            modByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
         }
         var refByNameStore = new Dictionary<(string, string), REFrameworkInstalledRecord>(refRecords.Count, pairCmp);
         var refByNamePath = new Dictionary<(string, string), REFrameworkInstalledRecord>(refRecords.Count, pairCmp);
         foreach (var r in refRecords)
         {
             refByNameStore.TryAdd((r.GameName, r.Store), r);
-            refByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            refByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
         }
         var dxvkByNamePath = new Dictionary<(string, string), DxvkInstalledRecord>(dxvkRecords.Count, pairCmp);
         foreach (var r in dxvkRecords)
-            dxvkByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            dxvkByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
         var lumaByPath = new Dictionary<string, LumaInstalledRecord>(lumaRecords.Count, StringComparer.OrdinalIgnoreCase);
         foreach (var r in lumaRecords)
             lumaByPath.TryAdd(r.InstallPath, r);
@@ -379,9 +379,7 @@ public partial class MainViewModel
             var fallback     = origFallback;  // mutable local copy
             var effectiveMod = _wikiExclusions.Contains(game.Name) ? null : (mod ?? fallback)?.Copy(); // this card's own: it's changed below
 
-            InstalledModRecord? record = null;
-            if (!modByNameStore.TryGetValue((game.Name, game.Source ?? ""), out record))
-                modByNamePath.TryGetValue((game.Name, installPath), out record);
+            var record = IndexedRecord(game, installPath, modByNameStore, modByNamePath);
 
             // ── Path reconciliation for RenoDX mod records ────────────────────────
             // Xbox/Microsoft Store games change install paths on every update
@@ -389,7 +387,7 @@ public partial class MainViewModel
             // When the record's GameName matches but InstallPath differs, try to
             // migrate the addon file to the new path so the mod stays detected.
             if (record != null
-                && !record.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase)
+                && !RecordRename.SamePath(record.InstallPath, installPath)
                 && !ShouldDeferPathReconciliation(game.Name, game.Source, record.InstallPath))
             {
                 var oldPath = record.InstallPath;
@@ -449,7 +447,7 @@ public partial class MainViewModel
             if (record == null)
             {
                 record = records.FirstOrDefault(r =>
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
+                    RecordRename.SamePath(r.InstallPath, installPath));
                 if (record != null)
                 {
                     // Fix the record's GameName so future lookups work correctly
@@ -683,12 +681,12 @@ public partial class MainViewModel
             }
 
             // Look up aux records for this game
-            var rsRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord);
+            var rsRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord, manuallyAdded: game.IsManuallyAdded);
 
             // ── Path reconciliation for ReShade aux records ───────────────────────
             // Same Xbox/Microsoft Store path-change issue as RenoDX mod records above.
             if (rsRec != null
-                && !rsRec.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase)
+                && !RecordRename.SamePath(rsRec.InstallPath, installPath)
                 && !AuxInstallService.HasBridgeReShade(installPath)
                 && !AuxInstallService.HasBridgeReShade(rsRec.InstallPath)
                 && !ShouldDeferPathReconciliation(game.Name, game.Source, rsRec.InstallPath))
@@ -740,7 +738,7 @@ public partial class MainViewModel
             // IMPORTANT: Skip filenames that are already claimed by DC via its
             // AuxInstalledRecord or DLL override config, to avoid misidentifying
             // a renamed DC file as ReShade.
-            var dcRecForExclusion = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord, removeStale: false);
+            var dcRecForExclusion = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord, removeStale: false, manuallyAdded: game.IsManuallyAdded);
             var dcClaimedFileName = dcRecForExclusion?.InstalledAs;
 
             // GAC symlink games (Terraria): the linked file is the ReShade the game loads. That install saves no
@@ -1090,11 +1088,11 @@ public partial class MainViewModel
                     else
                     {
                         // Check for DC with custom DLL override name via AuxInstalledRecord
-                        var dcRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord);
+                        var dcRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord, manuallyAdded: game.IsManuallyAdded);
 
                         // ── Path reconciliation for DC aux records ────────────────────
                         if (dcRec != null
-                            && !dcRec.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase)
+                            && !RecordRename.SamePath(dcRec.InstallPath, installPath)
                             && !ShouldDeferPathReconciliation(game.Name, game.Source, dcRec.InstallPath))
                         {
                             var oldDcPath = dcRec.InstallPath;
@@ -1150,11 +1148,11 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath) && !newCard.Is32Bit)
             {
                 // First check for an existing tracking record
-                var osRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsOsRecord);
+                var osRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsOsRecord, manuallyAdded: game.IsManuallyAdded);
 
                 // ── Path reconciliation for OptiScaler aux records ────────────────
                 if (osRec != null
-                    && !osRec.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase)
+                    && !RecordRename.SamePath(osRec.InstallPath, installPath)
                     && !ShouldDeferPathReconciliation(game.Name, game.Source, osRec.InstallPath))
                 {
                     var oldOsPath = osRec.InstallPath;
@@ -1228,7 +1226,7 @@ public partial class MainViewModel
                                 CrashReporter.Log($"[BuildCards] Restored ReShade '{OptiScalerService.ReShadeCoexistName}' → '{resolvedName}' for {game.Name}");
 
                                 // Update ReShade tracking record
-                                var rsRecord = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord, removeStale: false);
+                                var rsRecord = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord, removeStale: false, manuallyAdded: game.IsManuallyAdded);
                                 if (rsRecord != null)
                                 {
                                     rsRecord.InstalledAs = resolvedName;
@@ -1278,9 +1276,7 @@ public partial class MainViewModel
             // ── RE Framework record matching ───────────────────────────────────
             if (newCard.IsREEngineGame)
             {
-                REFrameworkInstalledRecord? refRec = null;
-                if (!refByNameStore.TryGetValue((game.Name, game.Source ?? ""), out refRec))
-                    refByNamePath.TryGetValue((game.Name, installPath), out refRec);
+                var refRec = IndexedRecord(game, installPath, refByNameStore, refByNamePath);
                 if (refRec != null)
                 {
                     newCard.RefRecord = refRec;
@@ -1296,7 +1292,7 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
             {
                 // First check for an existing tracking record
-                dxvkByNamePath.TryGetValue((game.Name, installPath), out var dxvkRec);
+                dxvkByNamePath.TryGetValue((game.Name, RecordFolderKey(installPath)), out var dxvkRec);
                 if (dxvkRec != null)
                 {
                     bool dxvkComplete = RestoreDxvkCard(newCard, dxvkRec, File.Exists);

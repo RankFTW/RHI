@@ -651,7 +651,12 @@ public partial class DetailPanelBuilder
                 if (targetCard?.DlssDetection != null)
                 {
                     var tc = targetCard;
-                    dlssService.RestoreAll(tc.DlssDetection, tc.InstallPath);
+                    try { dlssService.RestoreAll(tc.DlssDetection, tc.InstallPath); }
+                    catch (DlssSwapException ex)
+                    {
+                        _window.ShowStatusBarMessage(L(ex.Message), TimeSpan.FromSeconds(10));
+                        return;
+                    }
                     _ = Task.Run(() => presetService.ResetDlssOverrides(tc.GameName, tc.InstallPath ?? ""));
                     tc.RefreshDlssVersions(dlssService);
                     _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(tc));

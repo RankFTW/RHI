@@ -51,23 +51,60 @@ internal static class RenoDxZipPackage
                                            || e.Name.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"'{Path.GetFileName(zipPath)}' has no ReShade addon in it.");
 
-        var extras = new List<string>();
+        var list = ListPath(addonDir, addon.Name);
+        // A legacy package already owns the files in its list even if it predates .original markers.
+        var installed = File.Exists(list);
+        var extras = new HashSet<string>(installed ? File.ReadAllLines(list) : [], StringComparer.OrdinalIgnoreCase);
+        var destinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var changes = new PackageChanges();
         foreach (var entry in files)
         {
-            var rel = entry == addon ? entry.Name : entry.FullName.Replace('/', '\\');
-            var dest = FileHelper.SafeCombine(addonDir, rel);
+            var dest = FileHelper.SafeCombine(addonDir, entry == addon ? entry.Name : entry.FullName);
             if (dest == null)
             {
                 CrashReporter.Log($"[RenoDxZipPackage.Extract] Skipped unsafe path '{entry.FullName}'");
                 continue;
             }
+            if (!destinations.Add(dest)) throw new InvalidDataException(entry.FullName);
+            var rel = Path.GetRelativePath(addonDir, dest);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            var tmp = dest + ".rhi-tmp";
-            entry.ExtractToFile(tmp, overwrite: true);
-            File.Move(tmp, dest, overwrite: true);
+            var tmp = changes.Temp(dest);
+            entry.ExtractToFile(tmp);
+
+            var owned = entry == addon ? installed : extras.Contains(rel);
+            var backup = dest + ".original";
+            if (owned && File.Exists(dest))
+            {
+                // Preserve the previous release until the inventory commits. Never touch the first backup.
+                changes.SetAside(dest);
+            }
+            else if (!owned && (entry != addon || File.Exists(dest)))
+            {
+                // A marker from a different component is not permission to overwrite its file.
+                if (Path.Exists(backup)) throw new IOException($"Existing backup: {backup}");
+                if (File.Exists(dest))
+                {
+                    if (new FileInfo(dest).Length == 0) throw new IOException($"Existing empty file: {dest}");
+                    File.Move(dest, backup);
+                    changes.Undo.Push(() => File.Move(backup, dest));
+                    // The caller normally deletes the addon itself. Track it only when it needs restoring.
+                    extras.Add(rel);
+                }
+                else
+                {
+                    using (File.Open(backup, FileMode.CreateNew, FileAccess.Write)) { }
+                    changes.Undo.Push(() => File.Delete(backup));
+                }
+            }
+            File.Move(tmp, dest);
+            changes.Undo.Push(() => File.Delete(dest));
             if (entry != addon) extras.Add(rel);
         }
-        AddToList(addonDir, addon.Name, extras);
+
+        var inventory = changes.Temp(list);
+        File.WriteAllLines(inventory, extras);
+        File.Move(inventory, list, overwrite: true);
+        changes.Commit();
         CrashReporter.Log($"[RenoDxZipPackage.Extract] '{Path.GetFileName(zipPath)}' → {addon.Name} + {extras.Count} file(s) in '{addonDir}'");
         return addon.Name;
     }
@@ -78,8 +115,12 @@ internal static class RenoDxZipPackage
         var list = ListPath(addonDir, addonFileName);
         try
         {
-            var all = ReadList(list).Concat(relPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            File.WriteAllLines(list, all);
+            var all = (File.Exists(list) ? File.ReadAllLines(list) : Array.Empty<string>()).Concat(relPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            using var changes = new PackageChanges();
+            var inventory = changes.Temp(list);
+            File.WriteAllLines(inventory, all);
+            File.Move(inventory, list, overwrite: true);
+            changes.Commit();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -91,31 +132,89 @@ internal static class RenoDxZipPackage
     internal static bool IsListed(string addonDir, string addonFileName, string relPath) =>
         ReadList(ListPath(addonDir, addonFileName)).Contains(relPath, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Removes the files a package installed (its list), restoring any .original backups RHI made, then the list
-    /// itself. The addon is removed by the caller. Never throws.
-    /// </summary>
-    internal static void RemoveFiles(string addonDir, string addonFileName, string? keepFor = null)
+    /// <summary>Keep the list and undo partial cleanup if a file is locked. A failed uninstall must
+    /// reach ModInstallService so it retains its record. A replacement has already installed the new addon.</summary>
+    internal static void RemoveFiles(string addonDir, string addonFileName, string? keepFor = null, bool removeAddon = false)
     {
         var list = ListPath(addonDir, addonFileName);
-        foreach (var rel in ReadList(list))
+        if (!File.Exists(list)) return;
+        try
         {
-            if (keepFor != null && IsListed(addonDir, keepFor, rel)) continue; // the package that replaced it has the file too
-            var path = FileHelper.SafeCombine(addonDir, rel);
-            if (path == null) continue;
-            try
+            using var changes = new PackageChanges();
+            var keepList = keepFor == null ? null : ListPath(addonDir, keepFor);
+            var keep = new HashSet<string>(keepList != null && File.Exists(keepList)
+                ? File.ReadAllLines(keepList) : [], StringComparer.OrdinalIgnoreCase);
+            var files = File.ReadAllLines(list).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // The primary addon is normally tracked by the install record. Only a listed
+            // primary has a package-owned backup. Include the ordinary primary in rollback too.
+            if (removeAddon && !files.Contains(addonFileName)
+                && FileHelper.SafeCombine(addonDir, addonFileName) is { } main && File.Exists(main))
+                changes.SetAside(main);
+            foreach (var rel in files)
             {
-                if (File.Exists(path)) File.Delete(path);
-                AuxInstallService.SentinelRestore(path);
+                if (keep.Contains(rel) || FileHelper.SafeCombine(addonDir, rel) is not { } path) continue;
+                if (File.Exists(path)) changes.SetAside(path);
+                var backup = path + ".original";
+                if (!File.Exists(backup)) continue; // legacy package, no marker
+                if (new FileInfo(backup).Length == 0) changes.SetAside(backup);
+                else
+                {
+                    File.Move(backup, path);
+                    changes.Undo.Push(() => File.Move(path, backup));
+                }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            File.Delete(list);
+            changes.Commit();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[RenoDxZipPackage.RemoveFiles] Kept '{list}' for retry: {ex.Message}");
+            if (keepFor == null) throw;
+        }
+    }
+
+    // Keep old files on the same volume until the inventory is committed. A failed rollback
+    // must leave the previous file available for recovery, even when its old name is occupied.
+    private sealed class PackageChanges : IDisposable
+    {
+        internal Stack<Action> Undo { get; } = new();
+        private readonly HashSet<string> _temporary = new(StringComparer.OrdinalIgnoreCase);
+
+        internal string Temp(string path)
+        {
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".rhi-tmp";
+            _temporary.Add(temp);
+            return temp;
+        }
+
+        internal void SetAside(string path)
+        {
+            var previous = Temp(path);
+            File.Move(path, previous);
+            Undo.Push(() =>
             {
-                CrashReporter.Log($"[RenoDxZipPackage.RemoveFiles] Couldn't remove '{path}' — {ex.Message}");
+                _temporary.Remove(previous);
+                File.Move(previous, path);
+            });
+        }
+
+        internal void Commit() => Undo.Clear();
+
+        public void Dispose()
+        {
+            while (Undo.TryPop(out var restore))
+            {
+                try { restore(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[RenoDxZipPackage] Rollback failed: {ex.Message}"); }
+            }
+            foreach (var path in _temporary)
+            {
+                try { File.Delete(path); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[RenoDxZipPackage] Could not remove '{path}': {ex.Message}"); }
             }
         }
-        try { if (File.Exists(list)) File.Delete(list); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { CrashReporter.Log($"[RenoDxZipPackage.RemoveFiles] Couldn't delete '{list}' — {ex.Message}"); }
     }
 
     private static List<string> ReadList(string list)

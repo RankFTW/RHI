@@ -143,8 +143,14 @@ public class InstallEventHandler
 
     public void UninstallButton_Click(object sender, RoutedEventArgs e)
     {
-        if (GetCardFromSender(sender) is { } card)
-            ViewModel.UninstallModCommand.Execute(card);
+        if (GetCardFromSender(sender) is not { } card) return;
+        try { ViewModel.UninstallModCommand.Execute(card); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[InstallEventHandler.UninstallButton_Click] {card.GameName}: {ex.Message}");
+            card.ActionMessage = L("Uninstall failed: {0}", ex.Message);
+            _window.ShowStatusBarMessage(card.ActionMessage, TimeSpan.FromSeconds(10));
+        }
     }
 
     public async void InstallRsButton_Click(object sender, RoutedEventArgs e)
