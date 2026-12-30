@@ -238,7 +238,8 @@
     "tModLoader": "dotnet",
     "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": "MGS4",
     "METAL GEAR SOLID: Peace Walker - Master Collection Version": "mgspw",
-    "The Witcher 3: Wild Hunt - Complete Edition": "bin\\x64_dx12"
+    "The Witcher 3: Wild Hunt - Complete Edition": "bin\\x64_dx12",
+    "BioShock: Legacy Edition": "Build\\Final"
   },
   "installPathMigrations": {
     "Phantom Blade Zero": "platform\\steam",
@@ -492,6 +493,7 @@
     "Assassin's Creed",
     "Assassin's Creed IV Black Flag",
     "Batman: Arkham Asylum GOTY Edition",
+    "BioShock: Legacy Edition",
     "Far Cry 3",
     "Far Cry® 3 Blood Dragon",
     "Max Payne 3",
