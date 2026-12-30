@@ -6891,5 +6891,16 @@
   "Optional extra HUD protection for Frayxel-FG.": "Optionaler zusätzlicher HUD-Schutz für Frayxel-FG.",
   "Scene Feed": "Scene Feed",
   "Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Zeigt einen kleinen grünen Punkt in der gewählten Bildschirmecke an, solange Instant Replay aktiv ist (wird nicht mit aufgenommen und stiehlt keinen Spielfokus). Standardmäßig aus, da Bildschirm-Overlays in manchen Spielen Hardware Independent Flip (MPO) verhindern können.",
-  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Zeigt einen kleinen roten Punkt in der gewählten Bildschirmecke an, solange eine Aufnahme läuft (wird nicht mit aufgenommen und stiehlt keinen Spielfokus). Standardmäßig aus, da Bildschirm-Overlays in manchen Spielen Hardware Independent Flip (MPO) verhindern können."
+  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Zeigt einen kleinen roten Punkt in der gewählten Bildschirmecke an, solange eine Aufnahme läuft (wird nicht mit aufgenommen und stiehlt keinen Spielfokus). Standardmäßig aus, da Bildschirm-Overlays in manchen Spielen Hardware Independent Flip (MPO) verhindern können.",
+  "Anti-Deadzone defaults applied to {0} game.": "Anti-Deadzone-Standardwerte auf {0} Spiel angewendet.",
+  "Anti-Deadzone defaults applied to {0} games.": "Anti-Deadzone-Standardwerte auf {0} Spiele angewendet.",
+  "Apply to all installed games": "Auf alle installierten Spiele anwenden",
+  "Default Anti-Deadzone stick settings & mod defaults": "Standard-Stick-Einstellungen für Anti-Deadzone & Mod-Standards",
+  "Default Anti-Deadzone stick settings and other per-game mod defaults.": "Standard-Stick-Einstellungen für Anti-Deadzone und weitere spielbezogene Mod-Standards.",
+  "Default stick settings applied automatically whenever you install Anti-Deadzone into a game (including via Tune Presets). Because Anti-Deadzone is a per-game DLL, it is only installed where you choose.": "Standard-Stick-Einstellungen, die automatisch angewendet werden, sobald du Anti-Deadzone in ein Spiel installierst (auch über Tune-Vorlagen). Da Anti-Deadzone eine spielbezogene DLL ist, wird sie nur dort installiert, wo du sie auswählst.",
+  "Miscellaneous": "Sonstiges",
+  "No free DLL name for {0} in this game.": "Kein freier DLL-Name für {0} in diesem Spiel.",
+  "No game has Anti-Deadzone installed yet.": "In keinem Spiel ist bisher Anti-Deadzone installiert.",
+  "Writes these default stick settings into RHI.AntiDeadzone.ini for every game that already has Anti-Deadzone installed, keeping each game's DLL name and Enabled state. Skips hidden games and games that are running.": "Schreibt diese Standard-Stick-Einstellungen in die RHI.AntiDeadzone.ini jedes Spiels, in dem Anti-Deadzone bereits installiert ist, und behält dabei DLL-Name und Aktivierungsstatus jedes Spiels bei. Überspringt ausgeblendete und laufende Spiele.",
+  "{0} skipped (running, or RHI.AntiDeadzone.ini couldn't be written).": "{0} übersprungen (läuft gerade oder RHI.AntiDeadzone.ini konnte nicht geschrieben werden)."
 }

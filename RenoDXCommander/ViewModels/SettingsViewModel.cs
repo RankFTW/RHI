@@ -52,6 +52,33 @@ public partial class SettingsViewModel : ObservableObject
     public bool LumaInstallsReShade { get; set; } = true;
     /// <summary>Standalone Luma menu key ([Luma] OverlayKey in Luma.toml, a Win32 virtual-key code). 0 = Luma's default (Insert).</summary>
     public int LumaMenuKey { get; set; }
+    /// <summary>Default Anti-Deadzone stick settings applied when installing Anti-Deadzone into a game (Settings › Miscellaneous).</summary>
+    public string AntiDeadzoneDefaultShape { get; set; } = "circle";
+    public double AntiDeadzoneDefaultLeft { get; set; }
+    public double AntiDeadzoneDefaultLeftBuffer { get; set; }
+    public double AntiDeadzoneDefaultRight { get; set; }
+    public double AntiDeadzoneDefaultRightBuffer { get; set; }
+
+    internal Services.StickSettings GetDefaultAntiDeadzoneSettings()
+    {
+        var shape = AntiDeadzoneDefaultShape is "circle" or "square" or "cross" ? AntiDeadzoneDefaultShape : "circle";
+        return new Services.StickSettings(
+            Enabled: true,
+            Shape: shape,
+            Left: Math.Clamp(AntiDeadzoneDefaultLeft, 0, 100),
+            LeftBuffer: Math.Clamp(AntiDeadzoneDefaultLeftBuffer, 0, 100),
+            Right: Math.Clamp(AntiDeadzoneDefaultRight, 0, 100),
+            RightBuffer: Math.Clamp(AntiDeadzoneDefaultRightBuffer, 0, 100));
+    }
+
+    internal void SetDefaultAntiDeadzoneSettings(Services.StickSettings s)
+    {
+        AntiDeadzoneDefaultShape = s.Shape is "circle" or "square" or "cross" ? s.Shape : "circle";
+        AntiDeadzoneDefaultLeft = Math.Clamp(s.Left, 0, 100);
+        AntiDeadzoneDefaultLeftBuffer = Math.Clamp(s.LeftBuffer, 0, 100);
+        AntiDeadzoneDefaultRight = Math.Clamp(s.Right, 0, 100);
+        AntiDeadzoneDefaultRightBuffer = Math.Clamp(s.RightBuffer, 0, 100);
+    }
     /// <summary>Named saved themes (Settings › Appearance › Saved themes), each a copy of Custom colours.</summary>
     public List<RenoDXCommander.Services.SavedTheme> SavedThemes { get; set; } = new();
     [ObservableProperty] private bool _osDlssInputs = true;
@@ -672,6 +699,24 @@ public partial class SettingsViewModel : ObservableObject
         Services.LumaSource.SetConfiguredRepo(LumaRepo);
         if (s.TryGetValue("LumaInstallsReShade", out var lirVal)) LumaInstallsReShade = lirVal != "false"; // default true
         if (s.TryGetValue("LumaMenuKey", out var lmkVal) && int.TryParse(lmkVal, out var lmk) && lmk is >= 0 and <= 254) LumaMenuKey = lmk;
+        if (s.TryGetValue("AntiDeadzoneDefaultShape", out var adShapeVal) && adShapeVal is "circle" or "square" or "cross")
+            AntiDeadzoneDefaultShape = adShapeVal;
+        if (s.TryGetValue("AntiDeadzoneDefaultLeft", out var adLeftVal)
+            && double.TryParse(adLeftVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adLeft)
+            && double.IsFinite(adLeft))
+            AntiDeadzoneDefaultLeft = Math.Clamp(adLeft, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultLeftBuffer", out var adLeftBufVal)
+            && double.TryParse(adLeftBufVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adLeftBuf)
+            && double.IsFinite(adLeftBuf))
+            AntiDeadzoneDefaultLeftBuffer = Math.Clamp(adLeftBuf, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultRight", out var adRightVal)
+            && double.TryParse(adRightVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adRight)
+            && double.IsFinite(adRight))
+            AntiDeadzoneDefaultRight = Math.Clamp(adRight, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultRightBuffer", out var adRightBufVal)
+            && double.TryParse(adRightBufVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adRightBuf)
+            && double.IsFinite(adRightBuf))
+            AntiDeadzoneDefaultRightBuffer = Math.Clamp(adRightBuf, 0, 100);
 
         if (s.TryGetValue("SourceEngineNoticeDismissed", out var sendVal))
             SourceEngineNoticeDismissed = sendVal == "true";
@@ -1044,6 +1089,11 @@ public partial class SettingsViewModel : ObservableObject
         s["LumaRepo"] = Services.LumaSource.NormalizeRepo(LumaRepo);
         s["LumaInstallsReShade"] = LumaInstallsReShade ? "true" : "false";
         s["LumaMenuKey"] = LumaMenuKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultShape"] = AntiDeadzoneDefaultShape is "circle" or "square" or "cross" ? AntiDeadzoneDefaultShape : "circle";
+        s["AntiDeadzoneDefaultLeft"] = Math.Clamp(AntiDeadzoneDefaultLeft, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultLeftBuffer"] = Math.Clamp(AntiDeadzoneDefaultLeftBuffer, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultRight"] = Math.Clamp(AntiDeadzoneDefaultRight, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultRightBuffer"] = Math.Clamp(AntiDeadzoneDefaultRightBuffer, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         s["HsfFrameGenKey"] = HsfFrameGenKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfMfgKey"] = HsfMfgKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfOsdKey"] = HsfOsdKey.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -6754,5 +6754,16 @@
   "Optional extra HUD protection for Frayxel-FG.": "Protezzjoni addizzjonali fakultattiva tal-HUD għal Frayxel-FG.",
   "Scene Feed": "Scene Feed",
   "Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Juri tikka ħadra żgħira fir-rokna tal-iskrin magħżula waqt li Instant Replay ikun attiv (eskluż mir-reġistrazzjonijiet u qatt ma jieħu l-fokus tal-logħba). Mitfi b'mod awtomatiku għax overlays fuq l-iskrin jistgħu jwaqqfu Hardware Independent Flip (MPO) f'xi logħob.",
-  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Juri tikka ħamra żgħira fir-rokna tal-iskrin magħżula waqt ir-reġistrazzjoni (eskluż mir-reġistrazzjonijiet u qatt ma jieħu l-fokus tal-logħba). Mitfi b'mod awtomatiku għax overlays fuq l-iskrin jistgħu jwaqqfu Hardware Independent Flip (MPO) f'xi logħob."
+  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Juri tikka ħamra żgħira fir-rokna tal-iskrin magħżula waqt ir-reġistrazzjoni (eskluż mir-reġistrazzjonijiet u qatt ma jieħu l-fokus tal-logħba). Mitfi b'mod awtomatiku għax overlays fuq l-iskrin jistgħu jwaqqfu Hardware Independent Flip (MPO) f'xi logħob.",
+  "Anti-Deadzone defaults applied to {0} game.": "Id-defaults ta' Anti-Deadzone ġew applikati għal {0} logħba.",
+  "Anti-Deadzone defaults applied to {0} games.": "Id-defaults ta' Anti-Deadzone ġew applikati għal {0} logħbiet.",
+  "Apply to all installed games": "Applika għal-logħob installat kollu",
+  "Default Anti-Deadzone stick settings & mod defaults": "Settings default tal-istikek għal Anti-Deadzone u defaults tal-mods",
+  "Default Anti-Deadzone stick settings and other per-game mod defaults.": "Settings default tal-istikek għal Anti-Deadzone u defaults oħra tal-mods għal kull logħba.",
+  "Default stick settings applied automatically whenever you install Anti-Deadzone into a game (including via Tune Presets). Because Anti-Deadzone is a per-game DLL, it is only installed where you choose.": "Settings default tal-istikek li jiġu applikati awtomatikament kull meta tinstalla Anti-Deadzone f'logħba (inkluż permezz ta' Tune Presets). Billi Anti-Deadzone hija DLL għal kull logħba, tiġi installata biss fejn tagħżel int.",
+  "Miscellaneous": "Varji",
+  "No free DLL name for {0} in this game.": "Ebda isem ta' DLL ħieles għal {0} f'din il-logħba.",
+  "No game has Anti-Deadzone installed yet.": "Ebda logħba m'għandha Anti-Deadzone installat għadha.",
+  "Writes these default stick settings into RHI.AntiDeadzone.ini for every game that already has Anti-Deadzone installed, keeping each game's DLL name and Enabled state. Skips hidden games and games that are running.": "Jikteb dawn is-settings default tal-istikek f'RHI.AntiDeadzone.ini għal kull logħba li diġà għandha Anti-Deadzone installat, filwaqt li jżomm l-isem tad-DLL u l-istat Enabled ta' kull logħba. Jaqbeż logħob moħbi u logħob li qed jaħdem.",
+  "{0} skipped (running, or RHI.AntiDeadzone.ini couldn't be written).": "{0} maqbuża (qed taħdem, jew RHI.AntiDeadzone.ini ma setax jinkiteb)."
 }

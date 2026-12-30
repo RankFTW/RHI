@@ -9,10 +9,13 @@
 
 ### New
 
-- **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
-  - **Dedicated direct hotkey (Alt + U):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
-  - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
-- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma** (available to everyone, no unlock file needed), plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
+- **Upgraded In-Game Ultra+ Settings Overlay (Alt + U)!**
+  Running [Ultra+](https://theultraplace.com) in your games just got even better. RHI now includes an upgraded, native **Ultra+ settings** flyout right over your game — tweak graphics, ray tracing, path tracing, lighting, and presets live while watching the game update in real time on the left side of your screen, complete with live search, category filtering, performance cost hints, custom presets, and one-click undo.
+  - **Instant direct access (Alt + U):** Hit **Alt + U** in any Ultra+ game to slide the Ultra+ panel straight in without even opening the full RHI Overlay (works even if the main RHI Overlay is off; customise the keybind in **Settings → Overlay & Quick Switch**).
+  - **Also in the RHI Overlay top bar:** Click **Ultra+ settings** right beside the Recording controls whenever you're in an Ultra+ game.
+  - **New to Ultra+?** Check out [theultraplace.com](https://theultraplace.com) and use **Ultra+ Manager (UPM)** right from RHI's top bar to easily install and manage Ultra+ mods — RHI automatically detects supported games and shows an **Ultra+** badge right on the game page.
+- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma**, plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
+- **Anti-Deadzone defaults & Tune Presets.** Configure default Anti-Deadzone stick settings (shape, left/right anti-deadzone and buffer) in the new **Settings → Miscellaneous** section under **Mods** — applied automatically whenever you install Anti-Deadzone into a game, with an **Apply to all installed games** button to push them to existing installs. Anti-Deadzone can also now be included in **Tune Presets** (and configured via `RHI.Cli settings set --ad-shape/--ad-left/--ad-right` and `rhi_settings_set`).
 - **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
 
 ### Changes
