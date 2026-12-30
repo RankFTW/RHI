@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56408,
-  "generated": "2026-12-30T12:33:28Z",
+  "game_count": 56410,
+  "generated": "2026-12-30T18:31:29Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -9758,10 +9758,10 @@
     },
     "Another Case Solved": {},
     "Another Crab's Treasure": {
-      "steam_appid": 1887840,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Aggro Crab\\AnotherCrabsTreasure\\*.userSettings, HKEY_CURRENT_USER\\Software\\Aggro Crab\\Another Crab's Treasure",
-      "engine": "Unity"
+      "steam_appid": 1887840,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Aggro Crab\\AnotherCrabsTreasure\\*.userSettings, HKEY_CURRENT_USER\\Software\\Aggro Crab\\Another Crab's Treasure"
     },
     "Another Dawn": {
       "steam_appid": 1078670
@@ -12474,15 +12474,15 @@
       "engine": "Unreal Engine 4"
     },
     "Assetto Corsa EVO": {
-      "steam_appid": 3058630,
       "dx12": true,
+      "steam_appid": 3058630,
       "config_path": "%USERPROFILE%\\Saved Games\\ACE\\"
     },
     "Assetto Corsa Rally": {
-      "steam_appid": 3917090,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\AppData\\Local\\acr\\Saved\\Config\\Windows\\GameUserSettings.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3917090,
+      "engine": "Unreal Engine 5",
+      "config_path": "%USERPROFILE%\\AppData\\Local\\acr\\Saved\\Config\\Windows\\GameUserSettings.ini"
     },
     "Astalon: Tears of the Earth": {
       "steam_appid": 1046400,
@@ -55138,10 +55138,10 @@
       "steam_appid": 312310
     },
     "Enslaved: Odyssey to the West": {
-      "steam_appid": 245280,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 245280,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\"
     },
     "Entangle": {
       "steam_appid": 533580
@@ -71413,8 +71413,8 @@
     },
     "Grand Theft Auto: Vice City": {
       "steam_appid": 12110,
-      "config_path": "%USERPROFILE%\\Documents\\GTA Vice City User Files\\gta_vc.set",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\GTA Vice City User Files\\gta_vc.set"
     },
     "Grand Theft Auto: Vice City Stories PC Edition": {
       "dx9": true,
@@ -83808,8 +83808,8 @@
       "config_path": "%AppData%\\incremental-factory"
     },
     "Incubation: Time Is Running Out": {
-      "config_path": "<path-to-game>\\DATA",
-      "engine": "Extreme Assault"
+      "engine": "Extreme Assault",
+      "config_path": "<path-to-game>\\DATA"
     },
     "Incursion Red River": {
       "steam_appid": 2116120,
@@ -97455,11 +97455,11 @@
       "engine": "Unreal Engine 3"
     },
     "Lost Planet: Extreme Condition": {
-      "steam_appid": 6510,
       "dx9": true,
       "dx10": true,
-      "config_path": "%LOCALAPPDATA%\\capcom\\lostplanet\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 6510,
+      "engine": "MT Framework",
+      "config_path": "%LOCALAPPDATA%\\capcom\\lostplanet\\config.ini"
     },
     "Lost Planet: Extreme Condition Colonies Edition": {
       "steam_appid": 45720,
@@ -126526,8 +126526,8 @@
       "config_path": "%APPDATA%\\Kalypso Media\\Port Royale 3\\options.cfg"
     },
     "Port Royale 4": {
-      "steam_appid": 1024650,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 1024650
     },
     "Port Royale: Gold, Power and Pirates": {
       "config_path": "<path-to-game>\\Save\\options.sav"
@@ -132083,8 +132083,8 @@
       "steam_appid": 1132360
     },
     "Raidou Remastered: The Mystery of the Soulless Army": {
-      "steam_appid": 2288350,
       "dx11": true,
+      "steam_appid": 2288350,
       "engine": "Unity"
     },
     "Raifu Wars": {
@@ -135236,11 +135236,11 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Capcom\\RE4\\, <path-to-game>\\BIO4\\input.ini"
     },
     "Resident Evil 5": {
-      "steam_appid": 21690,
       "dx9": true,
       "dx10": true,
-      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 5\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 21690,
+      "engine": "MT Framework",
+      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 5\\config.ini"
     },
     "Resident Evil 6": {
       "steam_appid": 221040,
@@ -162021,6 +162021,11 @@
       "steam_appid": 1673460,
       "engine": "Unity"
     },
+    "Sword & Fairy: The Twin Blades": {
+      "dx12": true,
+      "steam_appid": 4454130,
+      "engine": "Unreal Engine 5"
+    },
     "Sword 'N' Board": {
       "steam_appid": 425230,
       "engine": "Unity"
@@ -164527,6 +164532,10 @@
     },
     "Tea Party Simulator 2015": {
       "steam_appid": 363620
+    },
+    "Teacup": {
+      "steam_appid": 1444300,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Smarto Club\\Teacup"
     },
     "Teal": {
       "steam_appid": 658760
@@ -176377,10 +176386,10 @@
       "engine": "REDengine"
     },
     "The Witcher 3: Wild Hunt": {
-      "steam_appid": 292030,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\The Witcher 3\\*.settings",
-      "engine": "REDengine"
+      "steam_appid": 292030,
+      "engine": "REDengine",
+      "config_path": "%USERPROFILE%\\Documents\\The Witcher 3\\*.settings"
     },
     "The Witcher 4": {
       "steam_appid": 5660540,
@@ -181715,10 +181724,10 @@
       "steam_appid": 810230
     },
     "Trauma": {
-      "steam_appid": 98100,
       "dx9": true,
-      "config_path": "<path-to-game>\\trauma_system.xml",
-      "engine": "Flash"
+      "steam_appid": 98100,
+      "engine": "Flash",
+      "config_path": "<path-to-game>\\trauma_system.xml"
     },
     "Trauma Simulator": {
       "steam_appid": 1169340
