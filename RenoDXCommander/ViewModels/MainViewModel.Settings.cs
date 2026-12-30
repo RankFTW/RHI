@@ -159,13 +159,8 @@ public partial class MainViewModel
         return GlobalDxvkVariant();
     }
 
-    /// <summary>The global DXVK variant saved in settings (Lilium HDR when nothing is saved).</summary>
-    public DxvkVariant GlobalDxvkVariant() => _settingsViewModel.DxvkVariant switch
-    {
-        "Stable" => DxvkVariant.Stable,
-        "Development" => DxvkVariant.Development,
-        _ => DxvkVariant.LiliumHdr,
-    };
+    /// <summary>Default DXVK variant for games without a per-game override (always Lilium HDR; the old global dropdown was removed from Settings).</summary>
+    public DxvkVariant GlobalDxvkVariant() => DxvkVariant.LiliumHdr;
 
     // ── OptiScaler Variant Override ───────────────────────────────────────────
 

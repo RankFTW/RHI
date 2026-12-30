@@ -84,8 +84,8 @@ Delete `RDXC_VULKAN_FOOTPRINT` unconditionally BEFORE calling `SwitchReShadeForD
 ### Lilium HDR uninstall must re-resolve GraphicsApi
 `HandleDxvkToggleAsync` must re-resolve API after uninstall using `_DetectAllApisForCard` + `DetectGraphicsApi`.
 
-### The global variant comes from settings
-`MainViewModel.GlobalDxvkVariant()` (Lilium HDR when nothing is saved); `ResolveDxvkVariant` falls back to it.
+### Default variant
+`MainViewModel.GlobalDxvkVariant()` always returns `DxvkVariant.LiliumHdr` (the old global `DxvkVariant` setting is ignored since its Settings dropdown was removed); `ResolveDxvkVariant` checks `DxvkVariantOverrides` first and falls back to `LiliumHdr`.
 
 ### EnsureStagingAsync skip guard
 Guard must be `if (IsStagingReadyForVariant(variant) && !HasUpdate(variant)) return;` — allows re-staging when an update is detected. `HasUpdate` is per variant and only staging clears it (downloaded, already current, or held by `PulledReleases`), never an install. The old version stays staged until the new one is extracted; `UpdateAsync` returns false when the download failed.
