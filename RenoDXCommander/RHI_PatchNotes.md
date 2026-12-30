@@ -10,13 +10,20 @@
 ### New
 
 - **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
-  - **Dedicated direct hotkey (`Alt + U`):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
+  - **Dedicated direct hotkey (Alt + U):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
   - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
 - **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma** (available to everyone, no unlock file needed), plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
 - **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
 
+### Changes
+
+- **Single-key capture hotkeys.** Capture hotkeys in **Settings → Capture & Replay** now accept standalone non-typing keys (`Page Up`, `Page Down`, `Home`, `End`, `Insert`, `Delete`, `Pause`, `Print Screen`, `Scroll Lock`, `F1–F24`, and Numpad keys) without requiring `Ctrl` or `Alt`.
+
 ### Bug Fixes
 
+- **Clips card file sizes.** Fixed clip sizes in Spotlight's **Clips** card appending a stray `1` (`3381 MB` instead of `338.0 MB`), and formatted clips over 1 GB cleanly in GB.
+- **Instant Replay PresentMode thrashing (HWIF / Composed: Flip).** Removed the 1.5-second `SetWindowPos(HWND_TOPMOST)` polling timer from the corner status dots and defaulted both corner indicators to **Off** so games stay in `Hardware: Independent Flip` without DWM composition stutter.
+- **Instant Replay clip length & keyframe cut points.** Added 2 seconds of GOP headroom to the replay ring buffer so clips don't dip below the selected duration, and restricted replay cut points strictly to true IDR / Sequence-Header keyframes so saved clips never start on open-GOP frames.
 - **Driver Settings staying empty after a dialog closes.** If a dialog (such as installing or removing a mod) was open while Driver Settings finished reading NVAPI, the section stayed empty until switching to another game and back. Driver Settings now rebuilds automatically as soon as the dialog closes, matching DLSS / Streamline and Neural Rendering.
 - **RenoDX ZIP packages preserve existing files**
   RHI backs up files a package replaces and restores them on uninstall. If a file is locked during installation or removal, RHI rolls back the changes so you can retry after closing the game.

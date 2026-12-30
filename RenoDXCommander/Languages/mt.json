@@ -6752,5 +6752,7 @@
   "Frayxel-FG quality": "Kwalità ta' Frayxel-FG",
   "Frayxel-FG quality with NVIDIA Streamline output.": "Kwalità ta' Frayxel-FG bl-output ta' NVIDIA Streamline.",
   "Optional extra HUD protection for Frayxel-FG.": "Protezzjoni addizzjonali fakultattiva tal-HUD għal Frayxel-FG.",
-  "Scene Feed": "Scene Feed"
+  "Scene Feed": "Scene Feed",
+  "Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Juri tikka ħadra żgħira fir-rokna tal-iskrin magħżula waqt li Instant Replay ikun attiv (eskluż mir-reġistrazzjonijiet u qatt ma jieħu l-fokus tal-logħba). Mitfi b'mod awtomatiku għax overlays fuq l-iskrin jistgħu jwaqqfu Hardware Independent Flip (MPO) f'xi logħob.",
+  "Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.": "Juri tikka ħamra żgħira fir-rokna tal-iskrin magħżula waqt ir-reġistrazzjoni (eskluż mir-reġistrazzjonijiet u qatt ma jieħu l-fokus tal-logħba). Mitfi b'mod awtomatiku għax overlays fuq l-iskrin jistgħu jwaqqfu Hardware Independent Flip (MPO) f'xi logħob."
 }

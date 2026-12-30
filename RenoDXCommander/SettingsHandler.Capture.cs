@@ -420,7 +420,7 @@ public partial class SettingsHandler
 
         AddGroupHeader(right, L("Indicators & Cursor"));
 
-        var repIndTip = L("Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus).");
+        var repIndTip = L("Shows a small green dot in the chosen screen corner while Instant Replay is armed (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.");
         var repIndRow = AddTip(MakeSettingRow(L("Instant Replay indicator"), out var repIndCell), repIndTip);
         _captureReplayIndCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureReplayIndicator ? 1 : 0, i =>
         {
@@ -431,7 +431,7 @@ public partial class SettingsHandler
         repIndCell.Child = _captureReplayIndCombo;
         right.Children.Add(repIndRow);
 
-        var recIndTip = L("Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus).");
+        var recIndTip = L("Shows a small red dot in the chosen screen corner while recording (excluded from recordings and never steals game focus). Off by default because on-screen overlays can prevent Hardware Independent Flip (MPO) in some games.");
         var recIndRow = AddTip(MakeSettingRow(L("Recording indicator"), out var recIndCell), recIndTip);
         _captureRecordIndCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureRecordIndicator ? 1 : 0, i =>
         {
@@ -488,7 +488,11 @@ public partial class SettingsHandler
                 bool ctrl = IsKeyDown(Windows.System.VirtualKey.Control);
                 bool alt = IsKeyDown(Windows.System.VirtualKey.Menu);
                 int vk = (int)key;
-                if (!ctrl && !alt && !(shift && vk >= 112 && vk <= 135)) return;
+                // Allow Ctrl/Alt combos, Shift+F-keys, or standalone non-typing keys (F1–F24, PageUp/Down, Home/End, Insert/Delete, Pause, PrintScreen, ScrollLock, Numpad)
+                bool standaloneAllowed = (vk >= 112 && vk <= 135) // F1–F24
+                    || (vk >= 96 && vk <= 111)                    // Numpad 0–9 and Numpad operators
+                    || vk is 19 or 33 or 34 or 35 or 36 or 44 or 45 or 46 or 145; // Pause, PgUp, PgDn, End, Home, PrtSc, Ins, Del, ScrLk
+                if (!ctrl && !alt && !(shift && vk >= 112 && vk <= 135) && !(standaloneAllowed && !shift)) return;
                 var val = HotkeyManager.BuildHotkeyString(vk, shift, ctrl, alt);
                 save(val);
                 box.Text = HotkeyManager.FormatHotkeyDisplay(val);

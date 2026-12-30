@@ -143,6 +143,7 @@ struct Config {
             return;
         auto &b = *p.data;
         if (f.codec == L"av1") {
+            p.key = false;
             Bytes cleaned;
             bool stripped = false;
             size_t i = 0;
@@ -194,6 +195,7 @@ struct Config {
             return;
         }
         bool hevc = f.codec == L"hevc";
+        p.key = false;
         Boxes data;
         data.reserve(b.size() + 32);
         auto nal = [&](size_t first, size_t last) {
@@ -534,7 +536,12 @@ struct Movie {
                         int n = 0;
                         for (auto &p : pending)
                             if (p.track == t) {
-                                b.u32(t ? 1024 : p.duration);
+                                uint32_t sampleDur = t
+                                    ? (fmt.audioCodec == L"flac"
+                                        ? uint32_t(max<Tick>(1, (p.duration * 48000 + second / 2) / second))
+                                        : 1024u)
+                                    : uint32_t(p.duration);
+                                b.u32(sampleDur);
                                 b.u32(p.data->size());
                                 b.u32(p.key ? 0x2000000 : 0x1010000);
                                 total += p.data->size();
