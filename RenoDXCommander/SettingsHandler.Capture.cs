@@ -25,6 +25,7 @@ public partial class SettingsHandler
     private Grid? _captureCustomMaxSizeRow;
     private TextBox? _captureCustomMaxSizeBox;
     private ComboBox? _captureAudioCombo;
+    private ComboBox? _captureAudioQualityCombo;
     private ComboBox? _captureMicCombo;
     private ComboBox? _captureSeparateMicCombo;
     private ComboBox? _captureCursorCombo;
@@ -39,6 +40,7 @@ public partial class SettingsHandler
     private TextBox? _captureRegionRecordHotkeyBox;
     private TextBox? _captureSnipImageHotkeyBox;
     private TextBlock? _captureFolderText;
+    private Button? _captureResetFolderBtn;
     private TextBlock? _captureStatusText;
 
     private static readonly int[] CaptureReplayDurations = { 15, 30, 60, 120, 300 };
@@ -52,6 +54,12 @@ public partial class SettingsHandler
         CaptureProtocol.CornerTopRight,
         CaptureProtocol.CornerBottomLeft,
         CaptureProtocol.CornerBottomRight,
+    };
+    private static readonly string[] CaptureAudioQualityChoices =
+    {
+        CaptureProtocol.AudioAac128,
+        CaptureProtocol.AudioAac192,
+        CaptureProtocol.AudioFlac,
     };
 
     private void AddCaptureCard(StackPanel section)
@@ -339,7 +347,7 @@ public partial class SettingsHandler
         // ── Right column: Audio + Indicators & Cursor + Hotkeys ──────────────────
         AddGroupHeader(right, L("Audio"), isFirst: true);
 
-        var audTip = L("Captures game and Windows system audio via WASAPI loopback (48 kHz AAC).");
+        var audTip = L("Captures game and Windows system audio via WASAPI loopback (48 kHz stereo, with automatic 5.1/7.1 downmix).");
         var audRow = AddTip(MakeSettingRow(L("System audio"), out var audCell), audTip);
         _captureAudioCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureAudioEnabled ? 1 : 0, i =>
         {
@@ -349,6 +357,19 @@ public partial class SettingsHandler
         }, L("System audio"), audTip);
         audCell.Child = _captureAudioCombo;
         right.Children.Add(audRow);
+
+        var audQualTip = L("192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC.");
+        var audQualRow = AddTip(MakeSettingRow(L("Audio quality"), out var audQualCell), audQualTip);
+        int audQualIdx = Math.Max(0, Array.IndexOf(CaptureAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality)));
+        _captureAudioQualityCombo = MakeCombo(
+            new[] { L("128 kbps (AAC)"), L("192 kbps (AAC)"), L("Lossless (FLAC)") }, audQualIdx, i =>
+            {
+                st.CaptureAudioQuality = CaptureAudioQualityChoices[i];
+                ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
+            }, L("Audio quality"), audQualTip);
+        audQualCell.Child = _captureAudioQualityCombo;
+        right.Children.Add(audQualRow);
 
         var micTip = L("Also captures your default Windows microphone alongside game audio.");
         var micRow = AddTip(MakeSettingRow(L("Microphone"), out var micCell), micTip);
@@ -514,14 +535,33 @@ public partial class SettingsHandler
 
         body.Children.Add(columns);
 
-        // Output folder row
-        var folderBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        // Output folder & quick actions
+        var folderSection = new StackPanel { Spacing = 6 };
+        var folderBar = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 6 };
         _captureFolderText = new TextBlock
         {
             Text = EffectiveCaptureFolder(),
             Style = FindStyle("SettingsHelpStyle"),
-            VerticalAlignment = VerticalAlignment.Center,
+            IsTextSelectionEnabled = true,
+            TextWrapping = TextWrapping.Wrap,
         };
+
+        var chooseFolderBtn = new Button { Content = L("Choose folder..."), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(chooseFolderBtn, L("Pick where RHI saves recorded clips, Instant Replays and HDR snips."));
+        chooseFolderBtn.Click += (_, _) => ChooseCaptureFolderAsync().SafeFireAndForget("SettingsHandler.Capture.ChooseFolder");
+        folderBar.Children.Add(chooseFolderBtn);
+
+        _captureResetFolderBtn = new Button
+        {
+            Content = L("Use default"),
+            FontSize = 12,
+            Padding = new Thickness(10, 4, 10, 4),
+            Visibility = string.IsNullOrWhiteSpace(st.CaptureOutputFolder) ? Visibility.Collapsed : Visibility.Visible,
+        };
+        ToolTipService.SetToolTip(_captureResetFolderBtn, L("Reset back to the default Videos\\RHI folder."));
+        _captureResetFolderBtn.Click += (_, _) => ApplyCaptureFolderChangeAsync("").SafeFireAndForget("SettingsHandler.Capture.ResetFolder");
+        folderBar.Children.Add(_captureResetFolderBtn);
+
         var openFolderBtn = new Button { Content = L("Open folder"), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
         ToolTipService.SetToolTip(openFolderBtn, L("Opens the folder where RHI saves recorded clips and Instant Replays (organised in a subfolder per game)."));
         openFolderBtn.Click += (_, _) =>
@@ -546,8 +586,9 @@ public partial class SettingsHandler
         recRegionBtn.Click += (_, _) => _window.StartRegionRecordingAsync().SafeFireAndForget("SettingsHandler.Capture.RecordRegion");
         folderBar.Children.Add(recRegionBtn);
 
-        folderBar.Children.Add(_captureFolderText);
-        body.Children.Add(folderBar);
+        folderSection.Children.Add(folderBar);
+        folderSection.Children.Add(_captureFolderText);
+        body.Children.Add(folderSection);
 
         _captureStatusText = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
         body.Children.Add(_captureStatusText);
@@ -574,6 +615,133 @@ public partial class SettingsHandler
             ? CaptureProtocol.DefaultOutputFolder()
             : ViewModel.Settings.CaptureOutputFolder;
 
+    private async Task ChooseCaptureFolderAsync()
+    {
+        var current = EffectiveCaptureFolder();
+        var picked = await _window.PickFolderAsync(Directory.Exists(current) ? current : null);
+        if (string.IsNullOrWhiteSpace(picked)) return;
+        await ApplyCaptureFolderChangeAsync(picked);
+    }
+
+    private async Task ApplyCaptureFolderChangeAsync(string newSettingValue)
+    {
+        var oldDir = Path.GetFullPath(EffectiveCaptureFolder()).TrimEnd('\\', '/');
+        var newDir = Path.GetFullPath(string.IsNullOrWhiteSpace(newSettingValue)
+            ? CaptureProtocol.DefaultOutputFolder()
+            : newSettingValue).TrimEnd('\\', '/');
+
+        if (string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase))
+        {
+            ViewModel.Settings.CaptureOutputFolder = newSettingValue;
+            ViewModel.SaveSettingsPublic();
+            RefreshCaptureCard();
+            return;
+        }
+
+        // Prevent moving a folder into itself
+        bool nested = newDir.StartsWith(oldDir + "\\", StringComparison.OrdinalIgnoreCase);
+
+        var existingFiles = nested ? Array.Empty<string>() : await Task.Run(() =>
+        {
+            try
+            {
+                if (!Directory.Exists(oldDir)) return Array.Empty<string>();
+                return Directory.EnumerateFiles(oldDir, "*.*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture] Scan old folder failed — {ex.Message}");
+                return Array.Empty<string>();
+            }
+        });
+
+        bool moveFiles = false;
+        if (existingFiles.Length > 0 && _window.Content?.XamlRoot is { } xamlRoot)
+        {
+            var dlg = new ContentDialog
+            {
+                Title = L("Move existing recordings?"),
+                Content = new TextBlock
+                {
+                    Text = L("Found {0} file(s) in:\n{1}\n\nMove them to the new folder?\n{2}", existingFiles.Length, oldDir, newDir),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 440,
+                },
+                PrimaryButtonText = L("Move files"),
+                SecondaryButtonText = L("Keep in old folder"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = xamlRoot,
+                RequestedTheme = ElementTheme.Dark,
+            };
+            var res = await DialogService.ShowSafeAsync(dlg);
+            if (res == ContentDialogResult.None) return;
+            moveFiles = res == ContentDialogResult.Primary;
+        }
+
+        if (moveFiles)
+        {
+            var (moved, failed) = await Task.Run(() => MoveCaptureFiles(oldDir, newDir, existingFiles));
+            CrashReporter.Log($"[SettingsHandler.Capture] Moved {moved} file(s) from '{oldDir}' to '{newDir}' (failed={failed})");
+            var msg = failed > 0
+                ? L("Moved {0} file(s) ({1} skipped — may be in use or already exist).", moved, failed)
+                : L("Moved {0} file(s) to {1}", moved, newDir);
+            _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
+        }
+
+        ViewModel.Settings.CaptureOutputFolder = newSettingValue;
+        ViewModel.SaveSettingsPublic();
+        RefreshCaptureCard();
+    }
+
+    private static (int Moved, int Failed) MoveCaptureFiles(string oldDir, string newDir, string[] files)
+    {
+        int moved = 0, failed = 0;
+        Directory.CreateDirectory(newDir);
+        foreach (var src in files)
+        {
+            try
+            {
+                var rel = Path.GetRelativePath(oldDir, src);
+                var dst = FileHelper.SafeCombine(newDir, rel);
+                if (dst == null || File.Exists(dst)) { failed++; continue; }
+                var dstParent = Path.GetDirectoryName(dst);
+                if (!string.IsNullOrEmpty(dstParent)) Directory.CreateDirectory(dstParent);
+                try
+                {
+                    File.Move(src, dst);
+                }
+                catch (IOException)
+                {
+                    // Cross-volume move fallback
+                    File.Copy(src, dst, overwrite: false);
+                    File.Delete(src);
+                }
+                moved++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture.Move] '{src}' failed — {ex.Message}");
+                failed++;
+            }
+        }
+        // Clean up now-empty subfolders under oldDir (never delete oldDir itself if anything remains)
+        try
+        {
+            foreach (var sub in Directory.EnumerateDirectories(oldDir, "*", SearchOption.AllDirectories)
+                .OrderByDescending(d => d.Length))
+            {
+                if (!Directory.EnumerateFileSystemEntries(sub).Any())
+                    Directory.Delete(sub);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return (moved, failed);
+    }
+
     private void RefreshCaptureCard()
     {
         if (_captureEnabledCombo == null) return;
@@ -582,6 +750,7 @@ public partial class SettingsHandler
         if (_captureReplayCombo != null) _captureReplayCombo.SelectedIndex = st.CaptureReplayEnabled ? 1 : 0;
         if (_captureReplayOnlyInGameCombo != null) _captureReplayOnlyInGameCombo.SelectedIndex = st.CaptureReplayOnlyInGame ? 1 : 0;
         if (_captureFolderText != null) _captureFolderText.Text = EffectiveCaptureFolder();
+        if (_captureResetFolderBtn != null) _captureResetFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CaptureOutputFolder) ? Visibility.Collapsed : Visibility.Visible;
         if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey);
         if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey);
         if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey);
@@ -592,6 +761,7 @@ public partial class SettingsHandler
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;
         if (_captureIndCornerCombo != null) _captureIndCornerCombo.SelectedIndex = Math.Max(0, Array.IndexOf(CaptureCornerChoices, CaptureProtocol.NormalizeCorner(st.CaptureIndicatorCorner)));
         if (_captureSoundCombo != null) _captureSoundCombo.SelectedIndex = st.CaptureSoundEnabled ? 1 : 0;
+        if (_captureAudioQualityCombo != null) _captureAudioQualityCombo.SelectedIndex = Math.Max(0, Array.IndexOf(CaptureAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality)));
         if (_captureSaveSnipCombo != null) _captureSaveSnipCombo.SelectedIndex = st.CaptureSaveSnipToDisk ? 1 : 0;
         if (_captureMaxSizeCombo != null)
         {

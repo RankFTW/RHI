@@ -136,6 +136,9 @@ Options options(JsonObject const &r, bool replay, bool isScreenshot = false) {
     o.height = int(number(r, L"maxHeight", 0, 0, 1440));
     require(!o.height || o.height == 1080 || o.height == 1440);
     o.audio = flag(r, L"captureAudio", true);
+    o.audioCodec = str(r, L"audioCodec", L"aac");
+    require(o.audioCodec == L"aac" || o.audioCodec == L"flac", L"Unknown audioCodec");
+    o.audioBitrateKbps = int(number(r, L"audioBitrateKbps", 192, 96, 192));
     o.cursor = flag(r, L"includeCursor", false);
     o.microphone = flag(r, L"captureMic", false);
     o.mic = str(r, L"micDeviceId");
@@ -231,7 +234,8 @@ struct Commands {
                 continue;
             if (start &&
                 (k == L"codec" || k == L"fps" || k == L"maxHeight" || k == L"bitrateMbps" ||
-                 k == L"captureAudio" || k == L"captureMic" || k == L"micDeviceId" ||
+                 k == L"captureAudio" || k == L"audioCodec" || k == L"audioBitrateKbps" ||
+                 k == L"captureMic" || k == L"micDeviceId" ||
                  k == L"separateMicTrack" || k == L"maxFileSizeMb"))
                 continue;
             fail(L"bad_request", L"Unknown parameter");

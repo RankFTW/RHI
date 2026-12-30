@@ -5,18 +5,18 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.7
+## v2.9.7.8
 
 ### New
 
 - **Built-in Gameplay Recording, Instant Replay & HDR Snipping — Goodbye ShadowPlay, Goodbye ShareX & Snipping Tool!**
   This is one of the biggest updates RHI has ever shipped. RHI now includes a complete, zero-bloat capture suite built directly into the app — letting you ditch **NVIDIA App / ShadowPlay**, **Windows Snipping Tool**, and **ShareX** in one go. Everything runs with **zero game DLL injection** (100% anti-cheat safe), **zero-copy GPU hardware encoding** on **NVIDIA (NVENC)**, **AMD (AMF)**, and **Intel (QSV)**, and native **10-bit HDR10 (HEVC / AV1)** video plus true **16-bit HDR PNG** screenshots.
-  - **Replaces ShadowPlay — full game & desktop recording (`Alt + F9`):** Record any game or your entire desktop to crisp MP4 with system audio and an optional separate microphone track. Pick your codec (HEVC, AV1, H.264), HDR mode (native 10-bit HDR10, tonemapped SDR, or SDR-only), frame rate, resolution, bitrate, and a **Max file size** cap (built-in presets like 99 MB for Discord, or any **Custom** MB limit so clips always fit where you want to share them).
+  - **Replaces ShadowPlay — full game & desktop recording (`Alt + F9`):** Record any game or your entire desktop to crisp MP4 with system audio (automatic **5.1 / 7.1 surround-to-stereo downmix**) and an optional separate microphone track. Pick your codec (HEVC, AV1, H.264), HDR mode (native 10-bit HDR10, tonemapped SDR, or SDR-only), frame rate, resolution, bitrate, **Audio quality** (**128 kbps AAC**, **192 kbps AAC**, or **Lossless FLAC**), and a **Max file size** cap (built-in presets like 99 MB for Discord, or any **Custom** MB limit so clips always fit where you want to share them).
   - **Replaces ShadowPlay Instant Replay + `Alt + Z` in-game menu:** Keep the last 15 s – 5 min of gameplay rolling in RAM (zero SSD wear!) and save highlights on demand with `Alt + F10`. Auto-arms only when a game is running so your GPU stays completely idle on the desktop. Hit **`Alt + Z`** in any game to open the right-side **Recording** flyout to record, save replays, or tweak settings live (Instant Replay restarts automatically with your changes). Optional ShadowPlay-style corner status dots (green for Replay, red for Recording — automatically excluded from recordings) can be placed in any corner.
   - **Replaces ShareX & Windows Snipping Tool — HDR region recording & frozen snips:** Hover any open window, panel, or monitor and click once — or drag any custom box — on the desktop or right over a game window.
     - **Snip image** (`Shift + Alt + S`) freezes the screen instantly (so hover tooltips, popups, and fast moments never disappear), captures a true **16-bit HDR PNG** (or SDR PNG), and copies it straight to your clipboard — with an optional **clipboard-only** mode if you don't want files saved to disk.
     - **Record region** (`Shift + Alt + F9`) records just that selected area with an unobtrusive outline (excluded from the video), saves the clip and copies it straight to your clipboard, with an optional gentle completion ding.
-  - **Browse clips & configure everything in one place:** View your saved recordings right inside Spotlight's new **Clips** card, and customise every option and hotkey in the dedicated **Settings → Capture & Replay** page.
+  - **Custom recording folder & clip browser:** Choose where RHI saves clips, Instant Replays, and HDR snips in **Settings → Capture & Replay** (with an option to automatically move your existing recordings and screenshots to the new folder), browse your saved clips right inside Spotlight's new **Clips** card, and customise every option and hotkey in one place.
 
 - **ReShade Async build channel.** Select **Async** in ReShade's ⚙ under **Channel** (DirectX or Vulkan) to download and install [MohannedElfatih's ReShade Async](https://github.com/MohannedElfatih/reshade/releases) builds on demand, with automatic update detection and updates whenever new releases are posted.
 
@@ -39,6 +39,8 @@
 
 ### Bug Fixes
 
+- **Region recording playback (VLC & Android/Pixel AV1).** Snapped region-recorded video dimensions to 16-pixel alignment, patched AV1 sequence headers so NVENC's padded `1920×1080` max frame size matches the actual cropped dimensions (fixing tiny-corner playback in VLC and green stride corruption on Android/Pixel hardware AV1 decoders), and stripped forbidden AV1 temporal delimiter OBUs from MP4 samples.
+- **5.1 / 7.1 surround audio capture.** Properly downmixes multi-channel Windows audio outputs (5.1, 7.1, quad) to stereo instead of dropping centre and surround channels.
 - **Quick Switch & Resume.** Fixed a resumed game sometimes staying hidden behind the desktop (such as DX11 games like *Archolos*) by ensuring the window becomes visible and focused after switching. Resuming a suspended game from RHI now also suspends (or prompts for) any other currently running game first so two games don't run at the same time.
 - **DXVK defaults & Extras status.** New DXVK installs now always default to **Lilium HDR** instead of falling back to an old saved setting from earlier versions (per-game choices in DXVK's ⚙ still apply). Also fixed the DXVK row in Extras getting stuck on **Installing...** or not refreshing immediately after installing or uninstalling.
 - **NVIDIA profile executable collisions.** When two games share the same executable filename (such as *Tales from the Borderlands*' `Borderlands.exe` colliding with *Borderlands*), RHI now falls back to registering a folder-qualified path so NVIDIA applies the right profile.

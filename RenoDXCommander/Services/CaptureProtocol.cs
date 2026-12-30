@@ -29,6 +29,10 @@ public static class CaptureProtocol
     public const string CornerBottomLeft  = "BottomLeft";
     public const string CornerBottomRight = "BottomRight";
 
+    public const string AudioAac128 = "aac128";
+    public const string AudioAac192 = "aac192";
+    public const string AudioFlac   = "flac";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -125,6 +129,20 @@ public static class CaptureProtocol
         _ => HdrAuto,
     };
 
+    public static string NormalizeAudioQuality(string? quality) => (quality ?? "").Trim().ToLowerInvariant() switch
+    {
+        AudioAac128 => AudioAac128,
+        AudioFlac => AudioFlac,
+        _ => AudioAac192,
+    };
+
+    public static (string Codec, int BitrateKbps) ResolveAudioEncoding(string? quality) => NormalizeAudioQuality(quality) switch
+    {
+        AudioAac128 => ("aac", 128),
+        AudioFlac => ("flac", 192),
+        _ => ("aac", 192),
+    };
+
     public static string SerializeRequest(string cmd, Action<JsonObject>? populate = null)
     {
         var obj = new JsonObject
@@ -172,6 +190,8 @@ public sealed record CaptureStartOptions(
     int BitrateMbps = 40,
     bool IncludeCursor = false,
     bool CaptureAudio = true,
+    string AudioCodec = "aac",
+    int AudioBitrateKbps = 192,
     bool CaptureMic = false,
     string MicDeviceId = "",
     bool SeparateMicTrack = true,
