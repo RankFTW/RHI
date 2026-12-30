@@ -41,8 +41,9 @@ struct Ring {
             if (fileCap > 0 && fileCap < limit)
                 limit = fileCap;
         }
+        // Keep 2s of GOP headroom so popping the oldest keyframe doesn't trim a 30s clip down to 28s
         while (!packets.empty() &&
-               (bytes > limit || newest - packets.front().time > o.seconds * second ||
+               (bytes > limit || newest - packets.front().time > (o.seconds + 2) * second ||
                 packets.front().track || !packets.front().key)) {
             bytes -= packets.front().data->size();
             packets.pop_front();

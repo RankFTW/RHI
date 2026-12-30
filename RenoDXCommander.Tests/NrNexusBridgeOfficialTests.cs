@@ -46,7 +46,7 @@ public sealed partial class NrNexusBridgePackageTests
         }
         """;
 
-    private void AddCompanions(Dictionary<string, byte[]> kit, string? fault)
+    private void AddCompanions(Dictionary<string, byte[]> kit, string? fault, string version = Version)
     {
         kit[NrNexusBridgePackage.OfficialLock] = Encoding.UTF8.GetBytes(LockText.ReplaceLineEndings("\n") + "\n");
         foreach (int bits in new[] { 32, 64 })
@@ -54,20 +54,20 @@ public sealed partial class NrNexusBridgePackageTests
             bool x86 = bits == 32;
             string arch = x86 ? "x86" : "x64";
             string wgl = $"nexus-wgl{bits}.dll";
-            kit["Bridge/" + wgl] = Pe(wgl, x86, exports: ["NexusWglControlV1", "NexusWglDelegateV1", "wglSwapBuffers"]);
+            kit["Bridge/" + wgl] = Pe(wgl, x86, productVersion: version, exports: ["NexusWglControlV1", "NexusWglDelegateV1", "wglSwapBuffers"]);
             kit[$"Bridge/DX10/{arch}/nexus-dx10.dll"] = Pe("nexus-dx10.dll", x86,
-                exports: ["CreateDXGIFactory", "CreateDXGIFactory1", "DXGID3D10CreateDevice"]);
+                productVersion: version, exports: ["CreateDXGIFactory", "CreateDXGIFactory1", "DXGID3D10CreateDevice"]);
             var wsi = $"nexus-vulkan-wsi{bits}";
             string prefix = $"Bridge/VulkanWSI/{arch}/{wsi}";
             kit[prefix + ".dll"] = Pe(wsi + ".dll", x86,
-                exports: ["vkNegotiateLoaderLayerInterfaceVersion", "NRNexusVulkanWsiV1"]);
+                productVersion: version, exports: ["vkNegotiateLoaderLayerInterfaceVersion", "NRNexusVulkanWsiV1"]);
             kit[prefix + ".json"] = Encode(new { file_format_version = "1.2.1", layer = new { name = NrNexusBridgeLaunch.WsiName,
                 type = "GLOBAL", library_arch = bits.ToString(), library_path = fault == "wsi-path" ? @"..\wrong.dll" : @".\" + wsi + ".dll" } });
         }
         if (fault == "wrong-lock") kit[NrNexusBridgePackage.OfficialLock][3] ^= 1;
         if (fault == "missing-companion") kit.Remove("Bridge/nexus-wgl32.dll");
         if (fault == "wgl-bitness") kit["Bridge/nexus-wgl64.dll"] = kit["Bridge/nexus-wgl32.dll"];
-        if (fault == "dx10-exports") kit["Bridge/DX10/x64/nexus-dx10.dll"] = Pe("nexus-dx10.dll", exports: ["Other"]);
+        if (fault == "dx10-exports") kit["Bridge/DX10/x64/nexus-dx10.dll"] = Pe("nexus-dx10.dll", productVersion: version, exports: ["Other"]);
     }
 
     private NrNexusBridgePackage.Verified StandaloneKit()

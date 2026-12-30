@@ -34,6 +34,33 @@ public sealed partial class NrNexusBridgePackageTests
     }
 
     [Fact]
+    public void V3Config_AutoFullscreenUsesSource_FgAndSceneUseCarrier()
+    {
+        var exe = AddGame("game.exe");
+        var target = Bridge.Select(GameRoot, exe, API.DirectX10, true, null);
+        var assets = Make(schema2: true, version: "3.0.0");
+        var kit = Resolver.StageLocal(assets.Bridge, assets.Full, assets.Index, Target);
+        Bridge.Install(GameRoot, target, kit, null, kit.Version, null, Log);
+        Assert.Equal("3.0.0", Nexus.InstalledConfigVersion(GameRoot));
+        var edits = new Dictionary<string, string?> {
+            [NrNexusFg.Fullscreen] = "2", [NrNexusFg.Input] = "5",
+            [NrNexusFg.SceneFeed] = "0", [NrNexusFg.Model] = "3",
+            [NrNexusFg.Backend] = "3", [NrNexusFg.FrayxelHud] = "1" };
+        Assert.True(Nexus.WriteIniValues(GameRoot, NrNexusFg.Complete(Nexus.ReadIniSection(GameRoot), edits, Nexus.InstalledConfigVersion(GameRoot))));
+        foreach (var (k, v) in edits) Assert.Equal(v, Nexus.ReadIniSection(GameRoot)[k]);
+        Assert.Contains("NRFullscreenMode=2", File.ReadAllText(FileInGame("ReShade.ini")));
+        var carrier = File.ReadAllText(FileInGame(Bridge.Carrier + "/ReShade.ini"));
+        Assert.DoesNotContain("NRFullscreenMode=", carrier);
+        Assert.Contains("NRFrameGenerationInput=5", carrier);
+        Assert.Contains("NRSceneFeed=0", carrier);
+        Assert.DoesNotContain("NRSceneFeed=", File.ReadAllText(FileInGame("ReShade.ini")));
+        var known = MainWindow.NexusConfigKeys(GameRoot);
+        Assert.Contains(NrNexusFg.SceneFeed, known);
+        Assert.Contains(NrNexusFg.FrayxelQuality, known);
+        Assert.DoesNotContain(NrNexusFg.OpticalFlow, known);
+    }
+
+    [Fact]
     public async Task PrivateSrSelectionUsesTheInstalledCarrierPath()
     {
         var exe = AddGame("game.exe");

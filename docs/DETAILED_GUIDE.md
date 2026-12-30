@@ -1005,7 +1005,7 @@ The **Neural Rendering** section installs DLSS 5 neural rendering tools. Install
 | Method | For | What it installs |
 |---|---|---|
 | **[GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift)** | Almost any game on an RTX card, with or without DLSS: DX9 to DX12, Vulkan and OpenGL, 64-bit and 32-bit | The Uplift addon, its 64-bit helper, the NR DLL (in its own `GITC-Uplift` folder) and its shaders |
-| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | 64-bit DirectX 11, DirectX 12 and Vulkan games on an RTX card, with or without native DLSS. For 32-bit games, DirectX 9/10 and OpenGL, see the [Bridge preview](#using-nr-nexus). | `renodx-dlss5.addon64` and its `NR-Nexus\` companion folder (bundled RTX 20–50 NR runtime, DLSS SR / Optical-flow DLAA, Foveated NR, and Multi-Frame Generation: NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG) |
+| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | Supported RTX games with or without native DLSS: 64-bit DirectX 11/12 and Vulkan, plus 32-bit and older APIs via [Bridge and compatible converters](#using-nr-nexus) (RHI 2.9.7.7+) | The NR Nexus add-on and its companion files (RTX 20-50 NR runtime, DLSS SR/DLAA on applicable native, discovered and presentation paths, Foveated NR, and multi-frame generation: NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG and Frayxel-FG). Bridge installs include the 64-bit Carrier. |
 | **ShortFuse DLSS Tool** | Most games with native DLSS (DX9, DX11, DX12, Vulkan; 64-bit) | ShortFuse's DLSS addon plus the full DLSS and Streamline set |
 | **DLSS5 Tool** | DX12 games with native DLSS (64-bit) | The DLSS5 Tool addon; upgrades DLSS to the newest version and adds the NR DLL |
 | **DLSS5 Feeder** | Games without DLSS, including OpenGL, DX9 and 32-bit games | The Feeder addon (and its 64-bit host for 32-bit games), DLSS5 Tool, the NR and DLSS DLLs and Feeder's shader. Feeder is added to the game's ReShade preset alongside your other effects. DX9 games also get dgVoodoo2 |
@@ -1030,13 +1030,14 @@ NR Nexus downloads on demand (~470 MB) the first time you install it, tracks all
 - Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart): the algorithm, the output, and the multiplier, including **Dynamic** with NVIDIA Streamline output in NR Nexus 2.0 and newer, plus **Peak brightness (NR Nexus)** (**Auto** to follow the game's display, global peak, or Display Modes override; a manual value set inside NR Nexus takes priority).
 - To choose where NR runs among your ReShade effects, drag **NR Nexus (Drag to Set NR Position)** to that place in ReShade's list and tick it. RHI adds it to the game's shaders with NR Nexus 1.9 and newer, unless the game has a `reshade-shaders` folder of its own.
 - Also available in Tune presets, `RHI.Cli`, and MCP as `nr-nexus`.
+- The NR Nexus 3.0.0 cog uses the installed version’s settings: Auto fullscreen, Auto FG input, On/Off FG and Scene Feed. Frayxel-FG (2.2+) uses NVIDIA Streamline and has its own quality and HUD protection. Existing saved settings are preserved. In the game, **Ctrl+F12** or controller **Menu+View** opens/closes the Nexus floating window; **Home → Add-ons → NR Nexus** opens the embedded ReShade panel.
 
-**Bridge preview (unreleased).** For 32-bit games and for DirectX 9, DirectX 10 or OpenGL, select the game EXE and an NR Nexus release with a matching Bridge package. For [older graphics APIs](#dgvoodoo2), install a converter first. RHI installs the add-on that matches the game and puts the 64-bit processing program and its files in `NR-Nexus-Carrier`.
+**Bridge (RHI 2.9.7.7 or newer).** For supported 32-bit games and older graphics APIs, select the actual game EXE and install NR Nexus from the Neural Rendering section. RHI matches the Bridge package to the selected release, offers a required compatible converter in the same installation flow, and reuses compatible installed components. RHI installs the add-on matching the game and puts the 64-bit processing program and its files in `NR-Nexus-Carrier`.
 
 - Check **Game** and **Carrier** separately in the ReShade status. With compatible packages, **Existing official** means RHI verified the game's ReShade 6.9.1 full add-on DLL and will leave it in place on removal. **Official** uses a verified official copy. **Bundled** uses the copy from the selected package. RHI keeps game-local add-on folders and stops if another proxy already uses the required setting.
 - In **Source** games with multiple renderers, set **Graphics API** to match the renderer you play. For example, select DirectX 9 for the normal DirectX 9 launch, or select Vulkan and add `-vulkan` if the game includes that renderer. Keep the game's own graphics modules in place.
 - For Vulkan or DXVK with Bridge, select the game EXE as **Launch executable**. RHI passes the active display mode's arguments or the game's launch arguments unchanged. Start the game directly from RHI without administrator privileges. RHI sets up the local ReShade layer for that game only, along with the Vulkan WSI layer if the package includes it. Store launchers may lose these settings.
-- Open **⚙ → Display → Fullscreen mode** to keep **Follow the game** or choose **Force borderless fullscreen**. This keeps the game on its current display. Set the resolution and refresh rate separately.
+- Open **⚙ → Display → Fullscreen mode** to keep **Follow the game** or choose **Force borderless fullscreen**. NR Nexus 3.0.0 also offers **Auto**, which converts detected exclusive fullscreen where supported and leaves ordinary windows unchanged. Set resolution and refresh rate separately.
 - Remove Bridge before changing the converter or reinstalling ReShade.
 
 ### Using DLSS5 Feeder
@@ -1397,9 +1398,9 @@ When DXVK is installed, ReShade moves to the Vulkan layer and the game's API tag
 
 [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) runs DX9 games through DX11. It's offered on DX9 games and installed automatically by Luma and DLSS5 Feeder where needed. Its ⚙ has a **Version** picker.
 
-**Older games (unreleased).** Under **Extras → API Upgrades → API conversion**, choose the game EXE and its original graphics API. For supported DirectDraw, early Direct3D, DirectX 8 and Glide games, choose dgVoodoo2 with DirectX 11 or 12 output. DirectX 8 games can also use d3d8to9 for DirectX 9 output or the separate **DXVK** option for Vulkan. Install one converter at a time.
+**Older games.** Under **Extras → API Upgrades → API conversion**, choose the game EXE and its original graphics API. For supported DirectDraw, early Direct3D, DirectX 8 and Glide games, choose dgVoodoo2 with DirectX 11 or 12 output. DirectX 8 games can also use d3d8to9 for DirectX 9 output or the separate **DXVK** option for Vulkan. Install one converter at a time.
 
-Review the file list, then choose **Download and install** or **Use local file...** for an original dgVoodoo2 ZIP or d3d8to9 DLL. Install [NR Nexus](#using-nr-nexus) afterwards if you want it. To change or remove the converter, uninstall Bridge if present and open **Manage** on the same row.
+Review the file list, then choose **Download and install** or **Use local file...** for an original dgVoodoo2 ZIP or d3d8to9 DLL. For [NR Nexus](#using-nr-nexus), RHI 2.9.7.7 or newer can offer the compatible converter as part of its installation instead. To change or remove the converter, uninstall Bridge if present and open **Manage** on the same row.
 
 ## Custom DLLs
 

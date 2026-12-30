@@ -298,6 +298,7 @@ public sealed partial class MainWindow
             // OptiScaler's settings include the ones its build knows but the file doesn't list yet
             var known = documented?.Select(s => new ControlCommands.IniEntry(s.Section, s.Key, s.Value)).ToList() ?? entries ?? new();
             var nexusKeys = id == NrNexusTarget.AppId ? await Task.Run(() => NexusConfigKeys(card.InstallPath!)) : null;
+            var nexusVersion = nexusKeys != null ? NrNexusService.InstalledConfigVersion(card.InstallPath!) : null;
             if (nexusKeys != null) known.AddRange(nexusKeys.Where(k => known.All(e => !e.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
                 .Select(k => new ControlCommands.IniEntry(NrNexusService.IniSection, k, "")));
             if (id == TuneExtraIds.Hsf && known.All(e => !e.Key.Equals(HsfService.FgEngineKey, StringComparison.OrdinalIgnoreCase)))
@@ -313,8 +314,14 @@ public sealed partial class MainWindow
                 if (nexusKeys != null && NexusDisplayKeys.Contains(key))
                 {
                     if (!nexusKeys.Contains(key)) return ControlErrors.Refused($"The installed NR Nexus version or graphics API doesn't support {key}.");
-                    if (w.Value is not ("0" or "1")) return ControlErrors.Usage($"Use 0 or 1 for {key}.");
+                    int maximum = key.Equals(NrNexusFg.Fullscreen, StringComparison.OrdinalIgnoreCase)
+                        ? NrNexusFg.FullscreenMaximum(nexusVersion) : 1;
+                    if (!NrNexusFg.ValidChoice(w.Value, maximum))
+                        return ControlErrors.Usage($"Use 0 through {maximum} for {key}.");
                 }
+                if (nexusKeys != null && nexusKeys.Contains(key)
+                    && NrNexusFg.ValueMaximum(key, nexusVersion) is { } limit && !NrNexusFg.ValidChoice(w.Value, limit))
+                    return ControlErrors.Usage($"Use 0 through {limit} for {key}.");
                 if (!isKnown) unknown.Add(w.Name);
                 values.Add((section, key, w.Value));
             }
@@ -443,7 +450,7 @@ public sealed partial class MainWindow
     internal static HashSet<string> NexusConfigKeys(string folder)
     {
         bool bridge = NrNexusBridgeInstall.IsInstalled(folder);
-        var keys = NrNexusFg.KnownKeys(bridge || NrNexusFg.IsV2(NrNexusService.ReadMarker(folder).Installed))
+        var keys = NrNexusFg.KnownKeys(NrNexusService.InstalledConfigVersion(folder))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (NrNexusService.SupportsFullscreenMode(folder)) keys.Add("NRFullscreenMode");
         if (bridge)
@@ -472,7 +479,7 @@ public sealed partial class MainWindow
             foreach (var (_, key, value) in values) changes[key] = value;
             var all = changes.Keys.All(NexusDisplayKeys.Contains) ? changes
                 : NrNexusFg.Complete(NrNexusService.ReadIniSection(gameDir), changes,
-                    NrNexusBridgeInstall.IsInstalled(gameDir) || NrNexusFg.IsV2(NrNexusService.ReadMarker(gameDir).Installed));
+                    NrNexusService.InstalledConfigVersion(gameDir));
             return NrNexusService.WriteIniValues(gameDir, all) ? null : "reshade.ini is in use or read-only; close the game.";
         }
         try

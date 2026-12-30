@@ -255,8 +255,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _captureMicEnabled;
     [ObservableProperty] private string _captureMicDeviceId = "";
     [ObservableProperty] private bool _captureSeparateMicTrack = true;
-    [ObservableProperty] private bool _captureReplayIndicator = true;
-    [ObservableProperty] private bool _captureRecordIndicator = true;
+    [ObservableProperty] private bool _captureReplayIndicator;
+    [ObservableProperty] private bool _captureRecordIndicator;
     [ObservableProperty] private string _captureIndicatorCorner = Services.CaptureProtocol.CornerBottomRight;
     [ObservableProperty] private bool _captureSoundEnabled = true;
     [ObservableProperty] private bool _captureSaveSnipToDisk = true;
@@ -819,8 +819,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureMicEnabled", out var cmeVal)) CaptureMicEnabled = cmeVal == "true";
         if (s.TryGetValue("CaptureMicDeviceId", out var cmdVal)) CaptureMicDeviceId = cmdVal ?? "";
         if (s.TryGetValue("CaptureSeparateMicTrack", out var csmtVal)) CaptureSeparateMicTrack = csmtVal != "false";
-        if (s.TryGetValue("CaptureReplayIndicator", out var criVal)) CaptureReplayIndicator = criVal != "false";
-        if (s.TryGetValue("CaptureRecordIndicator", out var creciVal)) CaptureRecordIndicator = creciVal != "false";
+        if (s.TryGetValue("CaptureReplayIndicator", out var criVal)) CaptureReplayIndicator = criVal == "true";
+        if (s.TryGetValue("CaptureRecordIndicator", out var creciVal)) CaptureRecordIndicator = creciVal == "true";
         if (s.TryGetValue("CaptureIndicatorCorner", out var cicorVal)) CaptureIndicatorCorner = Services.CaptureProtocol.NormalizeCorner(cicorVal);
         if (s.TryGetValue("CaptureSoundEnabled", out var csndVal)) CaptureSoundEnabled = csndVal != "false";
         if (s.TryGetValue("CaptureSaveSnipToDisk", out var csstdVal)) CaptureSaveSnipToDisk = csstdVal != "false";

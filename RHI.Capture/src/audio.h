@@ -215,9 +215,15 @@ struct Aac {
                 return false;
             MFT_OUTPUT_STREAM_INFO info{};
             check_hresult(mft->GetOutputStreamInfo(0, &info));
-            capacity = max<DWORD>(info.cbSize, 65536);
+            capacity = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+                ? 0
+                : max<DWORD>(info.cbSize, 65536);
             check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0));
             check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0));
+            // Capture STREAMINFO from output media type if already populated
+            com_ptr<IMFMediaType> curMt;
+            if (flacStreamInfo && flacStreamInfo->empty() && SUCCEEDED(mft->GetOutputCurrentType(0, curMt.put())))
+                captureFlacStreamInfo(curMt.get());
             return true;
         } catch (...) {
             mft = nullptr;
@@ -254,34 +260,76 @@ struct Aac {
         check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0));
         check_hresult(mft->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0));
     }
+    void captureFlacStreamInfo(IMFMediaType *mt) {
+        if (!mt || !flacStreamInfo || !flacStreamInfo->empty())
+            return;
+        UINT32 ulen = 0;
+        if (FAILED(mt->GetBlobSize(MF_MT_USER_DATA, &ulen)) || ulen < 34)
+            return;
+        Bytes udata(ulen);
+        if (FAILED(mt->GetBlob(MF_MT_USER_DATA, udata.data(), ulen, nullptr)))
+            return;
+        if (ulen >= 42 && memcmp(udata.data(), "fLaC", 4) == 0)
+            flacStreamInfo->assign(udata.begin() + 8, udata.begin() + 42);
+        else if (ulen >= 38 && (udata[0] & 0x7f) == 0 && udata[3] == 34)
+            flacStreamInfo->assign(udata.begin() + 4, udata.begin() + 38);
+        else
+            flacStreamInfo->assign(udata.begin(), udata.begin() + 34);
+    }
     void pull(const Emit &emit) {
         for (;;) {
-            bool changed;
+            bool changed = false;
             auto s = output(mft.get(), capacity, changed);
+            if (changed) {
+                com_ptr<IMFMediaType> mt;
+                if (SUCCEEDED(mft->GetOutputAvailableType(0, 0, mt.put())) &&
+                    SUCCEEDED(mft->SetOutputType(0, mt.get(), 0))) {
+                    if (isFlac)
+                        captureFlacStreamInfo(mt.get());
+                    MFT_OUTPUT_STREAM_INFO info{};
+                    if (SUCCEEDED(mft->GetOutputStreamInfo(0, &info)))
+                        capacity = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+                            ? 0
+                            : max<DWORD>(info.cbSize, 65536);
+                    continue;
+                }
+                break;
+            }
             if (!s)
                 break;
             auto bytes = encoded(s.get());
-            if (isFlac && bytes && bytes->size() >= 4 && memcmp(bytes->data(), "fLaC", 4) == 0) {
-                // Strip leading FLAC stream header + metadata blocks (capture STREAMINFO for dfLa)
-                size_t pos = 4;
-                while (pos + 4 <= bytes->size()) {
-                    uint8_t hdr = (*bytes)[pos];
-                    bool last = (hdr & 0x80) != 0;
-                    uint8_t btype = hdr & 0x7f;
-                    size_t blen = (size_t((*bytes)[pos + 1]) << 16) | (size_t((*bytes)[pos + 2]) << 8) | (*bytes)[pos + 3];
-                    pos += 4;
-                    if (btype == 0 && blen == 34 && pos + 34 <= bytes->size() && flacStreamInfo && flacStreamInfo->empty())
-                        flacStreamInfo->assign(bytes->begin() + pos, bytes->begin() + pos + 34);
-                    pos += blen;
-                    if (last)
-                        break;
-                }
-                if (pos >= bytes->size())
-                    continue;
-                bytes = make_shared<Bytes>(bytes->begin() + pos, bytes->end());
-            }
             if (!bytes || bytes->empty())
                 continue;
+            if (isFlac) {
+                // MSFlacEnc emits "fLaC", STREAMINFO (00 00 00 22 + 34B), and VORBIS_COMMENT as separate
+                // metadata samples before audio frames (and may re-emit STREAMINFO on drain).
+                // Capture STREAMINFO for the MP4 dfLa box and only emit real FLAC audio frames (sync 0xFFF8/0xFFF9).
+                if (bytes->size() >= 4 && memcmp(bytes->data(), "fLaC", 4) == 0) {
+                    size_t pos = 4;
+                    while (pos + 4 <= bytes->size()) {
+                        uint8_t hdr = (*bytes)[pos];
+                        bool last = (hdr & 0x80) != 0;
+                        uint8_t btype = hdr & 0x7f;
+                        size_t blen = (size_t((*bytes)[pos + 1]) << 16) | (size_t((*bytes)[pos + 2]) << 8) | (*bytes)[pos + 3];
+                        pos += 4;
+                        if (btype == 0 && blen == 34 && pos + 34 <= bytes->size() && flacStreamInfo && flacStreamInfo->empty())
+                            flacStreamInfo->assign(bytes->begin() + pos, bytes->begin() + pos + 34);
+                        pos += blen;
+                        if (last)
+                            break;
+                    }
+                    if (pos >= bytes->size())
+                        continue;
+                    bytes = make_shared<Bytes>(bytes->begin() + pos, bytes->end());
+                }
+                if (bytes->size() == 38 && ((*bytes)[0] & 0x7f) == 0 && (*bytes)[1] == 0 && (*bytes)[2] == 0 && (*bytes)[3] == 34) {
+                    if (flacStreamInfo && flacStreamInfo->empty())
+                        flacStreamInfo->assign(bytes->begin() + 4, bytes->begin() + 38);
+                    continue;
+                }
+                if (bytes->size() < 2 || (*bytes)[0] != 0xFF || ((*bytes)[1] & 0xFC) != 0xF8)
+                    continue;
+            }
             LONGLONG sampleDur = 0;
             if (isFlac && SUCCEEDED(s->GetSampleDuration(&sampleDur)) && sampleDur > 0) {
                 Tick t = produced;
@@ -311,7 +359,12 @@ struct Aac {
     void finish(const Emit &emit) {
         mft->ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0);
         mft->ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0);
-        pull(emit);
+        try {
+            pull(emit);
+        } catch (...) {
+            if (!isFlac)
+                throw;
+        }
     }
 };
 struct Audio {
