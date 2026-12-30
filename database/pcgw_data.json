@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56404,
-  "generated": "2026-12-30T00:43:03Z",
+  "game_count": 56405,
+  "generated": "2026-12-30T06:37:21Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -324,10 +324,10 @@
       "steam_appid": 1099840
     },
     "1000xResist": {
-      "steam_appid": 1675830,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\sunset visitor 斜陽過客\\1000xRESIST\\",
-      "engine": "Unity"
+      "steam_appid": 1675830,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\sunset visitor 斜陽過客\\1000xRESIST\\"
     },
     "1001 Hugs": {
       "steam_appid": 1157020
@@ -6629,13 +6629,13 @@
     },
     "Alan Wake II": {
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remedy\\AlanWake2\\renderer.ini",
-      "engine": "Northlight"
+      "engine": "Northlight",
+      "config_path": "%LOCALAPPDATA%\\Remedy\\AlanWake2\\renderer.ini"
     },
     "Alan Wake Remastered": {
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\",
-      "engine": "MAX-FX"
+      "engine": "MAX-FX",
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\"
     },
     "Alan Wake's American Nightmare": {
       "dx9": true,
@@ -34845,10 +34845,10 @@
       "steam_appid": 964450
     },
     "Control Resonant": {
-      "steam_appid": 3669870,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remedy\\CONTROLResonant\\renderer.ini",
-      "engine": "Northlight"
+      "steam_appid": 3669870,
+      "engine": "Northlight",
+      "config_path": "%LOCALAPPDATA%\\Remedy\\CONTROLResonant\\renderer.ini"
     },
     "Control Room Alpha": {
       "dx11": true,
@@ -39305,8 +39305,8 @@
       "steam_appid": 943970
     },
     "DJMax Respect V": {
-      "steam_appid": 960170,
       "dx11": true,
+      "steam_appid": 960170,
       "engine": "Unity"
     },
     "DJMax Trilogy": {},
@@ -42558,13 +42558,13 @@
       "steam_appid": 908750
     },
     "Death Rally": {
-      "steam_appid": 358270,
       "opengl": true,
+      "steam_appid": 358270,
       "config_path": "<path-to-game>\\dr.cfg"
     },
     "Death Rally (2012)": {
-      "steam_appid": 108700,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 108700
     },
     "Death Ray Manta": {
       "steam_appid": 338760,
@@ -42617,10 +42617,10 @@
       "engine": "Decima"
     },
     "Death Stranding 2: On the Beach": {
-      "steam_appid": 3280350,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\DEATH STRANDING 2 - ON THE BEACH\\, HKEY_CURRENT_USER\\SOFTWARE\\KOJIMA PRODUCTIONS\\DEATH STRANDING 2 - ON THE BEACH",
-      "engine": "Decima"
+      "steam_appid": 3280350,
+      "engine": "Decima",
+      "config_path": "%USERPROFILE%\\Documents\\DEATH STRANDING 2 - ON THE BEACH\\, HKEY_CURRENT_USER\\SOFTWARE\\KOJIMA PRODUCTIONS\\DEATH STRANDING 2 - ON THE BEACH"
     },
     "Death Stranding Director's Cut": {
       "steam_appid": 1850570,
@@ -46532,11 +46532,11 @@
       "engine": "RPG Maker"
     },
     "Dishonored": {
-      "steam_appid": 205100,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\",
+      "steam_appid": 205100,
+      "engine": "Unreal Engine 3",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\",
-      "engine": "Unreal Engine 3"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\"
     },
     "Dishonored 2": {
       "steam_appid": 403640,
@@ -51843,10 +51843,10 @@
       "steam_appid": 493180
     },
     "Dynasty Warriors 3: Complete Edition Remastered": {
-      "steam_appid": 3841510,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\DW3CE_RE\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3841510,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\DW3CE_RE\\Saved\\Config\\Windows\\"
     },
     "Dynasty Warriors 4: Hyper": {
       "dx9": true,
@@ -58228,10 +58228,10 @@
       "steam_appid": 276890
     },
     "FBC: Firebreak": {
-      "steam_appid": 2272540,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remedy\\FBCFirebreak\\, %LOCALAPPDATA%\\Packages\\Remedy.184765F694B43_a0f1gph4eb81p\\SystemAppData\\",
-      "engine": "Northlight"
+      "steam_appid": 2272540,
+      "engine": "Northlight",
+      "config_path": "%LOCALAPPDATA%\\Remedy\\FBCFirebreak\\, %LOCALAPPDATA%\\Packages\\Remedy.184765F694B43_a0f1gph4eb81p\\SystemAppData\\"
     },
     "FBI Mania": {
       "steam_appid": 569840
@@ -61566,11 +61566,11 @@
       "engine": "PhyreEngine"
     },
     "Final Fantasy XIII": {
-      "steam_appid": 292120,
       "dx9": true,
-      "config_path": "<path-to-game>\\setup.xml",
+      "steam_appid": 292120,
+      "engine": "Crystal Tools",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Square Enix\\FFXIII\\MS\\config.json",
-      "engine": "Crystal Tools"
+      "config_path": "<path-to-game>\\setup.xml"
     },
     "Final Fantasy XIII-2": {
       "steam_appid": 292140,
@@ -71380,11 +71380,11 @@
       "engine": "RAGE"
     },
     "Grand Theft Auto: San Andreas": {
-      "steam_appid": 12120,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\GTA San Andreas User Files\\gta_sa.set",
-      "engine": "RenderWare"
+      "steam_appid": 12120,
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\GTA San Andreas User Files\\gta_sa.set"
     },
     "Grand Theft Auto: San Andreas 10 Year Anniversary": {
       "dx11": true,
@@ -79248,11 +79248,11 @@
       "engine": "Unity"
     },
     "Hollow Knight: Silksong": {
-      "steam_appid": 1030300,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\",
-      "engine": "Unity"
+      "steam_appid": 1030300,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\"
     },
     "Hollow Song of Birds": {
       "dx9": true,
@@ -84086,10 +84086,10 @@
       "steam_appid": 1191330
     },
     "Infernal": {
-      "steam_appid": 7060,
       "dx9": true,
-      "config_path": "<path-to-game>\\game\\standard_game.feel",
-      "engine": "Nitrous (Metropolis Software)"
+      "steam_appid": 7060,
+      "engine": "Nitrous (Metropolis Software)",
+      "config_path": "<path-to-game>\\game\\standard_game.feel"
     },
     "Infernales": {
       "steam_appid": 705060
@@ -100989,8 +100989,8 @@
     },
     "Manhunt": {
       "steam_appid": 12130,
-      "config_path": "%USERPROFILE%\\Documents\\Manhunt User Files\\SaveGames\\Settings.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\Manhunt User Files\\SaveGames\\Settings.dat"
     },
     "Manhunt 2": {
       "dx9": true,
@@ -101164,8 +101164,8 @@
     "Marathon Recompiled": {
       "dx12": true,
       "vulkan": true,
-      "config_path": "%APPDATA%\\MarathonRecomp\\config.toml",
-      "engine": "SoX"
+      "engine": "SoX",
+      "config_path": "%APPDATA%\\MarathonRecomp\\config.toml"
     },
     "Marauder": {
       "steam_appid": 289600
@@ -102355,18 +102355,18 @@
       "steam_appid": 922490
     },
     "Max Payne": {
-      "steam_appid": 12140,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne\\",
-      "engine": "MAX-FX"
+      "steam_appid": 12140,
+      "engine": "MAX-FX",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne\\"
     },
     "Max Payne 1&2 Remake": {
       "engine": "Northlight"
     },
     "Max Payne 2: The Fall of Max Payne": {
       "steam_appid": 12150,
-      "config_path": "<path-to-game>\\MP2_Init.ras, HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne 2\\",
-      "engine": "MAX-FX"
+      "engine": "MAX-FX",
+      "config_path": "<path-to-game>\\MP2_Init.ras, HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne 2\\"
     },
     "Max Payne 3": {
       "steam_appid": 204100,
@@ -107061,6 +107061,7 @@
     "Monopolka": {
       "steam_appid": 699680
     },
+    "Monopoly": {},
     "Monopoly (1995)": {
       "config_path": "<path-to-game>\\MONOPOLY.INI"
     },
@@ -110173,10 +110174,10 @@
       "engine": "Unity"
     },
     "My Time at Sandrock": {
-      "steam_appid": 1084600,
       "dx11": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\1084600\\remote\\KeyBind.cfg, HKEY_CURRENT_USER\\Software\\Pathea Games\\My Time at Sandrock",
-      "engine": "Unity"
+      "steam_appid": 1084600,
+      "engine": "Unity",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\1084600\\remote\\KeyBind.cfg, HKEY_CURRENT_USER\\Software\\Pathea Games\\My Time at Sandrock"
     },
     "My Tower, My Home": {
       "steam_appid": 435600
@@ -137184,6 +137185,8 @@
       "engine": "GameMaker"
     },
     "Rivals of Aether II": {
+      "dx11": true,
+      "dx12": true,
       "steam_appid": 2217000,
       "engine": "Unreal Engine 5"
     },
@@ -151311,8 +151314,8 @@
     },
     "Sonic P-06": {
       "dx11": true,
-      "config_path": "<path-to-game>\\Sonic the Hedgehog_Data\\Settings.bin",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\Sonic the Hedgehog_Data\\Settings.bin"
     },
     "Sonic Pico Park": {
       "steam_appid": 4304060
@@ -151350,8 +151353,8 @@
     },
     "Sonic Robo Blast 2": {
       "opengl": true,
-      "config_path": "<path-to-game>\\config.cfg",
-      "engine": "Doom Legacy"
+      "engine": "Doom Legacy",
+      "config_path": "<path-to-game>\\config.cfg"
     },
     "Sonic Robo Blast 2 Kart": {
       "config_path": "<path-to-game>/kartconfig.cfg",
