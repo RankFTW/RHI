@@ -520,18 +520,15 @@ public partial class MainViewModel
 
         var records = _installer.LoadAll();
         var scanPath = installPath.Length > 0 ? installPath : game.InstallPath;
-        var record  = records.FirstOrDefault(r =>
+        var record = records.FirstOrDefault(r =>
             r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-            r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase))
-            ?? records.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.InstallPath.Equals(scanPath, StringComparison.OrdinalIgnoreCase));
+            RecordRename.SamePath(r.InstallPath, scanPath));
 
         // Fallback: match by InstallPath for records saved with mod name instead of game name
         if (record == null)
         {
             record = records.FirstOrDefault(r =>
-                r.InstallPath.Equals(scanPath, StringComparison.OrdinalIgnoreCase));
+                RecordRename.SamePath(r.InstallPath, scanPath));
             if (record != null)
             {
                 record.GameName = game.Name;
@@ -675,14 +672,7 @@ public partial class MainViewModel
         }
 
         var auxRecordsManual = _auxInstaller.LoadAll();
-        var rsRecManual = auxRecordsManual.FirstOrDefault(r =>
-            r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-            r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-            r.AddonType == AuxInstallService.TypeReShade)
-            ?? auxRecordsManual.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.InstallPath.Equals(scanPath, StringComparison.OrdinalIgnoreCase) &&
-                r.AddonType == AuxInstallService.TypeReShade);
+        var rsRecManual = ManualAuxRecord(auxRecordsManual, game.Name, scanPath, IsReShadeRecord);
 
         // Drop stale records whose files no longer exist on disk
         if (rsRecManual != null && !File.Exists(Path.Combine(rsRecManual.InstallPath, rsRecManual.InstalledAs)))
@@ -833,10 +823,7 @@ public partial class MainViewModel
             var refRecords = _refService.GetRecords();
             var refRec = refRecords.FirstOrDefault(r =>
                 r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase))
-                ?? refRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(scanPath, StringComparison.OrdinalIgnoreCase));
+                RecordRename.SamePath(r.InstallPath, scanPath));
             if (refRec != null)
             {
                 card.RefRecord = refRec;

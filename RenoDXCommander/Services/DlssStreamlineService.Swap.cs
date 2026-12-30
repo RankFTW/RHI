@@ -209,7 +209,7 @@ public partial class DlssStreamlineService
         // Before replacing, ensure game-original files are backed up to appdata
         // This gives us a fallback if the in-game .original backups are lost.
         // No backup = no overwrite (plain overwrite below has no other backup).
-        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied))
+        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied, out var covered))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
                 N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
@@ -221,7 +221,7 @@ public partial class DlssStreamlineService
             var gameDllPath = Path.Combine(gameFolder, slDll);
             var cachedDllPath = Path.Combine(cachedDir, slDll);
 
-            if (File.Exists(gameDllPath) && File.Exists(cachedDllPath))
+            if (covered.Contains(slDll) && File.Exists(gameDllPath) && File.Exists(cachedDllPath))
             {
                 // Preserve ACL-blocked optional Streamline plugins (e.g. sl.deepdvc.dll blocked by ZeroHook):
                 // never overwrite a file that wasn't backed up or is intentionally blocked from being read.
@@ -258,7 +258,7 @@ public partial class DlssStreamlineService
             + (skippedBlocked > 0 ? $" (skipped {skippedBlocked} ACL-blocked optional DLL(s))" : ""));
 
         // Remove custom marker since a versioned Streamline is now active
-        RemoveCustomStreamlineMarker(gameFolder);
+        if (replaced > 0) RemoveCustomStreamlineMarker(gameFolder);
         return replaced > 0;
     }
 
@@ -307,7 +307,7 @@ public partial class DlssStreamlineService
             throw DlssSwapException.From(gameFolder, new DirectoryNotFoundException($"Folder not found: '{gameFolder}'"));
 
         // Back up original files to AppData before replacing (no backup = no overwrite)
-        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied))
+        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied, out var covered))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
                 N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
@@ -318,7 +318,7 @@ public partial class DlssStreamlineService
             var gameDllPath = Path.Combine(gameFolder, slDll);
             var customDllPath = Path.Combine(StreamlineCustomDir, slDll);
 
-            if (File.Exists(gameDllPath) && File.Exists(customDllPath))
+            if (covered.Contains(slDll) && File.Exists(gameDllPath) && File.Exists(customDllPath))
             {
                 if (!IsCoreStreamlineDll(slDll)
                     && (skippedAccessDenied.Contains(slDll) || IsAclBlockedForRead(gameDllPath)))
@@ -349,7 +349,7 @@ public partial class DlssStreamlineService
         }
 
         // Write marker file so the UI knows Custom is active
-        WriteCustomStreamlineMarker(gameFolder);
+        if (replaced > 0) WriteCustomStreamlineMarker(gameFolder);
 
         CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineCustomAsync] Replaced {replaced} Streamline DLLs with custom files"
             + (skippedBlocked > 0 ? $" (skipped {skippedBlocked} ACL-blocked optional DLL(s))" : ""));
@@ -372,11 +372,16 @@ public partial class DlssStreamlineService
             }
         }
 
-        // With the NR Cost Scaler installed, nvngx_dlssnr.dll is its proxy: restore into the real DLL behind it.
-        // Otherwise SentinelRestore restores a real backup; returns silently if no .original exists.
-        if (!DlssNrCostScalerService.RestoreRealNrDll(dllPath))
-            AuxInstallService.SentinelRestore(dllPath);
-        // Clean up any custom marker sidecar regardless
+        else return true; // nothing to restore, leave any marker alone
+
+        // Replace in one move. A locked target keeps both the backup and the custom marker.
+        var target = DlssNrCostScalerService.ResolveRealNrDllPath(dllPath);
+        try { File.Move(dllPath + BackupExtension, target, overwrite: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[DlssStreamlineService.Restore] Failed for '{target}': {ex.Message}");
+            throw DlssSwapException.From(target, ex);
+        }
         try { File.Delete(dllPath + ".rhi_custom"); } catch (Exception ex) { CrashReporter.Log($"[DlssStreamlineService.Restore] Failed to delete custom marker for '{dllPath}' — {ex.Message}"); }
         return true;
     }
@@ -470,13 +475,17 @@ public partial class DlssStreamlineService
     }
 
     public int RestoreStreamline(string gameFolder, string? installPath = null)
-        => RestoreStreamline(gameFolder, installPath, out _);
+    {
+        var kept = RestoreStreamline(gameFolder, installPath, out var failed);
+        if (failed) throw DlssSwapException.From(gameFolder, new IOException());
+        return kept;
+    }
 
     public int RestoreStreamline(string gameFolder, string? installPath, out bool failed)
     {
         failed = false;
         int restored = 0;
-        bool restoredFromZip = false;
+        var local = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var owned = ComponentOwnedStreamlineFiles(installPath);
         // Files left alone for another component; the AppData zip must not overwrite them either.
         var keptNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -500,6 +509,7 @@ public partial class DlssStreamlineService
                 try { backupLen = new FileInfo(backupPath).Length; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
+                    failed = true;
                     CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Kept '{dllPath}' — could not read backup ({ex.Message})");
                     keptNames.Add(slDll);
                     continue;
@@ -510,62 +520,61 @@ public partial class DlssStreamlineService
                     CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Kept '{dllPath}' — placed by an RHI component (0-byte .original)");
                     continue;
                 }
-                try
-                {
-                    if (File.Exists(dllPath)) File.Delete(dllPath);
-                    File.Move(backupPath, dllPath);
-                    restored++;
-                }
-                catch (Exception ex)
-                {
-                    failed = true;
-                    CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Failed to restore '{dllPath}' — {ex.Message}");
-                }
+                local.Add(slDll);
             }
         }
 
-        // If in-game backups were missing (already consumed), fall back to appdata backup,
-        // skipping files kept for another component (the zip would overwrite them).
-        if (restored == 0)
+        // Choose a source per DLL. Leave local originals in place until ZIP extraction
+        // succeeds so an interrupted restore cannot lose their precedence on retry.
+        var appDataBackup = GetStreamlineAppDataBackupPath(gameFolder);
+        if (appDataBackup != null && File.Exists(appDataBackup))
         {
-            var appDataBackup = GetStreamlineAppDataBackupPath(gameFolder);
-            if (appDataBackup != null && File.Exists(appDataBackup))
+            try
             {
+                using var zip = ZipFile.OpenRead(appDataBackup);
+                foreach (var entry in zip.Entries)
+                {
+                    if (!KnownStreamlineDlls.Contains(entry.Name, StringComparer.OrdinalIgnoreCase)
+                        || keptNames.Contains(entry.Name) || local.Contains(entry.Name)) continue;
+                    var path = FileHelper.SafeCombine(gameFolder, entry.Name);
+                    if (path == null || !File.Exists(path)) continue;
+                    var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    try
+                    {
+                        entry.ExtractToFile(temp);
+                        File.Move(temp, path, overwrite: true);
+                        restored++;
+                    }
+                    finally { File.Delete(temp); }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                failed = true;
+                CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] ZIP restore failed: {ex.Message}");
+            }
+        }
+
+        if (!failed)
+        {
+            foreach (var name in local)
+            {
+                var path = Path.Combine(gameFolder, name);
                 try
                 {
-                    using var zip = System.IO.Compression.ZipFile.OpenRead(appDataBackup);
-                    foreach (var entry in zip.Entries)
+                    var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    try
                     {
-                        if (string.IsNullOrEmpty(entry.Name)) continue;
-                        if (keptNames.Contains(entry.Name))
-                        {
-                            CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Not restoring '{entry.Name}' from the AppData backup — kept for another component");
-                            continue;
-                        }
-                        var gameDllPath = Path.Combine(gameFolder, entry.Name);
-                        if (File.Exists(gameDllPath))
-                        {
-                            try
-                            {
-                                entry.ExtractToFile(gameDllPath, overwrite: true);
-                                restored++;
-                            }
-                            catch (UnauthorizedAccessException ex) when (!IsCoreStreamlineDll(entry.Name))
-                            {
-                                CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Skipped ACL-blocked optional DLL '{entry.Name}' during restore — {ex.Message}");
-                            }
-                        }
+                        File.Copy(path + BackupExtension, temp);
+                        File.Move(temp, path, overwrite: true);
                     }
-                    if (restored > 0)
-                    {
-                        restoredFromZip = true;
-                        CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Restored {restored} Streamline DLLs from AppData backup zip for '{gameFolder}'");
-                    }
+                    finally { File.Delete(temp); }
+                    restored++;
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     failed = true;
-                    CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] AppData zip restore failed — {ex.Message}");
+                    CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Failed to restore '{path}': {ex.Message}");
                 }
             }
         }
@@ -581,8 +590,18 @@ public partial class DlssStreamlineService
         // The game's own files are back: drop the AppData copy so the next swap backs up what the game
         // has then (a game update replaces its Streamline files; an old zip would put outdated ones back).
         // Kept while a component still holds some of the files: the zip has the game's own copies of those.
-        if (restoredFromZip && keptNames.Count == 0)
+        if (restored > 0 && keptNames.Count == 0)
             DeleteStreamlineAppDataBackup(gameFolder);
+
+        foreach (var name in local)
+        {
+            try { File.Delete(Path.Combine(gameFolder, name + BackupExtension)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failed = true;
+                CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Could not remove backup for '{name}': {ex.Message}");
+            }
+        }
 
         // Remove custom marker since we're reverting to originals
         RemoveCustomStreamlineMarker(gameFolder);
@@ -617,42 +636,65 @@ public partial class DlssStreamlineService
 
     /// <summary>
     /// Backs up the game's current Streamline DLLs to %LocalAppData%\RHI\StreamlineBackups\{hash}.zip
-    /// only if no backup already exists there (preserves the original, not a later swap).
+    /// adding newly present plugins without replacing earlier originals.
     /// Written to a temp file and moved into place, so a failed write never leaves a partial zip that
     /// counts as the backup. Returns false when the backup couldn't be made (the caller must not overwrite).
     /// Individual optional Streamline plugins with an explicit read-access block (e.g. sl.deepdvc.dll blocked
     /// via NTFS Deny ACL by ZeroHook) are skipped and reported in <paramref name="skippedAccessDenied"/> so the
     /// caller leaves them untouched while updating the rest of Streamline.
     /// </summary>
-    private static bool BackupStreamlineToAppData(string gameFolder, out HashSet<string> skippedAccessDenied)
-        => BackupStreamlineToZip(gameFolder, GetStreamlineAppDataBackupPath(gameFolder), out skippedAccessDenied);
+    private static bool BackupStreamlineToAppData(string gameFolder, out HashSet<string> skippedAccessDenied, out HashSet<string> covered)
+        => BackupStreamlineToZip(gameFolder, GetStreamlineAppDataBackupPath(gameFolder), out skippedAccessDenied, out covered);
 
     internal static bool BackupStreamlineToZip(string gameFolder, string? backupZip)
         => BackupStreamlineToZip(gameFolder, backupZip, out _);
 
     internal static bool BackupStreamlineToZip(string gameFolder, string? backupZip, out HashSet<string> skippedAccessDenied)
+        => BackupStreamlineToZip(gameFolder, backupZip, out skippedAccessDenied, out _);
+
+    private static readonly object StreamlineBackupGate = new();
+
+    private static bool BackupStreamlineToZip(string gameFolder, string? backupZip,
+        out HashSet<string> skippedAccessDenied, out HashSet<string> covered)
     {
-        skippedAccessDenied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        skippedAccessDenied = new(StringComparer.OrdinalIgnoreCase);
+        covered = new(StringComparer.OrdinalIgnoreCase);
         if (backupZip == null) return false;
-        var tmp = backupZip + ".tmp";
+        var tmp = backupZip + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        lock (StreamlineBackupGate)
+            return WriteStreamlineBackup(gameFolder, backupZip, tmp, skippedAccessDenied, covered);
+    }
+
+    private static bool WriteStreamlineBackup(string gameFolder, string backupZip, string tmp,
+        HashSet<string> skippedAccessDenied, HashSet<string> covered)
+    {
         try
         {
-            // Only create the backup once — don't overwrite with a later-swapped version.
-            // A zip that can't be opened (written by an older RHI that failed half-way) is replaced.
             if (File.Exists(backupZip))
             {
-                if (IsReadableZip(backupZip)) return true;
-                CrashReporter.Log($"[DlssStreamlineService.BackupStreamlineToZip] Unreadable backup '{backupZip}' — making a new one");
-                File.Delete(backupZip);
+                try
+                {
+                    using var existing = ZipFile.OpenRead(backupZip);
+                    foreach (var entry in existing.Entries)
+                        covered.Add(entry.FullName);
+                }
+                catch (InvalidDataException ex)
+                {
+                    covered.Clear();
+                    CrashReporter.Log($"[DlssStreamlineService.BackupStreamlineToZip] Rebuilding broken ZIP: {ex.Message}");
+                }
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(backupZip)!);
-            if (File.Exists(tmp)) File.Delete(tmp);
+            var missing = KnownStreamlineDlls.Where(name =>
+                !covered.Contains(name) && File.Exists(Path.Combine(gameFolder, name))).ToList();
+            if (missing.Count == 0) return true;
 
+            Directory.CreateDirectory(Path.GetDirectoryName(backupZip)!);
+            if (covered.Count > 0) File.Copy(backupZip, tmp);
             int backed = 0;
-            using (var zip = System.IO.Compression.ZipFile.Open(tmp, System.IO.Compression.ZipArchiveMode.Create))
+            using (var zip = ZipFile.Open(tmp, covered.Count > 0 ? ZipArchiveMode.Update : ZipArchiveMode.Create))
             {
-                foreach (var slDll in KnownStreamlineDlls)
+                foreach (var slDll in missing)
                 {
                     var src = Path.Combine(gameFolder, slDll);
                     if (!File.Exists(src)) continue;
@@ -672,9 +714,11 @@ public partial class DlssStreamlineService
                     using (srcStream)
                     {
                         var entry = zip.CreateEntry(slDll, System.IO.Compression.CompressionLevel.Fastest);
-                        entry.LastWriteTime = File.GetLastWriteTime(src);
+                        var stamp = File.GetLastWriteTime(src);
+                        if (stamp.Year is >= 1980 and <= 2107) entry.LastWriteTime = stamp;
                         using var entryStream = entry.Open();
                         srcStream.CopyTo(entryStream);
+                        covered.Add(slDll);
                         backed++;
                     }
                 }
@@ -683,14 +727,14 @@ public partial class DlssStreamlineService
             if (backed == 0)
             {
                 File.Delete(tmp); // nothing backed up — remove empty zip
-                if (skippedAccessDenied.Count > 0)
+                if (skippedAccessDenied.Count > 0 && covered.Count == 0)
                 {
                     CrashReporter.Log($"[DlssStreamlineService] AppData backup failed for '{gameFolder}' — all present Streamline DLLs were inaccessible");
                     return false;
                 }
                 return true;
             }
-            File.Move(tmp, backupZip);
+            File.Move(tmp, backupZip, overwrite: true);
             CrashReporter.Log($"[DlssStreamlineService] AppData backup created for '{gameFolder}' ({backed} files → {backupZip}"
                 + (skippedAccessDenied.Count > 0 ? $", skipped {skippedAccessDenied.Count} ACL-blocked optional DLL(s))" : ")"));
             return true;
@@ -701,19 +745,6 @@ public partial class DlssStreamlineService
             try { if (File.Exists(tmp)) File.Delete(tmp); }
             catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException)
             { CrashReporter.Log($"[DlssStreamlineService] Couldn't delete '{tmp}' — {ex2.Message}"); }
-            return false;
-        }
-    }
-
-    private static bool IsReadableZip(string path)
-    {
-        try
-        {
-            using var zip = System.IO.Compression.ZipFile.OpenRead(path);
-            return zip.Entries.Count > 0;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
             return false;
         }
     }

@@ -6869,5 +6869,19 @@
   "192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC.": "192 kbps (AAC) ist die höchste integrierte Windows-AAC-Bitrate und läuft überall (Discord, Browser, Smartphones). 128 kbps (AAC) erzeugt etwas kleinere Dateien. Verlustfrei (FLAC) nimmt bitgenaues 48-kHz-Audio für Schnittprogramme und VLC auf.",
   "Audio quality": "Audioqualität",
   "Captures game and Windows system audio via WASAPI loopback (48 kHz stereo, with automatic 5.1/7.1 downmix).": "Nimmt Spiel- und Windows-Systemaudio über WASAPI-Loopback auf (48 kHz Stereo, mit automatischem 5.1/7.1-Downmix).",
-  "Lossless (FLAC)": "Verlustfrei (FLAC)"
+  "Lossless (FLAC)": "Verlustfrei (FLAC)",
+  "Another program is using {0} (Ultra+ settings hotkey). Pick a different key.": "Ein anderes Programm verwendet {0} (Hotkey für Ultra+-Einstellungen). Wähle eine andere Taste.",
+  "Click here, then press the key you want, with Ctrl, Alt or Shift (default: Alt + U). Backspace resets to the default. Opens the Ultra+ settings flyout directly over an Ultra+ game without opening the full overlay.": "Hier klicken und dann die gewünschte Taste mit Strg, Alt oder Umschalt drücken (Standard: Alt + U). Rücktaste setzt auf den Standard zurück. Öffnet das Ultra+-Einstellungs-Flyout direkt über einem Ultra+-Spiel, ohne das gesamte Overlay zu öffnen.",
+  "Close Ultra+ settings (Esc)": "Ultra+-Einstellungen schließen (Esc)",
+  "Press {0} in a game to open the overlay, or {1} to jump straight to Ultra+ settings.": "Drücke {0} in einem Spiel, um das Overlay zu öffnen, oder {1}, um direkt zu den Ultra+-Einstellungen zu springen.",
+  "The overlay is off. Ultra+ settings hotkey: {0}.": "Das Overlay ist aus. Hotkey für Ultra+-Einstellungen: {0}.",
+  "Ultra+ settings hotkey": "Ultra+-Einstellungen-Hotkey",
+  "Colour range": "Farbbereich",
+  "Limited (standard)": "Begrenzt (Standard)",
+  "Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR.": "Begrenzt (Standard): TV-/Broadcast-Bereich (16–235 / 64–940) — beste Kompatibilität mit YouTube, Discord, Browsern und Fernsehern. Voll: nutzt den gesamten Bereich 0–255 / 0–1023 für mehr Präzision in DaVinci Resolve, Premiere, mpv und madVR.",
+  "Choose which GitHub repository RHI downloads Luma Framework builds and checks for updates from.\n\nOfficial (Filoppi/Luma-Framework) is the standard release repository. Izueh (Izueh/Luma-Framework) uses Izueh's experimental fork builds (including standalone Luma).": "Wähle, aus welchem GitHub-Repository RHI Luma-Framework-Builds herunterlädt und nach Updates sucht.\n\nOffiziell (Filoppi/Luma-Framework) ist das Standard-Release-Repository. Izueh (Izueh/Luma-Framework) nutzt Izuehs experimentelle Fork-Builds (inklusive Standalone-Luma).",
+  "Izueh (experimental)": "Izueh (experimentell)",
+  "Luma repository": "Luma-Repository",
+  "Luma repository set to {0}. Refresh or check for updates to load builds from it.": "Luma-Repository auf {0} gesetzt. Aktualisiere oder suche nach Updates, um Builds daraus zu laden.",
+  "Official (Filoppi)": "Offiziell (Filoppi)"
 }

@@ -17,6 +17,10 @@ public class DxvkInstalledRecord
     /// <summary>DXVK DLLs deployed to the Game_Directory root.</summary>
     public List<string> InstalledDlls { get; set; } = new();
 
+    /// <summary>Deployed DX9-11 DLL contents, keyed by filename so a move into OptiScaler retains ownership.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? DllHashes { get; set; }
+
     /// <summary>Hashes of the DX8 pair and its managed files. Older, single-DLL records have none.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? Dx8FileHashes { get; set; }

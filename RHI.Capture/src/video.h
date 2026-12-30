@@ -47,7 +47,7 @@ struct Video {
             MFSetAttributeRatio(mt.get(), MF_MT_FRAME_RATE, fmt.fps, 1);
             MFSetAttributeRatio(mt.get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
             mt->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
-            mt->SetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, MFNominalRange_16_235);
+            mt->SetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, fmt.fullRange ? MFNominalRange_0_255 : MFNominalRange_16_235);
             mt->SetUINT32(MF_MT_VIDEO_PRIMARIES, fmt.hdr ? MFVideoPrimaries_BT2020 : MFVideoPrimaries_BT709);
             mt->SetUINT32(MF_MT_TRANSFER_FUNCTION, fmt.hdr ? MFVideoTransFunc_2084 : MFVideoTransFunc_709);
             mt->SetUINT32(MF_MT_YUV_MATRIX,

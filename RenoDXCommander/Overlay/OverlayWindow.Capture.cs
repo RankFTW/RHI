@@ -398,6 +398,12 @@ internal sealed partial class OverlayWindow
             new[] { L("Auto (10-bit HDR10)"), L("Tonemap to SDR"), L("SDR only") }, hdrIdx,
             i => st.CaptureHdrMode = i switch { 1 => CaptureProtocol.HdrTonemap, 2 => CaptureProtocol.HdrSdr, _ => CaptureProtocol.HdrAuto });
 
+        AddOpt(L("Colour range"),
+            L("Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR."),
+            new[] { L("Limited (standard)"), L("Full") },
+            string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i => st.CaptureColorRange = i == 1 ? CaptureProtocol.RangeFull : CaptureProtocol.RangeLimited);
+
         AddOpt(L("Frame rate"),
             L("Target recording frame rate."),
             new[] { "30 fps", "60 fps", "120 fps" }, Math.Max(0, Array.IndexOf(OvFpsChoices, st.CaptureFps)),

@@ -1470,7 +1470,7 @@ public partial class OptiScalerService
     }
 
     /// <inheritdoc />
-    public async Task UpdateAsync(
+    public async Task<bool> UpdateAsync(
         GameCardViewModel card,
         IProgress<(string message, double percent)>? progress = null,
         string? variantHint = null,
@@ -1495,7 +1495,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: custom build {variant} no longer exists — aborting");
                 progress?.Report((L("This custom OptiScaler build was removed. Pick another version in the OptiScaler settings."), 0));
-                return;
+                return false;
             }
             // Recommended fork (manifest osForks, OsForkService): downloaded / updated from its GitHub releases
             bool isFork = OsVariants.IsFork(variant);
@@ -1504,7 +1504,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: fork {variant} is no longer listed — aborting");
                 progress?.Report((L("This OptiScaler fork is no longer available. Pick another version in the OptiScaler settings."), 0));
-                return;
+                return false;
             }
             // A game pinned to a release of Stable / DLSS NR / F5 / a fork (OptiScaler ⚙ › Release). The pin
             // shares the per-game OsNightlyBuild value; an 8-digit nightly date left from an old Nightly pin isn't one.
@@ -1532,7 +1532,7 @@ public partial class OptiScalerService
                 {
                     CrashReporter.Log($"[OptiScalerService] {card.GameName}: pinned release {nightlyBuildHint} of {variant} unavailable — aborting");
                     progress?.Report((L("Release {0} couldn't be downloaded. Pick another in the OptiScaler settings (Release), or Latest.", nightlyBuildHint), 0));
-                    return;
+                    return false;
                 }
                 isOs10Build = Directory.Exists(Path.Combine(effectiveStagingDir, "OptiScaler"));
             }
@@ -1572,7 +1572,7 @@ public partial class OptiScalerService
                 {
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] Nightly update couldn't be downloaded — '{card.GameName}' left on {before}");
                     progress?.Report((L("OptiScaler Nightly update couldn't be downloaded"), 0));
-                    return;
+                    return false;
                 }
                 effectiveNightlyBuild = after;
                 effectiveStagingDir = GetNightlyBuildDir(after);
@@ -1595,7 +1595,7 @@ public partial class OptiScalerService
                     // Nothing new to put in the game: leave it as it is
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] {variant} update couldn't be downloaded — '{card.GameName}' left on {before}");
                     progress?.Report((L("OptiScaler {0} update couldn't be downloaded", variant), 0));
-                    return;
+                    return false;
                 }
             }
 
@@ -1610,7 +1610,7 @@ public partial class OptiScalerService
                 progress?.Report((isFork
                     ? L("This OptiScaler fork couldn't be downloaded. Check your connection (or GitHub token) and try again.")
                     : L("This custom OptiScaler build is missing its files. Re-import it in Settings."), 0));
-                return;
+                return false;
             }
             if (!stagingReady)
             {
@@ -1637,7 +1637,7 @@ public partial class OptiScalerService
                 {
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] {variant} staging still not ready after download attempt — aborting");
                     progress?.Report((L("OptiScaler {0} staging not available", variant), 0));
-                    return;
+                    return false;
                 }
             }
 
@@ -1649,7 +1649,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.UpdateAsync] No installed DLL filename found for {card.GameName} — aborting");
                 progress?.Report((L("Update failed: no installed DLL found"), 0));
-                return;
+                return false;
             }
 
             progress?.Report((L("Updating OptiScaler files..."), 20));
@@ -1740,7 +1740,7 @@ public partial class OptiScalerService
 
                 string destPath;
                 if (fileName.Equals("OptiScaler.dll", StringComparison.OrdinalIgnoreCase))
-                    destPath = Path.Combine(gameDir, installedDll);
+                    destPath = FileHelper.SafeCombine(gameDir, installedDll) ?? throw new InvalidDataException(installedDll);
                 else
                     destPath = Path.Combine(gameDir, fileName);
 
@@ -1900,26 +1900,10 @@ public partial class OptiScalerService
                 CrashReporter.Log($"[OptiScalerService.UpdateAsync] Updated tracking record for {card.GameName}");
             }
 
-            // ── 6. Update card VM properties ─────────────────────────────────
-            // The silent auto-updater runs this off the UI thread; card properties are bound to the
-            // UI, so set them on the UI thread (a wrong-thread COMException here used to abort the
-            // update before rhi_install.txt was rewritten, leaving the old version shown).
             var newOsVersion = isPinned ? nightlyBuildHint! : customBuild != null ? customBuild.Name : fork != null ? (fork.StagedTag ?? fork.Label) : isF5 ? StagedVersionF5 : isDlssNr ? StagedVersionDlssNr : isNightly ? (effectiveNightlyBuild ?? StagedVersionNightly) : StagedVersion;
-            RunOnCardThread(card, () =>
-            {
-                card.OsInstalledVersion = newOsVersion;
-                card.OsStatus = GameStatus.Installed;
-            }, "UpdateAsync");
-            if (isFixedDir) { /* custom builds have no update flag; forks clear theirs when staged */ }
-            else if (isF5) HasUpdateF5 = false;
-            else if (isDlssNr) HasUpdateDlssNr = false;
-            else if (isNightly) HasUpdateNightly = false;
-            else HasUpdate = false;
-
-            // ── 7. Rewrite rhi_install.txt with the new version ───────────────
+            // ── 6. Rewrite rhi_install.txt with the new version ───────────────
             // Manifest is rebuilt from the new staging dir so the file list is current.
             {
-                var updatedVersion = isPinned ? nightlyBuildHint! : customBuild != null ? customBuild.Name : fork != null ? (fork.StagedTag ?? fork.Label) : isF5 ? StagedVersionF5 : isDlssNr ? StagedVersionDlssNr : isNightly ? (effectiveNightlyBuild ?? StagedVersionNightly) : StagedVersion;
                 var manifestFiles = new List<string>();
                 var manifestFolders = new List<string>();
 
@@ -1970,19 +1954,36 @@ public partial class OptiScalerService
 
                 // Only OptiScaler's fields change (see InstallAsync)
                 if (!RhiInstallManifest.Update(gameDir,
-                        m => SetOptiScalerFields(m, variant, updatedVersion ?? "", installedDll, manifestFiles, manifestFolders),
+                        m => SetOptiScalerFields(m, variant, newOsVersion ?? "", installedDll, manifestFiles, manifestFolders),
                         "OptiScalerService.UpdateAsync"))
-                    CrashReporter.Log($"[OptiScalerService.UpdateAsync] {card.GameName}: rhi_install.txt not updated");
+                    throw new IOException(RhiInstallManifest.FileName);
             }
+
+            // ── 7. Update card VM properties ─────────────────────────────────
+            // The silent auto-updater runs this off the UI thread; card properties are bound to the
+            // UI, so set them on the UI thread (a wrong-thread COMException here used to abort the
+            // update before rhi_install.txt was rewritten, leaving the old version shown).
+            RunOnCardThread(card, () =>
+            {
+                card.OsInstalledVersion = newOsVersion;
+                card.OsStatus = GameStatus.Installed;
+            }, "UpdateAsync");
+            if (isFixedDir) { /* custom builds have no update flag; forks clear theirs when staged */ }
+            else if (isF5) HasUpdateF5 = false;
+            else if (isDlssNr) HasUpdateDlssNr = false;
+            else if (isNightly) HasUpdateNightly = false;
+            else HasUpdate = false;
 
             progress?.Report((L("OptiScaler updated!"), 100));
             CrashReporter.Log($"[OptiScalerService.UpdateAsync] Update complete for {card.GameName}");
+            return true;
         }
         catch (Exception ex)
         {
             // Type + stack included: some failures here (e.g. WinUI COM errors) have an empty Message
             CrashReporter.Log($"[OptiScalerService.UpdateAsync] {card.GameName} — {ex.GetType().Name} (0x{ex.HResult:X8}): {ex.Message}\n{ex.StackTrace}");
             progress?.Report((L("Update failed: {0}", ex.Message), 0));
+            return false;
         }
     }
 

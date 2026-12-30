@@ -66,11 +66,13 @@ public sealed partial class MainWindow
             CrashReporter.Log("[MainWindow.ApplyRhiOverlaySetting] Overlay off");
             RefreshOverlayPassthrough();
             _overlayHotkey.RegisterQuickSwitch(ViewModel.Settings.EffectiveQuickSwitchHotkey);
+            _overlayHotkey.RegisterUltraPlusOverlay(ViewModel.Settings.UltraPlusOverlayHotkey, ToggleUltraPlusFlyout);
             return true;
         }
         bool registered = _overlayHotkey.Register(ViewModel.Settings.RhiOverlayHotkey);
         _overlayHotkeyRefused = !registered;
         _overlayHotkey.RegisterQuickSwitch(ViewModel.Settings.EffectiveQuickSwitchHotkey);
+        _overlayHotkey.RegisterUltraPlusOverlay(ViewModel.Settings.UltraPlusOverlayHotkey, ToggleUltraPlusFlyout);
         RefreshOverlayPassthrough();
         return registered;
     }
@@ -83,6 +85,43 @@ public sealed partial class MainWindow
 
     /// <summary>True while the global Quick Switch hotkey is registered with Windows.</summary>
     internal bool QuickSwitchHotkeyActive => _overlayHotkey?.IsQuickSwitchRegistered == true;
+
+    /// <summary>True while the direct Ultra+ settings flyout hotkey is registered with Windows.</summary>
+    internal bool UltraPlusOverlayHotkeyActive => _overlayHotkey?.IsUltraPlusOverlayRegistered == true;
+
+    /// <summary>
+    /// Dedicated Ultra+ settings hotkey (default Alt+U): opens the right-side Ultra+ settings flyout directly
+    /// over a running Ultra+ game without opening the full RHI Overlay. Pressing it again closes the flyout.
+    /// </summary>
+    private void ToggleUltraPlusFlyout()
+    {
+        if (IsShuttingDown) return;
+        try
+        {
+            if (_overlayWindow?.IsUltraPlusOpen == true)
+            {
+                _overlayWindow.Close(returnToGame: true);
+                return;
+            }
+            if (_overlayWindow?.IsOpen == true)
+            {
+                _overlayWindow.EnterUltraPlusFromOverlay();
+                return;
+            }
+            var fgGame = ForegroundGameResolver.Resolve(ViewModel.AllCards);
+            if (fgGame?.Card?.InstallPath is not { Length: > 0 } dir ||
+                Services.UltraPlus.UltraPlusFiles.Find(dir) == null)
+            {
+                CrashReporter.Log("[MainWindow.ToggleUltraPlusFlyout] Foreground window is not an Ultra+ game");
+                return;
+            }
+            EnsureOverlayWindow().OpenUltraPlusDirectAsync(fgGame).SafeFireAndForget("MainWindow.ToggleUltraPlusFlyout");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.ToggleUltraPlusFlyout] {ex.Message}");
+        }
+    }
 
     private bool _quickSwitchInProgress;
 

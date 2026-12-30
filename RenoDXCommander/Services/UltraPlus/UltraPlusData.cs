@@ -28,10 +28,9 @@ public static class UltraPlusData
     private static Dictionary<string, Dictionary<string, string>> _costs = new(StringComparer.Ordinal);
     private static bool _loaded;
 
-    /// <summary>Downloads the four files (keeping the cached copy of any that fails) and loads them. No-op without unlock_extra.txt.</summary>
+    /// <summary>Downloads the four files (keeping the cached copy of any that fails) and loads them.</summary>
     public static async Task FetchAsync(HttpClient http, CancellationToken ct = default)
     {
-        if (!DevUnlockService.IsExtraUnlocked) return;
         Directory.CreateDirectory(CacheDir);
         int ok = 0;
         foreach (var file in new[] { NamesFile, DescriptionsFile, CategoriesFile, CostsFile })

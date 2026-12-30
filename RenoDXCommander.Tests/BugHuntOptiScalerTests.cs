@@ -104,6 +104,33 @@ public sealed class BugHuntOptiScalerTests : IDisposable
     // ── Uninstall ───────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task Update_LockedProxy_FailsThenRetryCommits()
+    {
+        Stage(NewBuild, "libxess.dll");
+        PutInstalled("dxgi.dll");
+        _card.OsStatus = GameStatus.UpdateAvailable;
+        using (File.Open(At("dxgi.dll"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.False(await _svc.UpdateAsync(_card, variantHint: "Nightly", nightlyBuildHint: NewBuild));
+        Assert.Equal(GameStatus.UpdateAvailable, _card.OsStatus);
+        Assert.Equal("opti", Text("dxgi.dll"));
+        Assert.Equal("1", RhiInstallManifest.Read(_game)!.Version);
+
+        Assert.True(await _svc.UpdateAsync(_card, variantHint: "Nightly", nightlyBuildHint: NewBuild));
+        Assert.Equal(NewBuild + " OptiScaler.dll", Text("dxgi.dll"));
+        Assert.Equal(NewBuild, RhiInstallManifest.Read(_game)!.Version);
+        Assert.Equal(GameStatus.Installed, _card.OsStatus);
+    }
+
+    [Fact]
+    public async Task Update_AbortedBuild_ReportsFailure()
+    {
+        PutInstalled("dxgi.dll");
+        var result = _svc.UpdateAsync(_card, variantHint: "Custom:missing-" + Guid.NewGuid().ToString("N"));
+        Assert.False(await result);
+        Assert.Equal("opti", Text("dxgi.dll"));
+    }
+
+    [Fact]
     public void Uninstall_DllInUse_ReportsFailure_ChangesNothing()
     {
         PutInstalled("dxgi.dll");

@@ -248,6 +248,7 @@ public partial class DetailPanelBuilder
                 if (DialogService.IsDialogOpen)
                 {
                     CrashReporter.Log($"[BuildDriverProfileSectionWithData] Skipped AddToTree for '{gameName}' — dialog is open");
+                    RebuildDriverProfileAfterDialog(targetCard, scanToken);
                     return;
                 }
                 var currentCard = _window.ViewModel.SelectedGame;
@@ -376,6 +377,34 @@ public partial class DetailPanelBuilder
         {
             CrashReporter.Log($"[DetailPanelBuilder.UpdateDriverSummary] {ex.Message}");
         }
+    }
+
+    private bool _driverRebuildPending;
+
+    private void RebuildDriverProfileAfterDialog(GameCardViewModel card, CancellationToken scanToken)
+    {
+        if (_driverRebuildPending) return;
+        _driverRebuildPending = true;
+        var lifetime = _window.LifetimeToken;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (DialogService.IsDialogOpen && !lifetime.IsCancellationRequested)
+                    await Task.Delay(300, scanToken).ConfigureAwait(false);
+                await Task.Delay(150, scanToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { _driverRebuildPending = false; return; }
+            if (lifetime.IsCancellationRequested || scanToken.IsCancellationRequested) { _driverRebuildPending = false; return; }
+            _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                _driverRebuildPending = false;
+                if (scanToken.IsCancellationRequested || DialogService.IsDialogOpen) return;
+                if (!ReferenceEquals(_window.ViewModel.SelectedGame, card)) return;
+                CrashReporter.Log($"[DetailPanelBuilder.RebuildDriverProfileAfterDialog] Rebuilding for '{card.GameName}'");
+                BuildDriverProfileSection(card, card.GameName);
+            });
+        });
     }
 
     private void BuildDriverProfileSectionWithData(GameCardViewModel card, string capturedName,
@@ -1057,7 +1086,12 @@ public partial class DetailPanelBuilder
                         if (refreshCard.DlssDetection != null)
                         {
                             var dlssSvc = _dlssStreamlineService;
-                            dlssSvc.RestoreAll(refreshCard.DlssDetection, refreshCard.InstallPath);
+                            try { dlssSvc.RestoreAll(refreshCard.DlssDetection, refreshCard.InstallPath); }
+                            catch (DlssSwapException ex)
+                            {
+                                _window.ShowStatusBarMessage(L(ex.Message), TimeSpan.FromSeconds(10));
+                                return;
+                            }
                             refreshCard.RefreshDlssVersions(dlssSvc);
                         }
                         _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(refreshCard));

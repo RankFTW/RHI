@@ -26,7 +26,10 @@ internal sealed partial class OverlayWindow
     private Grid _dashRoot = null!;
     private Grid? _upRoot;
     private bool _upMode;
+    private bool _upDirect;
     private string? _upReopenFor;             // closed while in Ultra+ mode: reopen in it for the same game
+
+    internal bool IsUltraPlusOpen => IsOpen && _upMode;
     private RectInt32 _monitorRect;
     private UltraPlusState? _up;
     private readonly Dictionary<string, string> _upValues = new(StringComparer.OrdinalIgnoreCase);
@@ -99,15 +102,105 @@ internal sealed partial class OverlayWindow
 
     // ── Entry and exit ───────────────────────────────────────────────────────
 
-    /// <summary>The "Ultra+ settings" button for the This game box, or null (no unlock_extra.txt, or no Ultra+ here).</summary>
-    private Button? MakeUltraPlusButton(RenoDXCommander.ViewModels.GameCardViewModel card)
+    /// <summary>Switches an already-open Overlay dashboard into Ultra+ mode if the game has Ultra+.</summary>
+    internal void EnterUltraPlusFromOverlay()
     {
-        if (!DevUnlockService.IsExtraUnlocked || UltraPlusFiles.Find(card.InstallPath) == null) return null;
-        var btn = new Button { Content = L("Ultra+ settings"), HorizontalAlignment = HorizontalAlignment.Left };
-        TabsTheme.Apply(btn, TabsTheme.PurpleButton, height: 40, fontSize: 14);
-        ToolTipService.SetToolTip(btn, L("Change this game's Ultra+ settings and watch them change in the game"));
-        btn.Click += (_, _) => EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
-        return btn;
+        if (!IsOpen || _upMode) return;
+        if (_capFlyoutMode) ExitCaptureFlyout();
+        if (_game?.Card?.InstallPath is { Length: > 0 } dir && UltraPlusFiles.Find(dir) != null)
+            EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
+    }
+
+    /// <summary>
+    /// Opens the right-side Ultra+ settings flyout directly over an Ultra+ game, bypassing the full RHI Overlay
+    /// dashboard (triggered by the dedicated Ultra+ settings hotkey, default Alt+U).
+    /// </summary>
+    internal async Task OpenUltraPlusDirectAsync(ForegroundGame game)
+    {
+        if (game.Card is not { } card || string.IsNullOrEmpty(card.InstallPath)) return;
+        try
+        {
+            var installPath = card.InstallPath;
+            var state = await Task.Run(() => UltraPlusFiles.Load(installPath));
+            if (state == null)
+            {
+                CrashReporter.Log($"[OverlayWindow.UltraPlus] Direct open: no readable Ultra+ files for '{card.GameName}'");
+                return;
+            }
+
+            string? notice = null;
+            if (!state.AutoApplyOn)
+            {
+                var path = state.ConfigPath;
+                if (await Task.Run(() => UltraPlusFiles.Write(path, new Dictionary<string, string> { [UltraPlusConfig.AutoApplyKey] = "on" })))
+                {
+                    state = await Task.Run(() => UltraPlusFiles.Load(installPath)) ?? state;
+                    notice = L("Turned on Ultra+'s Automatically Apply Configuration so changes show straight away. Press F12 in the game once (or restart it) for Ultra+ to pick that up.");
+                }
+                else notice = L("Ultra+'s Automatically Apply Configuration is off and RHI couldn't turn it on: changes apply when you press F12 in the game.");
+            }
+
+            _game = game;
+            _openCount++;
+            _gameStart = null;
+            if (_capFlyoutMode) ExitCaptureFlyout(closing: true);
+
+            var info = new OverlayNative.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<OverlayNative.MONITORINFO>() };
+            var monitor = OverlayNative.MonitorFromWindow(game.Hwnd != IntPtr.Zero ? game.Hwnd : _hwnd, OverlayNative.MONITOR_DEFAULTTONEAREST);
+            if (monitor != IntPtr.Zero && OverlayNative.GetMonitorInfo(monitor, ref info))
+            {
+                var r = info.rcMonitor;
+                _monitorRect = new RectInt32(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+            }
+
+            _up = state;
+            _upValues.Clear();
+            foreach (var kv in state.Values) _upValues[kv.Key] = kv.Value;
+            BuildUpCategories();
+
+            _upDirect = true;
+            _upRoot = BuildUltraPlusRoot(card.GameName, direct: true);
+            _upMode = true;
+            Content = _upRoot;
+
+            var scale = Math.Max(1, _upRoot.XamlRoot?.RasterizationScale ?? _dashRoot.XamlRoot?.RasterizationScale ?? 1);
+            PositionUltraPlusFlyout(scale);
+
+            IsOpen = true;
+            _closing = false;
+            AppWindow.Show(true);
+            Activate();
+            if (!OverlayNative.SetForegroundWindow(_hwnd))
+            {
+                NativeInterop.keybd_event(NativeInterop.VK_MENU, 0, 0, UIntPtr.Zero);
+                NativeInterop.keybd_event(NativeInterop.VK_MENU, 0, NativeInterop.KEYEVENTF_KEYUP, UIntPtr.Zero);
+                OverlayNative.SetForegroundWindow(_hwnd);
+            }
+
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (IsOpen && _upMode && _upRoot?.XamlRoot is { } xr)
+                    PositionUltraPlusFlyout(Math.Max(1, xr.RasterizationScale));
+            });
+
+            RebuildUpList();
+            SetUpStatus(notice);
+            StartUpWatcher(state.ConfigPath);
+            _timer.Start();
+            CrashReporter.Log($"[OverlayWindow.UltraPlus] Opened direct flyout for '{card.GameName}' ({state.Settings.Count} settings, {state.Presets.Count} presets, Ultra+ {state.Version ?? "?"})");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[OverlayWindow.UltraPlus] Direct open failed — {ex}");
+            if (_upMode) ExitUltraPlus();
+        }
+    }
+
+    private void PositionUltraPlusFlyout(double scale)
+    {
+        if (_monitorRect.Width <= 0 || _monitorRect.Height <= 0) return;
+        int width = (int)Math.Min(Math.Round(UpPanelWidth * scale), _monitorRect.Width * 0.5);
+        AppWindow.MoveAndResize(new RectInt32(_monitorRect.X + _monitorRect.Width - width, _monitorRect.Y, width, _monitorRect.Height));
     }
 
     /// <summary>Opens Ultra+ mode; any failure is logged and shown on the dashboard instead of crashing the overlay.</summary>
@@ -154,14 +247,14 @@ internal sealed partial class OverlayWindow
         BuildUpCategories();
         // Display scale, read while the dashboard is still the content
         var scale = Math.Max(1, _dashRoot.XamlRoot?.RasterizationScale ?? 1);
-        _upRoot = BuildUltraPlusRoot(card.GameName);
+        _upDirect = false;
+        _upRoot = BuildUltraPlusRoot(card.GameName, direct: false);
         _upMode = true;
         Content = _upRoot;
         GamePauser.Resume(); // the game must run to show the changes
 
         // A panel on the right of the game's monitor; the rest of the screen is the game
-        int width = (int)Math.Min(Math.Round(UpPanelWidth * scale), _monitorRect.Width * 0.5);
-        AppWindow.MoveAndResize(new RectInt32(_monitorRect.X + _monitorRect.Width - width, _monitorRect.Y, width, _monitorRect.Height));
+        PositionUltraPlusFlyout(scale);
 
         RebuildUpList();
         SetUpStatus(notice);
@@ -177,10 +270,17 @@ internal sealed partial class OverlayWindow
     private void ExitUltraPlus(bool closing = false)
     {
         if (!_upMode) return;
+        bool wasDirect = _upDirect;
         _upMode = false;
+        _upDirect = false;
         StopUpWatcher();
         foreach (var row in _upRows.Values) row.Debounce?.Stop();
         if (closing) return;
+        if (wasDirect)
+        {
+            Close(returnToGame: true);
+            return;
+        }
         Content = _dashRoot;
         if (_monitorRect.Width > 0) AppWindow.MoveAndResize(_monitorRect);
         if (_settings().RhiOverlayPauseGame && _game?.Card != null)
@@ -191,7 +291,7 @@ internal sealed partial class OverlayWindow
 
     // ── Layout ───────────────────────────────────────────────────────────────
 
-    private Grid BuildUltraPlusRoot(string gameName)
+    private Grid BuildUltraPlusRoot(string gameName, bool direct = false)
     {
         var root = new Grid
         {
@@ -221,9 +321,9 @@ internal sealed partial class OverlayWindow
         titles.Children.Add(_upSubtitle);
         UpdateUpSubtitle();
         header.Children.Add(titles);
-        var back = new Button { Content = L("Full overlay"), VerticalAlignment = VerticalAlignment.Top };
+        var back = new Button { Content = direct ? L("Close") : L("Full overlay"), VerticalAlignment = VerticalAlignment.Top };
         TabsTheme.Apply(back, TabsTheme.BlueButton, height: 36, fontSize: 13);
-        ToolTipService.SetToolTip(back, L("Back to the full RHI overlay (Esc)"));
+        ToolTipService.SetToolTip(back, direct ? L("Close Ultra+ settings (Esc)") : L("Back to the full RHI overlay (Esc)"));
         back.Click += (_, _) => ExitUltraPlus();
         Grid.SetColumn(back, 1);
         header.Children.Add(back);

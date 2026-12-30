@@ -13,9 +13,15 @@ namespace RenoDXCommander;
 public partial class SettingsHandler
 {
     private Border? _lumaCard;
+    private ComboBox? _lumaRepoCombo;
     private TextBox? _lumaKeyBox;
     private ComboBox? _lumaReShadeCombo;
     private bool _lumaCardFailed;
+
+    private static string LumaRepoTip => L(
+        "Choose which GitHub repository RHI downloads Luma Framework builds and checks for updates from.\n\n"
+        + "Official (Filoppi/Luma-Framework) is the standard release repository. "
+        + "Izueh (Izueh/Luma-Framework) uses Izueh's experimental fork builds (including standalone Luma).");
 
     private static string LumaKeyTip => L(
         "The key that opens Luma's own menu in game, for Luma builds that run without ReShade. "
@@ -34,15 +40,16 @@ public partial class SettingsHandler
 
     private void EnsureLumaSettingsCard()
     {
-        bool show = FeatureFlags.LumaStandalone || LumaService.AnyStandaloneLuma();
         if (_lumaCard != null)
         {
-            _lumaCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            _lumaCard.Visibility = Visibility.Visible;
+            if (_lumaRepoCombo != null)
+                _lumaRepoCombo.SelectedIndex = string.Equals(ViewModel.Settings.LumaRepo, LumaSource.IzuehRepo, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             if (_lumaKeyBox != null) _lumaKeyBox.Text = LumaKeyText(ViewModel.Settings.LumaMenuKey);
             if (_lumaReShadeCombo != null) _lumaReShadeCombo.SelectedIndex = ViewModel.Settings.LumaInstallsReShade ? 1 : 0;
             return;
         }
-        if (_lumaCardFailed || !show) return;
+        if (_lumaCardFailed) return;
         try
         {
             StackPanel? section = null;
@@ -80,6 +87,26 @@ public partial class SettingsHandler
             cols.Children.Add(divider);
             cols.Children.Add(right);
             body.Children.Add(cols);
+
+            // ── Luma repository ─────────────────────────────────────────────────
+            var repoRow = MakeLumaRow(L("Luma repository"), LumaRepoTip, out var repoCell);
+            var repoCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
+            repoCombo.Items.Add(L("Official (Filoppi)"));
+            repoCombo.Items.Add(L("Izueh (experimental)"));
+            repoCombo.SelectedIndex = string.Equals(ViewModel.Settings.LumaRepo, LumaSource.IzuehRepo, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            ToolTipService.SetToolTip(repoCombo, LumaRepoTip);
+            repoCombo.SelectionChanged += (s, e) =>
+            {
+                var chosen = repoCombo.SelectedIndex == 1 ? LumaSource.IzuehRepo : LumaSource.DefaultRepo;
+                if (string.Equals(ViewModel.Settings.LumaRepo, chosen, StringComparison.OrdinalIgnoreCase)) return;
+                ViewModel.Settings.LumaRepo = chosen;
+                LumaSource.SetConfiguredRepo(chosen);
+                ViewModel.SaveSettingsPublic();
+                CrashReporter.Log($"[SettingsHandler.LumaRepo] Changed to '{chosen}'");
+                _window.ShowStatusBarMessage(L("Luma repository set to {0}. Refresh or check for updates to load builds from it.", chosen), TimeSpan.FromSeconds(8));
+            };
+            repoCell.Child = repoCombo;
+            left.Children.Add(repoRow);
 
             // ── Install ReShade with Luma ───────────────────────────────────────
             var rsRow = MakeLumaRow(L("Install ReShade with Luma"), LumaReShadeTip, out var rsCell);
@@ -152,6 +179,7 @@ public partial class SettingsHandler
 
             section.Children.Add(card);
             _lumaCard = card;
+            _lumaRepoCombo = repoCombo;
             _lumaKeyBox = box;
             _lumaReShadeCombo = combo;
         }

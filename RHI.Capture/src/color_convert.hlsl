@@ -3,7 +3,7 @@ Texture2D<float4> frame : register(t0);
 SamplerState linearClamp : register(s0);
 RWTexture2D<uint> luma : register(u0);
 RWTexture2D<uint2> chroma : register(u1);
-cbuffer Config : register(b0) { uint2 extent; uint hdr; uint tone; float4 uvRect; };
+cbuffer Config : register(b0) { uint2 extent; uint hdr; uint tone; float4 uvRect; uint fullRange; uint3 _pad; };
 float3 convertPixel(uint2 p) {
     float2 uv = uvRect.xy + ((float2(p) + 0.5) / extent) * uvRect.zw;
     float3 rgb = frame.SampleLevel(linearClamp, uv, 0).rgb;
@@ -32,8 +32,14 @@ void main(uint3 tid : SV_DispatchThreadID) {
     [unroll] for(uint i=0;i<4;++i) {
         uint2 q=p+uint2(i%2,i/2);
         float3 v=convertPixel(q);
-        luma[q]=hdr ? (uint)round(64+876*v.x)<<6 : (uint)round(16+219*v.x);
+        if (fullRange)
+            luma[q]=hdr ? (uint)round(saturate(v.x)*1023.0)<<6 : (uint)round(saturate(v.x)*255.0);
+        else
+            luma[q]=hdr ? (uint)round(64+876*v.x)<<6 : (uint)round(16+219*v.x);
         uv+=v.yz*0.25;
     }
-    chroma[tid.xy]=hdr ? (uint2)round(512+896*uv)<<6 : (uint2)round(128+224*uv);
+    if (fullRange)
+        chroma[tid.xy]=hdr ? (uint2)clamp(round(512.0+1022.0*uv),0.0,1023.0)<<6 : (uint2)clamp(round(128.0+254.0*uv),0.0,255.0);
+    else
+        chroma[tid.xy]=hdr ? (uint2)round(512+896*uv)<<6 : (uint2)round(128+224*uv);
 }

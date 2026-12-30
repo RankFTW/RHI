@@ -537,8 +537,8 @@ public partial class MainViewModel
         foreach (var r in records)
         {
             recordsByNameStore.TryAdd((r.GameName, r.Store), r);
-            recordsByNamePath.TryAdd((r.GameName, r.InstallPath), r);
-            recordsByPath.TryAdd(r.InstallPath, r);
+            recordsByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
+            recordsByPath.TryAdd(RecordFolderKey(r.InstallPath), r);
         }
 
         var rsByNameStore = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
@@ -553,17 +553,17 @@ public partial class MainViewModel
             if (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal)
             {
                 rsByNameStore.TryAdd((r.GameName, r.Store), r);
-                rsByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+                rsByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
             }
             else if (r.AddonType == "DisplayCommander")
             {
                 dcByNameStore.TryAdd((r.GameName, r.Store), r);
-                dcByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+                dcByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
             }
             else if (r.AddonType == OptiScalerService.AddonType)
             {
                 osByNameStore.TryAdd((r.GameName, r.Store), r);
-                osByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+                osByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
                 if (!string.IsNullOrEmpty(r.InstallPath)) osInstallPaths.Add(r.InstallPath);
             }
         }
@@ -573,7 +573,7 @@ public partial class MainViewModel
         foreach (var r in refRecords)
         {
             refByNameStore.TryAdd((r.GameName, r.Store), r);
-            refByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            refByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
         }
 
         var dxvkByNameStore = new Dictionary<(string, string), DxvkInstalledRecord>(dxvkRecords.Count, pairCmp);
@@ -581,7 +581,7 @@ public partial class MainViewModel
         foreach (var r in dxvkRecords)
         {
             dxvkByNameStore.TryAdd((r.GameName, r.Store), r);
-            dxvkByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            dxvkByNamePath.TryAdd((r.GameName, RecordFolderKey(r.InstallPath)), r);
         }
 
         var lumaByPath = new Dictionary<string, LumaInstalledRecord>(lumaRecords.Count, StringComparer.OrdinalIgnoreCase);
@@ -674,19 +674,13 @@ public partial class MainViewModel
                     graphicsApi = GraphicsApiType.DirectX12;
             }
 
-            // Look up installed RenoDX record (O(1) pre-indexed): Name+Store → Name+InstallPath → InstallPath
-            var gameStore = game.Source ?? "";
-            if (!recordsByNameStore.TryGetValue((game.Name, gameStore), out var record)
-                && !recordsByNamePath.TryGetValue((game.Name, installPath), out record))
-                recordsByPath.TryGetValue(installPath, out record);
-
-            // Look up aux records (ReShade, DC, OptiScaler) via O(1) pre-indexed maps
-            if (!rsByNameStore.TryGetValue((game.Name, gameStore), out var rsRec))
-                rsByNamePath.TryGetValue((game.Name, installPath), out rsRec);
-            if (!dcByNameStore.TryGetValue((game.Name, gameStore), out var dcRec))
-                dcByNamePath.TryGetValue((game.Name, installPath), out dcRec);
-            if (!osByNameStore.TryGetValue((game.Name, gameStore), out var osRec))
-                osByNamePath.TryGetValue((game.Name, installPath), out osRec);
+            // Reuse the full scan's folder rule before any cached card can be used.
+            var record = IndexedRecord(game, installPath, recordsByNameStore, recordsByNamePath);
+            if (record == null && !string.IsNullOrWhiteSpace(installPath))
+                recordsByPath.TryGetValue(RecordFolderKey(installPath), out record);
+            var rsRec = IndexedRecord(game, installPath, rsByNameStore, rsByNamePath);
+            var dcRec = IndexedRecord(game, installPath, dcByNameStore, dcByNamePath);
+            var osRec = IndexedRecord(game, installPath, osByNameStore, osByNamePath);
 
             // Build engine hint string
             long engineHintStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -795,11 +789,10 @@ public partial class MainViewModel
                 newCard.OsInstalledVersion = RhiInstallManifest.OptiScalerVersion(osRec, osGameManifest);
             }
 
-            // RE Framework from pre-indexed records: prefer Name+Store match, fallback to Name+InstallPath
+            // RE Framework from pre-indexed records
             if (newCard.IsREEngineGame)
             {
-                if (!refByNameStore.TryGetValue((game.Name, gameStore), out var refRec))
-                    refByNamePath.TryGetValue((game.Name, installPath), out refRec);
+                var refRec = IndexedRecord(game, installPath, refByNameStore, refByNamePath);
                 if (refRec != null)
                 {
                     newCard.RefRecord = refRec;
@@ -811,9 +804,8 @@ public partial class MainViewModel
             ApplyGyro4AllRecord(newCard, gyroRecords);
             newCard.AntiDeadzoneDll = Services.AntiDeadzoneService.Detect(newCard.InstallPath)?.Dll;
 
-            // DXVK state from pre-indexed tracking records: prefer Name+Store match, fallback to Name+InstallPath
-            if (!dxvkByNameStore.TryGetValue((game.Name, gameStore), out var dxvkRec))
-                dxvkByNamePath.TryGetValue((game.Name, installPath), out dxvkRec);
+            // DXVK state from pre-indexed tracking records
+            var dxvkRec = IndexedRecord(game, installPath, dxvkByNameStore, dxvkByNamePath);
             if (dxvkRec != null)
             {
                 bool dxvkComplete = RestoreDxvkCard(newCard, dxvkRec, prefetch.Exists);
