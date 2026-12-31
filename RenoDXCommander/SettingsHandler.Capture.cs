@@ -35,6 +35,8 @@ public partial class SettingsHandler
     private ComboBox? _captureIndCornerCombo;
     private ComboBox? _captureSoundCombo;
     private ComboBox? _captureSaveSnipCombo;
+    private ComboBox? _captureScreenshotProviderCombo;
+    private ComboBox? _capturePerGamePicturesCombo;
     private TextBox? _captureRecordHotkeyBox;
     private TextBox? _captureReplayHotkeyBox;
     private TextBox? _captureToggleReplayHotkeyBox;
@@ -44,6 +46,8 @@ public partial class SettingsHandler
     private TextBox? _captureScreenshotHotkeyBox;
     private TextBlock? _captureFolderText;
     private Button? _captureResetFolderBtn;
+    private TextBlock? _capturePicturesFolderText;
+    private Button? _captureResetPicturesFolderBtn;
     private TextBlock? _captureStatusText;
 
     private static readonly int[] CaptureReplayDurations = { 15, 30, 60, 120, 300 };
@@ -209,7 +213,7 @@ public partial class SettingsHandler
         durCell.Child = _captureReplayDurationCombo;
         left.Children.Add(durRow);
 
-        var snipDiskTip = L("When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.");
+        var snipDiskTip = L("When On, snipped images are saved to your RHI Pictures folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.");
         var snipDiskRow = AddTip(MakeSettingRow(L("Save snipped images to disk"), out var snipDiskCell), snipDiskTip);
         _captureSaveSnipCombo = MakeCombo(new[] { L("Off (clipboard only)"), L("On") }, st.CaptureSaveSnipToDisk ? 1 : 0, i =>
         {
@@ -218,6 +222,32 @@ public partial class SettingsHandler
         }, L("Save snipped images to disk"), snipDiskTip);
         snipDiskCell.Child = _captureSaveSnipCombo;
         left.Children.Add(snipDiskRow);
+
+        var shotProvTip = L("Choose whether ReShade or RHI is your main screenshot tool. Choosing RHI unbinds ReShade's screenshot key (KeyScreenshot=0,0,0,0) in non-locked games so you can bind Print Screen or any key to RHI without taking duplicate screenshots. Spotlight and the overlay merge RHI Pictures and ReShade screenshots newest-first.");
+        var shotProvRow = AddTip(MakeSettingRow(L("Main screenshot tool"), out var shotProvCell), shotProvTip);
+        _captureScreenshotProviderCombo = MakeCombo(
+            new[] { "ReShade", "RHI" },
+            string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i =>
+            {
+                var next = i == 1 ? CaptureProtocol.ProviderRhi : CaptureProtocol.ProviderReShade;
+                if (string.Equals(st.ScreenshotProvider, next, StringComparison.OrdinalIgnoreCase)) return;
+                st.ScreenshotProvider = next;
+                ViewModel.SaveSettingsPublic();
+                SyncReShadeScreenshotProviderAsync(next).SafeFireAndForget("SettingsHandler.Capture.SyncScreenshotProvider");
+            }, L("Main screenshot tool"), shotProvTip);
+        shotProvCell.Child = _captureScreenshotProviderCombo;
+        left.Children.Add(shotProvRow);
+
+        var perGamePicTip = L("When On, RHI saves each game's screenshots and image snips in its own subfolder inside RHI Pictures (e.g. Pictures\\RHI Pictures\\Game Name\\).");
+        var perGamePicRow = AddTip(MakeSettingRow(L("Per-game picture folders"), out var perGamePicCell), perGamePicTip);
+        _capturePerGamePicturesCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CapturePerGamePicturesFolders ? 1 : 0, i =>
+        {
+            st.CapturePerGamePicturesFolders = i == 1;
+            ViewModel.SaveSettingsPublic();
+        }, L("Per-game picture folders"), perGamePicTip);
+        perGamePicCell.Child = _capturePerGamePicturesCombo;
+        left.Children.Add(perGamePicRow);
 
         AddGroupHeader(left, L("Video & Quality"));
 
@@ -652,6 +682,49 @@ public partial class SettingsHandler
 
         folderSection.Children.Add(folderBar);
         folderSection.Children.Add(_captureFolderText);
+
+        // Pictures folder bar (Pictures\RHI Pictures)
+        var picBar = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 6, Margin = new Thickness(0, 6, 0, 0) };
+        _capturePicturesFolderText = new TextBlock
+        {
+            Text = EffectiveCapturePicturesFolder(),
+            Style = FindStyle("SettingsHelpStyle"),
+            IsTextSelectionEnabled = true,
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        var choosePicBtn = new Button { Content = L("Choose pictures folder..."), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(choosePicBtn, L("Pick where RHI saves screenshots and image snips (default: Pictures\\RHI Pictures)."));
+        choosePicBtn.Click += (_, _) => ChooseCapturePicturesFolderAsync().SafeFireAndForget("SettingsHandler.Capture.ChoosePicturesFolder");
+        picBar.Children.Add(choosePicBtn);
+
+        _captureResetPicturesFolderBtn = new Button
+        {
+            Content = L("Use default"),
+            FontSize = 12,
+            Padding = new Thickness(10, 4, 10, 4),
+            Visibility = string.IsNullOrWhiteSpace(st.CapturePicturesFolder) ? Visibility.Collapsed : Visibility.Visible,
+        };
+        ToolTipService.SetToolTip(_captureResetPicturesFolderBtn, L("Reset back to the default Pictures\\RHI Pictures folder."));
+        _captureResetPicturesFolderBtn.Click += (_, _) => ApplyCapturePicturesFolderChangeAsync("").SafeFireAndForget("SettingsHandler.Capture.ResetPicturesFolder");
+        picBar.Children.Add(_captureResetPicturesFolderBtn);
+
+        var openPicBtn = new Button { Content = L("Open pictures folder"), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(openPicBtn, L("Opens the folder where RHI saves screenshots and image snips."));
+        openPicBtn.Click += (_, _) =>
+        {
+            var dir = EffectiveCapturePicturesFolder();
+            try
+            {
+                Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
+            }
+            catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Capture] Open pictures folder failed — {ex.Message}"); }
+        };
+        picBar.Children.Add(openPicBtn);
+
+        folderSection.Children.Add(picBar);
+        folderSection.Children.Add(_capturePicturesFolderText);
         body.Children.Add(folderSection);
 
         _captureStatusText = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
@@ -678,6 +751,162 @@ public partial class SettingsHandler
         string.IsNullOrWhiteSpace(ViewModel.Settings.CaptureOutputFolder)
             ? CaptureProtocol.DefaultOutputFolder()
             : ViewModel.Settings.CaptureOutputFolder;
+
+    private string EffectiveCapturePicturesFolder() =>
+        string.IsNullOrWhiteSpace(ViewModel.Settings.CapturePicturesFolder)
+            ? CaptureProtocol.DefaultPicturesFolder()
+            : ViewModel.Settings.CapturePicturesFolder;
+
+    private async Task SyncReShadeScreenshotProviderAsync(string provider)
+    {
+        var (written, skipped) = await ViewModel.SyncReShadeScreenshotHotkeyToAllAsync();
+        bool isRhi = string.Equals(provider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase);
+        var msg = isRhi
+            ? (written > 0
+                ? L("Main screenshot tool set to RHI. ReShade screenshot key unbound in {0} game(s).", written)
+                : L("Main screenshot tool set to RHI. Bind your preferred key to Screenshot hotkey below."))
+            : (written > 0
+                ? L("Main screenshot tool set to ReShade. Restored ReShade screenshot key in {0} game(s).", written)
+                : L("Main screenshot tool set to ReShade."));
+        if (skipped > 0) msg += " " + L("({0} skipped — running or locked)", skipped);
+        _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
+
+        if (!isRhi) return;
+        await OfferMoveReShadeScreenshotsAsync();
+    }
+
+    private async Task OfferMoveReShadeScreenshotsAsync()
+    {
+        var rsRoot = ViewModel.Settings.ScreenshotPath;
+        if (string.IsNullOrWhiteSpace(rsRoot) || !Directory.Exists(rsRoot)) return;
+
+        var oldDir = Path.GetFullPath(rsRoot).TrimEnd('\\', '/');
+        var newDir = Path.GetFullPath(EffectiveCapturePicturesFolder()).TrimEnd('\\', '/');
+        if (string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase)
+            || newDir.StartsWith(oldDir + "\\", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var existingFiles = await Task.Run(() =>
+        {
+            try
+            {
+                return Directory.EnumerateFiles(oldDir, "*.*", SearchOption.AllDirectories)
+                    .Where(f => ScreenshotLibraryService.Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture] Scan ReShade screenshots failed — {ex.Message}");
+                return Array.Empty<string>();
+            }
+        });
+        if (existingFiles.Length == 0 || _window.Content?.XamlRoot is not { } xamlRoot) return;
+
+        var dlg = new ContentDialog
+        {
+            Title = L("Move existing ReShade screenshots?"),
+            Content = new TextBlock
+            {
+                Text = L("Found {0} screenshot(s) in your ReShade folder:\n{1}\n\nMove them into RHI Pictures?\n{2}", existingFiles.Length, oldDir, newDir),
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 440,
+            },
+            PrimaryButtonText = L("Move files"),
+            SecondaryButtonText = L("Keep in ReShade folder"),
+            DefaultButton = ContentDialogButton.Secondary,
+            XamlRoot = xamlRoot,
+            RequestedTheme = ElementTheme.Dark,
+        };
+        if (await DialogService.ShowSafeAsync(dlg) != ContentDialogResult.Primary) return;
+
+        var (moved, failed) = await Task.Run(() => MoveCaptureFiles(oldDir, newDir, existingFiles));
+        CrashReporter.Log($"[SettingsHandler.Capture] Moved {moved} ReShade screenshot(s) from '{oldDir}' to '{newDir}' (failed={failed})");
+        var moveMsg = failed > 0
+            ? L("Moved {0} file(s) ({1} skipped — may be in use or already exist).", moved, failed)
+            : L("Moved {0} file(s) to {1}", moved, newDir);
+        _window.ShowStatusBarMessage(moveMsg, TimeSpan.FromSeconds(8));
+    }
+
+    private async Task ChooseCapturePicturesFolderAsync()
+    {
+        var current = EffectiveCapturePicturesFolder();
+        var picked = await _window.PickFolderAsync(Directory.Exists(current) ? current : null);
+        if (string.IsNullOrWhiteSpace(picked)) return;
+        await ApplyCapturePicturesFolderChangeAsync(picked);
+    }
+
+    private async Task ApplyCapturePicturesFolderChangeAsync(string newSettingValue)
+    {
+        var oldDir = Path.GetFullPath(EffectiveCapturePicturesFolder()).TrimEnd('\\', '/');
+        var newDir = Path.GetFullPath(string.IsNullOrWhiteSpace(newSettingValue)
+            ? CaptureProtocol.DefaultPicturesFolder()
+            : newSettingValue).TrimEnd('\\', '/');
+
+        if (string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase))
+        {
+            ViewModel.Settings.CapturePicturesFolder = newSettingValue;
+            ViewModel.SaveSettingsPublic();
+            RefreshCaptureCard();
+            return;
+        }
+
+        bool nested = newDir.StartsWith(oldDir + "\\", StringComparison.OrdinalIgnoreCase);
+        var existingFiles = nested ? Array.Empty<string>() : await Task.Run(() =>
+        {
+            try
+            {
+                if (!Directory.Exists(oldDir)) return Array.Empty<string>();
+                return Directory.EnumerateFiles(oldDir, "*.*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".jxr", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture] Scan old pictures folder failed — {ex.Message}");
+                return Array.Empty<string>();
+            }
+        });
+
+        bool moveFiles = false;
+        if (existingFiles.Length > 0 && _window.Content?.XamlRoot is { } xamlRoot)
+        {
+            var dlg = new ContentDialog
+            {
+                Title = L("Move existing screenshots?"),
+                Content = new TextBlock
+                {
+                    Text = L("Found {0} file(s) in:\n{1}\n\nMove them to the new folder?\n{2}", existingFiles.Length, oldDir, newDir),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 440,
+                },
+                PrimaryButtonText = L("Move files"),
+                SecondaryButtonText = L("Keep in old folder"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = xamlRoot,
+                RequestedTheme = ElementTheme.Dark,
+            };
+            var res = await DialogService.ShowSafeAsync(dlg);
+            if (res == ContentDialogResult.None) return;
+            moveFiles = res == ContentDialogResult.Primary;
+        }
+
+        if (moveFiles)
+        {
+            var (moved, failed) = await Task.Run(() => MoveCaptureFiles(oldDir, newDir, existingFiles));
+            CrashReporter.Log($"[SettingsHandler.Capture] Moved {moved} picture(s) from '{oldDir}' to '{newDir}' (failed={failed})");
+            var msg = failed > 0
+                ? L("Moved {0} file(s) ({1} skipped — may be in use or already exist).", moved, failed)
+                : L("Moved {0} file(s) to {1}", moved, newDir);
+            _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
+        }
+
+        ViewModel.Settings.CapturePicturesFolder = newSettingValue;
+        ViewModel.SaveSettingsPublic();
+        RefreshCaptureCard();
+    }
 
     private async Task ChooseCaptureFolderAsync()
     {
@@ -815,6 +1044,10 @@ public partial class SettingsHandler
         if (_captureReplayOnlyInGameCombo != null) _captureReplayOnlyInGameCombo.SelectedIndex = st.CaptureReplayOnlyInGame ? 1 : 0;
         if (_captureFolderText != null) _captureFolderText.Text = EffectiveCaptureFolder();
         if (_captureResetFolderBtn != null) _captureResetFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CaptureOutputFolder) ? Visibility.Collapsed : Visibility.Visible;
+        if (_capturePicturesFolderText != null) _capturePicturesFolderText.Text = EffectiveCapturePicturesFolder();
+        if (_captureResetPicturesFolderBtn != null) _captureResetPicturesFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CapturePicturesFolder) ? Visibility.Collapsed : Visibility.Visible;
+        if (_captureScreenshotProviderCombo != null) _captureScreenshotProviderCombo.SelectedIndex = string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        if (_capturePerGamePicturesCombo != null) _capturePerGamePicturesCombo.SelectedIndex = st.CapturePerGamePicturesFolders ? 1 : 0;
         static string FmtKey(string val) =>
             string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
                 ? L("None")

@@ -1265,6 +1265,9 @@ public sealed partial class MainWindow
             ["globalDxvkAsNative"] = globalDxvkAsNative,
             ["quickSwitchHotkey"] = HotkeyManager.FormatHotkeyDisplay(s.EffectiveQuickSwitchHotkey),
             ["quickSwitchVramAddon"] = s.QuickSwitchVramAddon,
+            ["screenshotProvider"] = s.ScreenshotProvider,
+            ["picturesFolder"] = string.IsNullOrWhiteSpace(s.CapturePicturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : s.CapturePicturesFolder,
+            ["perGamePicturesFolders"] = s.CapturePerGamePicturesFolders,
             ["antiDeadzoneDefaults"] = new JsonObject
             {
                 ["shape"] = s.AntiDeadzoneDefaultShape,
@@ -1365,6 +1368,17 @@ public sealed partial class MainWindow
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-right-buffer '{adRightBufRaw}'. Use a number from 0 to 100.");
             adRightBuf = v;
         }
+        string? screenshotProvider = null;
+        if (opts.TryGetValue("screenshot-provider", out var spRaw))
+        {
+            var t = spRaw.Trim();
+            if (t.Equals("rhi", StringComparison.OrdinalIgnoreCase)) screenshotProvider = CaptureProtocol.ProviderRhi;
+            else if (t.Equals("reshade", StringComparison.OrdinalIgnoreCase)) screenshotProvider = CaptureProtocol.ProviderReShade;
+            else return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --screenshot-provider '{spRaw}'. Use rhi or reshade.");
+        }
+        string? picturesFolder = null;
+        if (opts.TryGetValue("pictures-folder", out var pfRaw))
+            picturesFolder = pfRaw.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? "" : pfRaw.Trim();
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
         {
@@ -1540,6 +1554,19 @@ public sealed partial class MainWindow
                 ["rightBuffer"] = next.RightBuffer,
             };
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] AntiDeadzoneDefaults → shape={next.Shape}, L={next.Left}/{next.LeftBuffer}, R={next.Right}/{next.RightBuffer}");
+        }
+        if (screenshotProvider != null)
+        {
+            s.ScreenshotProvider = screenshotProvider;
+            updated["screenshotProvider"] = screenshotProvider;
+            await ViewModel.SyncReShadeScreenshotHotkeyToAllAsync();
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] ScreenshotProvider → {screenshotProvider}");
+        }
+        if (picturesFolder != null)
+        {
+            s.CapturePicturesFolder = picturesFolder;
+            updated["picturesFolder"] = string.IsNullOrWhiteSpace(picturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : picturesFolder;
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePicturesFolder → {(picturesFolder.Length == 0 ? "(default)" : picturesFolder)}");
         }
         if (quickSwitchVramAddon is { } qsvaOn)
         {

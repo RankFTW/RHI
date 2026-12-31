@@ -287,6 +287,17 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _captureIndicatorCorner = Services.CaptureProtocol.CornerBottomRight;
     [ObservableProperty] private bool _captureSoundEnabled = true;
     [ObservableProperty] private bool _captureSaveSnipToDisk = true;
+    /// <summary>Primary screenshot tool: "ReShade" (default) or "RHI" (disables ReShade's KeyScreenshot so RHI owns screenshots).</summary>
+    [ObservableProperty] private string _screenshotProvider = Services.CaptureProtocol.ProviderReShade;
+    /// <summary>Custom folder for RHI screenshots and image snips. Empty = Pictures\RHI Pictures.</summary>
+    [ObservableProperty] private string _capturePicturesFolder = "";
+    /// <summary>Save RHI screenshots and image snips into a subfolder per game (default on).</summary>
+    [ObservableProperty] private bool _capturePerGamePicturesFolders = true;
+    /// <summary>ReShade KeyScreenshot value to write into reshade.ini ("0,0,0,0" when RHI is the main screenshot tool).</summary>
+    public string EffectiveReShadeScreenshotHotkey =>
+        string.Equals(ScreenshotProvider, Services.CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase)
+            ? "0,0,0,0"
+            : ScreenshotHotkey;
     public const string UnboundHotkey = "none";
     public const string DefaultCaptureRecordHotkey = "120,0,0,1";        // Alt + F9
     public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1";    // Alt + F10
@@ -874,6 +885,9 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureIndicatorCorner", out var cicorVal)) CaptureIndicatorCorner = Services.CaptureProtocol.NormalizeCorner(cicorVal);
         if (s.TryGetValue("CaptureSoundEnabled", out var csndVal)) CaptureSoundEnabled = csndVal != "false";
         if (s.TryGetValue("CaptureSaveSnipToDisk", out var csstdVal)) CaptureSaveSnipToDisk = csstdVal != "false";
+        if (s.TryGetValue("ScreenshotProvider", out var spProvVal)) ScreenshotProvider = Services.CaptureProtocol.NormalizeScreenshotProvider(spProvVal);
+        if (s.TryGetValue("CapturePicturesFolder", out var cpfVal)) CapturePicturesFolder = cpfVal ?? "";
+        if (s.TryGetValue("CapturePerGamePicturesFolders", out var cpgpfVal)) CapturePerGamePicturesFolders = cpgpfVal != "false";
         if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
         if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
         if (s.TryGetValue("CaptureToggleReplayHotkey", out var ctrhVal) && !string.IsNullOrWhiteSpace(ctrhVal)) CaptureToggleReplayHotkey = ctrhVal;
@@ -1211,6 +1225,9 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureIndicatorCorner"] = Services.CaptureProtocol.NormalizeCorner(CaptureIndicatorCorner);
         s["CaptureSoundEnabled"] = CaptureSoundEnabled ? "true" : "false";
         s["CaptureSaveSnipToDisk"] = CaptureSaveSnipToDisk ? "true" : "false";
+        s["ScreenshotProvider"] = Services.CaptureProtocol.NormalizeScreenshotProvider(ScreenshotProvider);
+        s["CapturePicturesFolder"] = CapturePicturesFolder;
+        s["CapturePerGamePicturesFolders"] = CapturePerGamePicturesFolders ? "true" : "false";
         s["CaptureRecordHotkey"] = CaptureRecordHotkey;
         s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
         s["CaptureToggleReplayHotkey"] = CaptureToggleReplayHotkey;

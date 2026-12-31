@@ -36,6 +36,9 @@ public static class CaptureProtocol
     public const string RangeLimited = "limited";
     public const string RangeFull    = "full";
 
+    public const string ProviderReShade = "ReShade";
+    public const string ProviderRhi     = "RHI";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -72,6 +75,23 @@ public static class CaptureProtocol
         return Path.Combine(videos, "RHI");
     }
 
+    /// <summary>Default pictures directory when the user hasn't picked a custom folder: %USERPROFILE%\Pictures\RHI Pictures.</summary>
+    public static string DefaultPicturesFolder()
+    {
+        var pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        if (string.IsNullOrEmpty(pictures)) pictures = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(pictures, "RHI Pictures");
+    }
+
+    /// <summary>Resolves the RHI Pictures folder for a game (with per-game subfolder when enabled).</summary>
+    public static string ResolvePicturesFolder(string? rootFolder, string? gameName, bool perGame = true)
+    {
+        var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultPicturesFolder() : rootFolder.Trim();
+        if (!perGame) return root;
+        var safeGame = SanitizeName(gameName);
+        return FileHelper.SafeCombine(root, safeGame) ?? Path.Combine(root, safeGame);
+    }
+
     /// <summary>Builds a safe output .mp4 path under <paramref name="rootFolder"/>\&lt;GameName&gt;\.</summary>
     public static string BuildOutputPath(string? rootFolder, string? gameName, bool isReplay, DateTime? timestamp = null, bool isSnip = false)
     {
@@ -84,15 +104,106 @@ public static class CaptureProtocol
             ?? Path.Combine(root, fileName);
     }
 
-    /// <summary>Builds a safe output .png path under <paramref name="rootFolder"/>\Screenshots\.</summary>
-    public static string BuildScreenshotPath(string? rootFolder, string? gameName, DateTime? timestamp = null)
+    /// <summary>
+    /// Builds a safe output .png path under <paramref name="picturesRootFolder"/> (default: Pictures\RHI Pictures),
+    /// inside a per-game subfolder when <paramref name="perGame"/> is true.
+    /// </summary>
+    public static string BuildScreenshotPath(string? picturesRootFolder, string? gameName, bool perGame = true, bool isSnip = false, DateTime? timestamp = null)
     {
-        var root = string.IsNullOrWhiteSpace(rootFolder) ? DefaultOutputFolder() : rootFolder.Trim();
+        var dir = ResolvePicturesFolder(picturesRootFolder, gameName, perGame);
         var safeGame = SanitizeName(gameName);
         var ts = (timestamp ?? DateTime.Now).ToString("yyyy-MM-dd_HH-mm-ss");
-        var fileName = $"{safeGame}_Snip_{ts}.png";
-        return FileHelper.SafeCombine(root, Path.Combine("Screenshots", fileName))
-            ?? Path.Combine(root, fileName);
+        var fileName = isSnip ? $"{safeGame}_Snip_{ts}.png" : $"{safeGame}_{ts}.png";
+        return FileHelper.SafeCombine(dir, fileName) ?? Path.Combine(dir, fileName);
+    }
+
+    public static string NormalizeScreenshotProvider(string? provider) =>
+        string.Equals((provider ?? "").Trim(), ProviderRhi, StringComparison.OrdinalIgnoreCase)
+            ? ProviderRhi
+            : ProviderReShade;
+
+    /// <summary>
+    /// Extracts the game name prefix from a legacy RHI screenshot/snip filename
+    /// (e.g. "Atomic Heart_Snip_2026-12-30_14-24-37.png" → "Atomic Heart").
+    /// </summary>
+    public static string ParseGameNameFromScreenshotFile(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        if (string.IsNullOrWhiteSpace(stem)) return "Desktop";
+        int snipIdx = stem.IndexOf("_Snip_", StringComparison.OrdinalIgnoreCase);
+        if (snipIdx > 0) return SanitizeName(stem[..snipIdx]);
+        // Match trailing "_YYYY-MM-DD_HH-mm-ss" (20 chars)
+        if (stem.Length > 20 && stem[^20] == '_' && stem[^15] == '-' && stem[^12] == '-' && stem[^9] == '_')
+            return SanitizeName(stem[..^20]);
+        return "Desktop";
+    }
+
+    /// <summary>
+    /// One-time migration: moves old RHI snips from <c>&lt;videosRoot&gt;\Screenshots\</c> into
+    /// <c>&lt;picturesRoot&gt;\&lt;GameName&gt;\</c> (or flat when <paramref name="perGame"/> is false)
+    /// and removes the empty legacy <c>Screenshots</c> subfolder.
+    /// </summary>
+    public static (int Moved, int Skipped) MigrateLegacyScreenshots(string? videosRootFolder, string? picturesRootFolder, bool perGame = true)
+    {
+        var videosRoot = string.IsNullOrWhiteSpace(videosRootFolder) ? DefaultOutputFolder() : videosRootFolder.Trim();
+        var legacyDir = Path.Combine(videosRoot, "Screenshots");
+        if (!Directory.Exists(legacyDir)) return (0, 0);
+
+        var picRoot = string.IsNullOrWhiteSpace(picturesRootFolder) ? DefaultPicturesFolder() : picturesRootFolder.Trim();
+        try
+        {
+            var fullLegacy = Path.GetFullPath(legacyDir).TrimEnd('\\', '/');
+            var fullPic = Path.GetFullPath(picRoot).TrimEnd('\\', '/');
+            if (string.Equals(fullLegacy, fullPic, StringComparison.OrdinalIgnoreCase)
+                || fullPic.StartsWith(fullLegacy + "\\", StringComparison.OrdinalIgnoreCase))
+                return (0, 0);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return (0, 0);
+        }
+
+        int moved = 0, skipped = 0;
+        try
+        {
+            foreach (var src in Directory.EnumerateFiles(legacyDir, "*.png", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    var fileName = Path.GetFileName(src);
+                    var gameName = ParseGameNameFromScreenshotFile(fileName);
+                    var destDir = ResolvePicturesFolder(picRoot, gameName, perGame);
+                    var dst = FileHelper.SafeCombine(destDir, fileName);
+                    if (dst == null || File.Exists(dst)) { skipped++; continue; }
+                    Directory.CreateDirectory(destDir);
+                    try
+                    {
+                        File.Move(src, dst);
+                    }
+                    catch (IOException)
+                    {
+                        File.Copy(src, dst, overwrite: false);
+                        File.Delete(src);
+                    }
+                    moved++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashReporter.Log($"[CaptureProtocol.MigrateLegacyScreenshots] '{src}' — {ex.Message}");
+                    skipped++;
+                }
+            }
+
+            if (!Directory.EnumerateFileSystemEntries(legacyDir).Any())
+                Directory.Delete(legacyDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[CaptureProtocol.MigrateLegacyScreenshots] '{legacyDir}' — {ex.Message}");
+        }
+        if (moved > 0 || skipped > 0)
+            CrashReporter.Log($"[CaptureProtocol.MigrateLegacyScreenshots] Moved {moved} legacy screenshot(s) to '{picRoot}' (skipped={skipped})");
+        return (moved, skipped);
     }
 
     public static string NormalizeTarget(string? target) =>

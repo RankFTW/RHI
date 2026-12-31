@@ -281,6 +281,7 @@ public static partial class McpServer
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
                     "default-sr-scale", "default-rr-scale", "global-bg-fps", "global-present-method", "global-dxvk-as-native", "reshade-banner", "check-dxvk", "check-luma", "luma-repo",
                     "ad-shape", "ad-left", "ad-left-buffer", "ad-right", "ad-right-buffer",
+                    "screenshot-provider", "pictures-folder",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
@@ -449,6 +450,8 @@ public static partial class McpServer
             ("ad-left-buffer", "number", "Default left stick buffer percentage (0-100)", false),
             ("ad-right", "number", "Default right stick anti-deadzone percentage (0-100)", false),
             ("ad-right-buffer", "number", "Default right stick buffer percentage (0-100)", false),
+            ("screenshot-provider", "string", "Main screenshot tool: 'rhi' (unbinds ReShade's screenshot key) or 'reshade'", false),
+            ("pictures-folder", "string", "Custom folder for RHI screenshots and image snips, or 'default' for Pictures\\RHI Pictures", false),
             ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
         Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
             ("game", "string", "Game name", true),

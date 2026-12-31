@@ -268,7 +268,7 @@ public partial class SettingsHandler
         var screenshotPath = ViewModel.Settings.ScreenshotPath?.Trim() ?? "";
         var perGame = ViewModel.Settings.PerGameScreenshotFolders;
         var currentOverlayHotkey = ViewModel.Settings.OverlayHotkey;
-        var currentScreenshotHotkey = ViewModel.Settings.ScreenshotHotkey;
+        var currentScreenshotHotkey = ViewModel.Settings.EffectiveReShadeScreenshotHotkey;
         var rsVariableListUseTabs = ViewModel.Settings.RsVariableListUseTabs;
         var shippedAddonsEnabled = ViewModel.Settings.RsShippedAddonsEnabled;
         var overlaySide = ViewModel.Settings.RsOverlaySide;

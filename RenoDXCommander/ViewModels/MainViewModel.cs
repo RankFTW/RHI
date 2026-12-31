@@ -418,6 +418,53 @@ public partial class MainViewModel : ObservableObject
         return basePath + @"\" + sanitized;
     }
 
+    /// <summary>Builds the RHI Pictures folder for a game (default: Pictures\RHI Pictures\&lt;Game&gt;).</summary>
+    internal string BuildRhiPicturesFolder(string? gameName) =>
+        CaptureProtocol.ResolvePicturesFolder(
+            _settingsViewModel.CapturePicturesFolder,
+            gameName,
+            _settingsViewModel.CapturePerGamePicturesFolders);
+
+    /// <summary>
+    /// Syncs ReShade's KeyScreenshot in every non-hidden, non-running game with ReShade installed
+    /// (respecting locked reshade.ini files). Writes "0,0,0,0" when RHI is the primary screenshot tool,
+    /// or the user's configured ReShade screenshot hotkey when ReShade is primary.
+    /// </summary>
+    internal async Task<(int Written, int Skipped)> SyncReShadeScreenshotHotkeyToAllAsync()
+    {
+        var targetKey = _settingsViewModel.EffectiveReShadeScreenshotHotkey;
+        var targets = _allCards
+            .Where(c => !c.IsHidden && !string.IsNullOrWhiteSpace(c.InstallPath) && c.IsRsInstalled)
+            .Select(c => (c.GameName, Dir: c.InstallPath!, c.IsRunning, Locked: !GetKeepRsIniUpdated(c.GameName, c.Source ?? "")))
+            .ToList();
+
+        return await Task.Run(() =>
+        {
+            int written = 0, skipped = 0;
+            var seenDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (gameName, dir, isRunning, locked) in targets)
+            {
+                var norm = dir.Replace('/', '\\').TrimEnd('\\');
+                if (!seenDirs.Add(norm)) continue;
+                if (isRunning || locked) { skipped++; continue; }
+                var iniPath = Path.Combine(dir, "reshade.ini");
+                if (!File.Exists(iniPath)) continue;
+                try
+                {
+                    AuxInstallService.ApplyScreenshotHotkey(iniPath, targetKey);
+                    written++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _crashReporter.Log($"[MainViewModel.SyncReShadeScreenshotHotkeyToAll] {gameName}: {ex.Message}");
+                    skipped++;
+                }
+            }
+            _crashReporter.Log($"[MainViewModel.SyncReShadeScreenshotHotkeyToAll] key={targetKey}, written={written}, skipped={skipped}");
+            return (written, skipped);
+        });
+    }
+
     private List<GameMod> _allMods = new();
     private Dictionary<string, string> _genericNotes = new(StringComparer.OrdinalIgnoreCase);
     // ── RenoDX DB ─────────────────────────────────────────────────────────────

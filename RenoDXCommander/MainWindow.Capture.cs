@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private CaptureIndicatorOverlay? _captureIndicator;
     private bool _captureStateHooked;
     private bool _activeRecordingIsRegion;
+    private bool _legacyScreenshotsMigrated;
 
     internal bool CaptureRecordHotkeyActive => _overlayHotkey?.IsCaptureRecordRegistered == true;
     internal bool CaptureReplaySaveHotkeyActive => _overlayHotkey?.IsCaptureReplaySaveRegistered == true;
@@ -81,6 +82,14 @@ public sealed partial class MainWindow
         }
 
         var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (!_legacyScreenshotsMigrated)
+        {
+            _legacyScreenshotsMigrated = true;
+            var vidFolder = st.CaptureOutputFolder;
+            var picFolder = st.CapturePicturesFolder;
+            var perGame = st.CapturePerGamePicturesFolders;
+            _ = Task.Run(() => CaptureProtocol.MigrateLegacyScreenshots(vidFolder, picFolder, perGame));
+        }
         if (!_captureStateHooked)
         {
             _captureStateHooked = true;
@@ -266,7 +275,7 @@ public sealed partial class MainWindow
 
             bool saveToDisk = ViewModel.Settings.CaptureSaveSnipToDisk;
             var outPath = saveToDisk
-                ? CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName)
+                ? CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CapturePicturesFolder, gameName, ViewModel.Settings.CapturePerGamePicturesFolders, isSnip: true)
                 : Path.Combine(Path.GetTempPath(), $"rhi_snip_{Guid.NewGuid():N}.png");
             CaptureScreenshotResult res;
             if (frozen)
@@ -288,6 +297,8 @@ public sealed partial class MainWindow
                 }
                 if (ViewModel.Settings.CaptureSoundEnabled)
                     CaptureSoundHelper.PlayDing();
+                if (saveToDisk)
+                    _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
                 ViewModel.StatusText = saveToDisk
                     ? (res.Hdr
                         ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
@@ -317,13 +328,14 @@ public sealed partial class MainWindow
         try
         {
             var (gameName, hwnd) = ResolveCaptureTarget();
-            var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName);
+            var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CapturePicturesFolder, gameName, ViewModel.Settings.CapturePerGamePicturesFolders, isSnip: false);
             var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(hwnd));
             if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
             {
                 CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: true);
                 if (ViewModel.Settings.CaptureSoundEnabled)
                     CaptureSoundHelper.PlayDing();
+                _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
                 ViewModel.StatusText = res.Hdr
                     ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
                     : L("Saved screenshot ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath));

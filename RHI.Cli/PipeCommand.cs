@@ -65,6 +65,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps" or "--reshade-banner" or "--check-dxvk" or "--check-luma" or "--luma-repo"
                     or "--ad-shape" or "--ad-left" or "--ad-left-buffer" or "--ad-right" or "--ad-right-buffer"
+                    or "--screenshot-provider" or "--pictures-folder"
                     or "--sdr-gamma" or "--gamma" or "--black-floor" or "--pause-for-hdr" or "--restore-on-exit" or "--gamma-override"
                     or "--eotf-boost" or "--boost-strength" or "--boost-peak" or "--boost-roll-off"
                     or "--paper-white" or "--follow-windows"
