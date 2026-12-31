@@ -91,7 +91,8 @@ public partial class HsfService
     }
 
     /// <summary>
-    /// Installs or cleanly updates ANR FG into <c>HSF_anr\Apex Neural Rendering FG\</c> next to <c>HSF.ini</c>.
+    /// Installs or cleanly updates ANR FG into <c>HSF_anr\Apex Neural Rendering\</c> next to <c>HSF.ini</c>
+    /// (matching HSF's <c>docs/installers.md</c> layout: <c>HSF_anr\Apex Neural Rendering\dlssg\nvngx_dlssg.dll</c>).
     /// Removes any existing <c>HSF_anr</c> first so two ANR versions never mix (preserving <c>nr_fg.ini</c>),
     /// writes the RHI ownership marker, and leaves <c>FgEngine</c> untouched (off by default).
     /// Returns an error message, or null on success.

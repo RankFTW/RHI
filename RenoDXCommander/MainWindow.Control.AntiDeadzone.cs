@@ -22,7 +22,7 @@ public sealed partial class MainWindow
                 if (action is "install" or "uninstall")
                 {
                     if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
-                    var problem = await ViewModel.ChangeAntiDeadzoneAsync(card, dll, apply(new()), action == "uninstall");
+                    var problem = await ViewModel.ChangeAntiDeadzoneAsync(card, dll, apply(ViewModel.Settings.GetDefaultAntiDeadzoneSettings()), action == "uninstall");
                     if (problem != null) return ControlErrors.Failed(problem);
                     _detailPanelBuilder.RequestExtrasRebuild(card);
                 }

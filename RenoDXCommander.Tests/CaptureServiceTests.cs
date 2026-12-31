@@ -30,8 +30,8 @@ public class CaptureServiceTests
         var snip = CaptureProtocol.BuildOutputPath(root, "Desktop", isReplay: false, ts, isSnip: true);
         Assert.Equal(Path.Combine(root, "Desktop", "Desktop_Snip_2026-12-29_10-15-30.mp4"), snip);
 
-        var shot = CaptureProtocol.BuildScreenshotPath(root, "Control", ts);
-        Assert.Equal(Path.Combine(root, "Screenshots", "Control_Snip_2026-12-29_10-15-30.png"), shot);
+        var shot = CaptureProtocol.BuildScreenshotPath(root, "Control", perGame: true, isSnip: true, timestamp: ts);
+        Assert.Equal(Path.Combine(root, "Control", "Control_Snip_2026-12-29_10-15-30.png"), shot);
 
         Assert.Equal(CaptureProtocol.TargetDesktop, CaptureProtocol.NormalizeTarget("desktop"));
         Assert.Equal(CaptureProtocol.TargetAuto, CaptureProtocol.NormalizeTarget("anything"));

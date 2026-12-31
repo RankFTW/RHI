@@ -32,11 +32,13 @@ internal static class TuneExtraIds
     public const string HdrBridge    = "HdrBridge";
     public const string UnityBridge  = "UnityUpscalerBridge";
     public const string Dxvk         = "DXVK";
-    public const string DgVoodoo     = "dgVoodoo2";
+    public const string DgVoodoo      = "dgVoodoo2";
+    public const string AntiDeadzone  = "AntiDeadzone";
+    public const string AnrStandalone = "AnrStandalone";
 
     public static readonly IReadOnlyList<string> All = new[]
     {
-        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo, UnityBridge,
+        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo, UnityBridge, AntiDeadzone, AnrStandalone,
     };
 }
 
@@ -60,14 +62,16 @@ public partial class DetailPanelBuilder
         TuneExtraIds.HdrBridge    => "HDR Bridge",
         TuneExtraIds.UnityBridge  => UnityBridgeService.DisplayName,
         TuneExtraIds.Dxvk         => "DXVK",
-        TuneExtraIds.DgVoodoo     => "dgVoodoo2",
-        _                         => id,
+        TuneExtraIds.DgVoodoo      => "dgVoodoo2",
+        TuneExtraIds.AntiDeadzone  => AntiDeadzoneService.Name,
+        TuneExtraIds.AnrStandalone => AnrStandaloneService.DisplayName,
+        _                          => id,
     };
 
     internal static string TuneExtraOptionLabel(string id) => id switch
     {
         TuneExtraIds.AsiLoader or TuneExtraIds.RtxEncore or TuneExtraIds.DlssEnabler
-            or TuneExtraIds.UniversalMfg or TuneExtraIds.Dlssg2030 => L("DLL name"),
+            or TuneExtraIds.UniversalMfg or TuneExtraIds.Dlssg2030 or TuneExtraIds.AntiDeadzone => L("DLL name"),
         TuneExtraIds.Dxvk     => L("Variant"),
         TuneExtraIds.DgVoodoo => L("Version"),
         _                     => "",
@@ -83,6 +87,7 @@ public partial class DetailPanelBuilder
         TuneExtraIds.Dlssg2030    => Dlssg20_30Service.ProxyNames,
         TuneExtraIds.Dxvk         => TuneDxvkVariants,
         TuneExtraIds.DgVoodoo     => _window.ViewModel.Manifest?.DgVoodooVersions?.Keys.ToList() ?? new List<string>(),
+        TuneExtraIds.AntiDeadzone => AntiDeadzoneService.Names,
         _                         => Array.Empty<string>(),
     };
 
@@ -153,6 +158,15 @@ public partial class DetailPanelBuilder
                     return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
                 return null;
             }
+            case TuneExtraIds.AntiDeadzone:
+                if (card.IsDxvkBlacklisted) return L("Anti-cheat game");
+                if (XboxPaths.IsWindowsApps(installPath)) return L("Not available here");
+                return null;
+            case TuneExtraIds.AnrStandalone:
+                if (card.IsDxvkBlacklisted) return L("Anti-cheat game");
+                if (card.Is32Bit) return L("ANR (Standalone) requires a 64-bit DirectX 12 or Vulkan game.");
+                if (XboxPaths.IsWindowsApps(installPath)) return L("Not available here");
+                return Conflict(ExtraKind.AnrStandalone);
             default:
                 return L("Unknown extra '{0}'.", id);
         }
@@ -195,6 +209,10 @@ public partial class DetailPanelBuilder
                 return card.IsDxvkInstalled;
             case TuneExtraIds.DgVoodoo:
                 return App.Services.GetRequiredService<DgVoodooService>().IsDeployed(installPath);
+            case TuneExtraIds.AntiDeadzone:
+                return AntiDeadzoneService.Detect(installPath) != null;
+            case TuneExtraIds.AnrStandalone:
+                return AnrStandaloneService.IsInstalledIn(installPath);
             default:
                 return false;
         }
@@ -307,6 +325,18 @@ public partial class DetailPanelBuilder
                 }
                 var match = versions.Keys.FirstOrDefault(k => k.Equals(wanted, StringComparison.OrdinalIgnoreCase));
                 return match != null ? (match, null) : (null, L("dgVoodoo2 {0} isn't in the online data any more.", wanted));
+            }
+            case TuneExtraIds.AntiDeadzone:
+            {
+                var current = AntiDeadzoneService.Detect(installPath)?.Dll;
+                var owners = vm.GetRhiDllOwners(card);
+                if (!string.IsNullOrEmpty(current)) owners.Remove(current);
+                var suggested = !string.IsNullOrEmpty(current) ? current : AntiDeadzoneService.Suggest(installPath);
+                var options = AntiDeadzoneService.Names.Select(n => new TuneDllChoice(
+                    n,
+                    owners.TryGetValue(n, out var o) ? o : null,
+                    n.Equals(suggested, StringComparison.OrdinalIgnoreCase))).ToList();
+                return PickTuneDll(label, options, current, wanted, OnDisk);
             }
             default:
                 return ("", null);
@@ -457,6 +487,26 @@ public partial class DetailPanelBuilder
                 if (DgVoodooService.HasLegacyInstall(installPath)) return LegacyPresetConflict();
                 if (option.Length > 0) vm.SetDgVoodooVersion(gn, option, gs);
                 return await InstallDgVoodooCoreAsync(card, null);
+            case TuneExtraIds.AntiDeadzone:
+            {
+                var name = Name();
+                if (name.Length == 0) return L("No free DLL name for {0} in this game.", AntiDeadzoneService.Name);
+                if (AntiDeadzoneService.Detect(installPath) != null)
+                {
+                    var rmErr = await vm.ChangeAntiDeadzoneAsync(card, remove: true);
+                    if (rmErr != null) return rmErr;
+                }
+                return await vm.ChangeAntiDeadzoneAsync(card, name, vm.Settings.GetDefaultAntiDeadzoneSettings());
+            }
+            case TuneExtraIds.AnrStandalone:
+            {
+                var st = vm.Settings;
+                if (!AnrStandaloneService.IsInstalledIn(installPath)
+                    && !await ShowClosedSourceNoticeAsync("Apex Neural Rendering (ANR)", "Apex Compute",
+                        () => st.AnrFgClosedSourceDismissed, () => st.AnrFgClosedSourceDismissed = true, xamlRoot))
+                    return TuneCancelled;
+                return await vm.InstallAnrStandaloneAsync(card);
+            }
             default:
                 return L("Unknown extra '{0}'.", id);
         }
@@ -556,6 +606,12 @@ public partial class DetailPanelBuilder
                     break;
                 case TuneExtraIds.DgVoodoo:
                     result = UninstallDgVoodooCore(card);
+                    break;
+                case TuneExtraIds.AntiDeadzone:
+                    result = await vm.ChangeAntiDeadzoneAsync(card, remove: true);
+                    break;
+                case TuneExtraIds.AnrStandalone:
+                    result = await vm.UninstallAnrStandaloneAsync(card);
                     break;
                 default:
                     result = L("Unknown extra '{0}'.", id);

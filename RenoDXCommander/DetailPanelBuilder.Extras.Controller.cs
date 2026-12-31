@@ -73,7 +73,7 @@ public partial class DetailPanelBuilder
                 var selector = CogDialog.MakeCombo(AntiDeadzoneService.Names, Array.IndexOf(AntiDeadzoneService.Names, dll), profile == null);
                 dialog.AddRow(L("DLL name"), selector);
                 dialog.AddSection(L("Controller"));
-                var editor = new AntiDeadzoneEditor(profile?.Settings ?? new(), profile == null ? null : dir);
+                var editor = new AntiDeadzoneEditor(profile?.Settings ?? _window.ViewModel.Settings.GetDefaultAntiDeadzoneSettings(), profile == null ? null : dir);
                 dialog.Body.Children.Add(editor.Body);
                 if (profile == null)
                 {

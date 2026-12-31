@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56410,
-  "generated": "2026-12-30T18:31:29Z",
+  "game_count": 56411,
+  "generated": "2026-12-31T00:41:03Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -12554,9 +12554,9 @@
       "engine": "OEngine"
     },
     "Asterix & Obelix XXL: Romastered": {
-      "steam_appid": 1261520,
       "dx11": true,
       "opengl": true,
+      "steam_appid": 1261520,
       "engine": "OEngine"
     },
     "Asterix & Obelix XXXL: The Ram from Hibernia": {
@@ -13816,10 +13816,10 @@
       "engine": "isiMotor2"
     },
     "Automobilista 2": {
-      "steam_appid": 1066890,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Automobilista 2\\",
-      "engine": "Madness Engine"
+      "steam_appid": 1066890,
+      "engine": "Madness Engine",
+      "config_path": "%USERPROFILE%\\Documents\\Automobilista 2\\"
     },
     "Autonauts": {
       "steam_appid": 979120,
@@ -17551,7 +17551,8 @@
       "steam_appid": 454830
     },
     "Beach Body Bros": {
-      "steam_appid": 1157920
+      "steam_appid": 1157920,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Gentle Manhands\\Beach Body Bros\\"
     },
     "Beach Bounce": {
       "steam_appid": 352010,
@@ -25877,7 +25878,8 @@
       "engine": "OGRE"
     },
     "Butts: The VR Experience": {
-      "steam_appid": 439260
+      "steam_appid": 439260,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Tyler Hurd\\BUTTS\\"
     },
     "Buy Low Sell High": {
       "steam_appid": 934220
@@ -37573,10 +37575,10 @@
       "steam_appid": 697870
     },
     "Cry of Fear": {
-      "steam_appid": 223710,
       "opengl": true,
-      "config_path": "<path-to-game>\\cryoffear\\autoexec.cfg, <path-to-game>\\cryoffear\\config.cfg, <path-to-game>\\cryoffear\\SAVE\\",
-      "engine": "GoldSrc"
+      "steam_appid": 223710,
+      "engine": "GoldSrc",
+      "config_path": "<path-to-game>\\cryoffear\\autoexec.cfg, <path-to-game>\\cryoffear\\config.cfg, <path-to-game>\\cryoffear\\SAVE\\"
     },
     "Cry of War": {
       "steam_appid": 798840
@@ -42202,11 +42204,11 @@
       "engine": "Unreal Engine 4"
     },
     "Deadlock": {
-      "steam_appid": 1422450,
       "dx11": true,
       "vulkan": true,
-      "config_path": "<path-to-game>\\game\\citadel\\cfg\\, <Steam-folder>\\userdata\\<user-id>\\1422450\\remote\\",
-      "engine": "Source 2"
+      "steam_appid": 1422450,
+      "engine": "Source 2",
+      "config_path": "<path-to-game>\\game\\citadel\\cfg\\, <Steam-folder>\\userdata\\<user-id>\\1422450\\remote\\, HKEY_CURRENT_USER\\Software\\Valve\\Citadel\\"
     },
     "Deadlock (2016)": {
       "steam_appid": 513790,
@@ -42435,11 +42437,11 @@
       "config_path": "<path-to-game>\\Options.dat"
     },
     "Dear Esther": {
-      "steam_appid": 203810,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\dearesther\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 203810,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\dearesther\\cfg\\"
     },
     "Dear Esther: Landmark Edition": {
       "steam_appid": 520720,
@@ -45086,10 +45088,10 @@
       "config_path": "<path-to-game>\\option.dat"
     },
     "Deus Ex": {
-      "steam_appid": 6910,
       "opengl": true,
-      "config_path": "<path-to-game>\\System\\*.ini",
-      "engine": "Unreal Engine 1"
+      "steam_appid": 6910,
+      "engine": "Unreal Engine 1",
+      "config_path": "<path-to-game>\\System\\*.ini"
     },
     "Deus Ex GO": {
       "dx11": true,
@@ -50224,8 +50226,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Driver Parallel Lines\\Config.DPLUser"
     },
     "Driver: San Francisco": {
-      "steam_appid": 33440,
       "dx9": true,
+      "steam_appid": 33440,
       "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Driver San Francisco\\graphics.ini"
     },
     "Driving Life": {
@@ -53246,10 +53248,10 @@
       "engine": "MUSICA"
     },
     "Ef: The Latter Tale": {
-      "steam_appid": 1145030,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\minori\\ef - the latter tale.\\sysparams.txt",
-      "engine": "MUSICA"
+      "steam_appid": 1145030,
+      "engine": "MUSICA",
+      "config_path": "%USERPROFILE%\\Documents\\minori\\ef - the latter tale.\\sysparams.txt"
     },
     "Effie": {
       "steam_appid": 975950,
@@ -61522,10 +61524,10 @@
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII\\config.txt"
     },
     "Final Fantasy VII Rebirth": {
-      "steam_appid": 2909400,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REBIRTH\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 2909400,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REBIRTH\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Final Fantasy VII Remake Intergrade": {
       "dx12": true,
@@ -85331,9 +85333,9 @@
       "engine": "Unreal Engine 4"
     },
     "Intrusion 2": {
-      "steam_appid": 214970,
       "dx9": true,
       "opengl": true,
+      "steam_appid": 214970,
       "engine": "Flash"
     },
     "Intrusion Protocol": {
@@ -86191,7 +86193,8 @@
       "steam_appid": 1080240
     },
     "It's Spring Again": {
-      "steam_appid": 434210
+      "steam_appid": 434210,
+      "config_path": "HKEY_CURRENT_USER\\Software\\BabaYaga\\It's Spring Again\\"
     },
     "It's Too Rainy Day": {
       "steam_appid": 1042470
@@ -88995,9 +88998,10 @@
       "engine": "Unity"
     },
     "Kards": {
-      "steam_appid": 544810,
       "dx11": true,
-      "engine": "Unreal Engine 4"
+      "steam_appid": 544810,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\kards\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\kards\\Saved\\SaveGames\\"
     },
     "Kare wa Kanojo": {
       "steam_appid": 1024790
@@ -96660,10 +96664,10 @@
       "steam_appid": 1160780
     },
     "Lollipop Chainsaw RePOP": {
-      "steam_appid": 2658450,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\lollipop\\Saved\\Config\\Windows\\*.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2658450,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\lollipop\\Saved\\Config\\Windows\\*.ini"
     },
     "Lolly Joe": {
       "steam_appid": 436060,
@@ -101720,10 +101724,10 @@
       "config_path": "%LOCALAPPDATA%\\Demiurge Studios\\Marvel Puzzle Quest"
     },
     "Marvel Rivals": {
-      "steam_appid": 2767030,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Marvel\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\Marvel\\Saved\\Saved\\Config\\, %LOCALAPPDATA%\\Marvel\\Saved\\user_configs\\<user-id>\\navigation_red_dot, %LOCALAPPDATA%\\MarvelRivals_Launcher\\meta_info",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2767030,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Marvel\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\Marvel\\Saved\\Saved\\Config\\, %LOCALAPPDATA%\\Marvel\\Saved\\user_configs\\<user-id>\\navigation_red_dot, %LOCALAPPDATA%\\MarvelRivals_Launcher\\meta_info, <path-to-game>\\config\\launcher_config.xml"
     },
     "Marvel Snap": {
       "steam_appid": 1997040,
@@ -102378,11 +102382,11 @@
       "config_path": "<path-to-game>\\MP2_Init.ras, HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne 2\\"
     },
     "Max Payne 3": {
-      "steam_appid": 204100,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\Max Payne 3\\",
-      "engine": "RAGE"
+      "steam_appid": 204100,
+      "engine": "RAGE",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\Max Payne 3\\"
     },
     "Max Stern": {
       "steam_appid": 531240
@@ -103018,8 +103022,8 @@
       "steam_appid": 941870
     },
     "Medieval: Total War": {
-      "steam_appid": 345260,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 345260
     },
     "Medium Rare": {
       "steam_appid": 1137190
@@ -105939,10 +105943,10 @@
       "steam_appid": 767340
     },
     "Minion Masters": {
-      "steam_appid": 489520,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\BetaDwarf ApS\\Minion Masters\\",
-      "engine": "Unity"
+      "steam_appid": 489520,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\BetaDwarf ApS\\Minion Masters\\, <path-to-game>\\muted.txt"
     },
     "Minions Battle": {
       "steam_appid": 1055620
@@ -131792,7 +131796,11 @@
     },
     "Radiator 2": {
       "steam_appid": 385370,
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Robert Yang\\Radiator 2: Anniversary Edition\\"
+    },
+    "Radiator Forever": {
+      "steam_appid": 385370
     },
     "Radical Dungeon Sweeper": {
       "steam_appid": 761170
@@ -132888,8 +132896,8 @@
     "Rayman Raving Rabbids Activity Centre": {},
     "Rayman Redemption": {
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\RaymanRedemption\\options.ini",
-      "engine": "GameMaker"
+      "engine": "GameMaker",
+      "config_path": "%LOCALAPPDATA%\\RaymanRedemption\\options.ini"
     },
     "Rayman: 30th Anniversary Edition": {
       "steam_appid": 4094670,
@@ -150077,14 +150085,14 @@
       "engine": "CryEngine (4th generation)"
     },
     "Sniper: Ghost Warrior Contracts": {
-      "steam_appid": 973580,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Sniper Ghost Warrior Contracts\\Profiles\\default\\",
-      "engine": "CryEngine V"
+      "steam_appid": 973580,
+      "engine": "CryEngine V",
+      "config_path": "%USERPROFILE%\\Saved Games\\Sniper Ghost Warrior Contracts\\Profiles\\default\\"
     },
     "Sniper: Ghost Warrior Contracts 2": {
-      "steam_appid": 1338770,
       "dx11": true,
+      "steam_appid": 1338770,
       "engine": "CryEngine V"
     },
     "Sniper: Path of Vengeance": {
@@ -170971,10 +170979,10 @@
     },
     "The L.E.D. Wars": {},
     "The Lab": {
-      "steam_appid": 450390,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Valve\\TheLab\\PlayerData.txt",
-      "engine": "Unity"
+      "steam_appid": 450390,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Valve\\TheLab\\PlayerData.txt, HKEY_CURRENT_USER\\Software\\Valve\\TheLab\\, HKEY_CURRENT_USER\\Software\\Valve\\Secret Shop\\"
     },
     "The Labyrinth": {
       "steam_appid": 652050
@@ -187105,11 +187113,11 @@
       "steam_appid": 720040
     },
     "Valkyria Chronicles": {
-      "steam_appid": 294860,
       "dx9": true,
-      "config_path": "<path-to-game>\\*.xml, <path-to-game>\\savedata\\<user-id>\\sysdata.dat",
+      "steam_appid": 294860,
+      "engine": "CANVAS",
       "config_path_xbox": "%LOCALAPPDATA%\\SEGA\\Valkyria Chronicles\\",
-      "engine": "CANVAS"
+      "config_path": "<path-to-game>\\*.xml, <path-to-game>\\savedata\\<user-id>\\sysdata.dat"
     },
     "Valkyria Chronicles 4": {
       "steam_appid": 790820,
@@ -196136,8 +196144,8 @@
     },
     "X-Men Origins: Wolverine - Uncaged Edition": {
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Wolverine\\WGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\Wolverine\\WGame\\Config\\"
     },
     "X-Men: Children of the Atom": {},
     "X-Men: The Official Game": {

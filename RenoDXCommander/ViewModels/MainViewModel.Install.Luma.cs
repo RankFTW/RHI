@@ -260,7 +260,7 @@ public partial class MainViewModel
                 screenshotSavePath: BuildScreenshotSavePath(card.GameName),
                 useNormalReShade: card.UseNormalReShade,
                 overlayHotkey: _settingsViewModel.OverlayHotkey,
-                screenshotHotkey: _settingsViewModel.ScreenshotHotkey,
+                screenshotHotkey: _settingsViewModel.EffectiveReShadeScreenshotHotkey,
                 channel: ReShadeInstallChannel(card),
                 store: card.Source,
                 mergeIni: GetKeepRsIniUpdated(card.GameName, card.Source ?? ""));
@@ -1303,7 +1303,7 @@ public partial class MainViewModel
                         selectedPacks,
                         BuildScreenshotSavePath(card.GameName),
                         _settingsViewModel.OverlayHotkey,
-                        _settingsViewModel.ScreenshotHotkey,
+                        _settingsViewModel.EffectiveReShadeScreenshotHotkey,
                         card.GameName,
                         null,
                         card.Source,
@@ -1334,7 +1334,7 @@ public partial class MainViewModel
                     selectedPacks,
                     BuildScreenshotSavePath(card.GameName),
                     _settingsViewModel.OverlayHotkey,
-                    _settingsViewModel.ScreenshotHotkey,
+                    _settingsViewModel.EffectiveReShadeScreenshotHotkey,
                     card.GameName,
                     new Progress<(string msg, double pct)>(p =>
                     {
@@ -1663,7 +1663,7 @@ public partial class MainViewModel
                             card.InstallPath,
                             BuildScreenshotSavePath(card.GameName),
                             _settingsViewModel.OverlayHotkey,
-                            _settingsViewModel.ScreenshotHotkey,
+                            _settingsViewModel.EffectiveReShadeScreenshotHotkey,
                             card.GameName);
                         _crashReporter.Log($"[UninstallLuma] Redeployed fresh reshade.ini for '{card.GameName}'");
                     }

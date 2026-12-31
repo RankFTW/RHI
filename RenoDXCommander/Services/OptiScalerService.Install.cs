@@ -2808,7 +2808,13 @@ public partial class OptiScalerService
         SetOptiScalerIniValue(gameInstallPath, "FrameGen", "FGInput", fgInput);
         SetOptiScalerIniValue(gameInstallPath, "FrameGen", "FGOutput", fgOutput);
         if (UsesNvngxReplacement(fgInput, fgOutput))
+        {
+            // Migrate legacy pre-0.2.0 ANR FG provider name if the new "Apex Neural Rendering" folder is installed
+            if (string.Equals(fgNvngxReplacement, AnrFgService.LegacyProviderName, StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists(AnrFgService.GetInstallDir(gameInstallPath)))
+                fgNvngxReplacement = AnrFgService.ProviderName;
             SetOptiScalerIniValue(gameInstallPath, "FrameGen", "FGNvngxReplacement", fgNvngxReplacement);
+        }
     }
 
     /// <summary>

@@ -15,6 +15,8 @@ internal sealed class OverlayHotkeyService : IDisposable
     private const int CaptureRegionRecordHotkeyId = 0x524D; // "RM" — Capture Region Record
     private const int CaptureSnipImageHotkeyId = 0x524E;    // "RN" — Capture Snip Image
     private const int UltraPlusOverlayHotkeyId = 0x524F;    // "RO" — Ultra+ Settings Flyout
+    private const int CaptureToggleReplayHotkeyId = 0x5250; // "RP" — Capture Toggle Instant Replay
+    private const int CaptureScreenshotHotkeyId = 0x5251;   // "RQ" — Capture Instant Screenshot
     private static readonly UIntPtr SubclassId = new(2); // 1 = ForegroundActivationTarget
 
     private readonly IntPtr _hwnd;
@@ -27,6 +29,8 @@ internal sealed class OverlayHotkeyService : IDisposable
     private Action? _captureRegionRecordPressed;
     private Action? _captureSnipImagePressed;
     private Action? _ultraPlusOverlayPressed;
+    private Action? _captureToggleReplayPressed;
+    private Action? _captureScreenshotPressed;
     private readonly NativeInterop.SubclassProc _procedure; // keep the native callback alive
     private bool _subclassed;
     private bool _disposed;
@@ -54,6 +58,12 @@ internal sealed class OverlayHotkeyService : IDisposable
 
     /// <summary>True while the direct Ultra+ settings flyout hotkey is registered.</summary>
     internal bool IsUltraPlusOverlayRegistered { get; private set; }
+
+    /// <summary>True while the Capture Toggle Instant Replay hotkey is registered.</summary>
+    internal bool IsCaptureToggleReplayRegistered { get; private set; }
+
+    /// <summary>True while the Capture Instant Screenshot hotkey is registered.</summary>
+    internal bool IsCaptureScreenshotRegistered { get; private set; }
 
     internal OverlayHotkeyService(IntPtr hwnd, Func<Action, bool> enqueue, Action pressed, Action? quickSwitchPressed = null)
     {
@@ -271,6 +281,56 @@ internal sealed class OverlayHotkeyService : IDisposable
         IsUltraPlusOverlayRegistered = false;
     }
 
+    internal bool RegisterCaptureToggleReplay(string hotkey, Action onPressed)
+    {
+        UnregisterCaptureToggleReplay();
+        _captureToggleReplayPressed = onPressed;
+        if (_disposed || !_subclassed) return false;
+        var (vk, shift, ctrl, alt) = HotkeyManager.ParseHotkeyString(hotkey);
+        if (vk <= 0) return false;
+        uint mods = OverlayNative.MOD_NOREPEAT
+                  | (alt ? OverlayNative.MOD_ALT : 0)
+                  | (ctrl ? OverlayNative.MOD_CONTROL : 0)
+                  | (shift ? OverlayNative.MOD_SHIFT : 0);
+        IsCaptureToggleReplayRegistered = OverlayNative.RegisterHotKey(_hwnd, CaptureToggleReplayHotkeyId, mods, (uint)vk);
+        CrashReporter.Log(IsCaptureToggleReplayRegistered
+            ? $"[OverlayHotkeyService.RegisterCaptureToggleReplay] {HotkeyManager.FormatHotkeyDisplay(hotkey)} registered"
+            : $"[OverlayHotkeyService.RegisterCaptureToggleReplay] {HotkeyManager.FormatHotkeyDisplay(hotkey)} refused (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+        return IsCaptureToggleReplayRegistered;
+    }
+
+    internal void UnregisterCaptureToggleReplay()
+    {
+        if (!IsCaptureToggleReplayRegistered) return;
+        OverlayNative.UnregisterHotKey(_hwnd, CaptureToggleReplayHotkeyId);
+        IsCaptureToggleReplayRegistered = false;
+    }
+
+    internal bool RegisterCaptureScreenshot(string hotkey, Action onPressed)
+    {
+        UnregisterCaptureScreenshot();
+        _captureScreenshotPressed = onPressed;
+        if (_disposed || !_subclassed) return false;
+        var (vk, shift, ctrl, alt) = HotkeyManager.ParseHotkeyString(hotkey);
+        if (vk <= 0) return false;
+        uint mods = OverlayNative.MOD_NOREPEAT
+                  | (alt ? OverlayNative.MOD_ALT : 0)
+                  | (ctrl ? OverlayNative.MOD_CONTROL : 0)
+                  | (shift ? OverlayNative.MOD_SHIFT : 0);
+        IsCaptureScreenshotRegistered = OverlayNative.RegisterHotKey(_hwnd, CaptureScreenshotHotkeyId, mods, (uint)vk);
+        CrashReporter.Log(IsCaptureScreenshotRegistered
+            ? $"[OverlayHotkeyService.RegisterCaptureScreenshot] {HotkeyManager.FormatHotkeyDisplay(hotkey)} registered"
+            : $"[OverlayHotkeyService.RegisterCaptureScreenshot] {HotkeyManager.FormatHotkeyDisplay(hotkey)} refused (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+        return IsCaptureScreenshotRegistered;
+    }
+
+    internal void UnregisterCaptureScreenshot()
+    {
+        if (!IsCaptureScreenshotRegistered) return;
+        OverlayNative.UnregisterHotKey(_hwnd, CaptureScreenshotHotkeyId);
+        IsCaptureScreenshotRegistered = false;
+    }
+
     private IntPtr WindowProcedure(IntPtr window, uint message, IntPtr wParam, IntPtr lParam,
         UIntPtr subclassId, UIntPtr referenceData)
     {
@@ -325,6 +385,18 @@ internal sealed class OverlayHotkeyService : IDisposable
             catch (Exception ex) { CrashReporter.Log($"[OverlayHotkeyService] Could not queue the Ultra+ overlay hotkey — {ex.Message}"); }
             return IntPtr.Zero;
         }
+        else if (message == OverlayNative.WM_HOTKEY && wParam.ToInt64() == CaptureToggleReplayHotkeyId && _captureToggleReplayPressed != null)
+        {
+            try { _enqueue(() => { if (!_disposed) _captureToggleReplayPressed(); }); }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayHotkeyService] Could not queue the capture toggle replay hotkey — {ex.Message}"); }
+            return IntPtr.Zero;
+        }
+        else if (message == OverlayNative.WM_HOTKEY && wParam.ToInt64() == CaptureScreenshotHotkeyId && _captureScreenshotPressed != null)
+        {
+            try { _enqueue(() => { if (!_disposed) _captureScreenshotPressed(); }); }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayHotkeyService] Could not queue the capture screenshot hotkey — {ex.Message}"); }
+            return IntPtr.Zero;
+        }
         return NativeInterop.DefSubclassProc(window, message, wParam, lParam);
     }
 
@@ -339,6 +411,8 @@ internal sealed class OverlayHotkeyService : IDisposable
         UnregisterCaptureRegionRecord();
         UnregisterCaptureSnipImage();
         UnregisterUltraPlusOverlay();
+        UnregisterCaptureToggleReplay();
+        UnregisterCaptureScreenshot();
         _disposed = true;
         if (_subclassed) NativeInterop.RemoveWindowSubclass(_hwnd, _procedure, SubclassId);
         _subclassed = false;

@@ -13,7 +13,7 @@ using System.Linq;
 
 namespace RenoDXCommander;
 
-internal enum ExtraKind { OptiScaler, DlssEnabler, UniversalMfg, MfgUnlockAddon, Dlssg2030, RtxEncore, Hsf }
+internal enum ExtraKind { OptiScaler, DlssEnabler, UniversalMfg, MfgUnlockAddon, Dlssg2030, RtxEncore, Hsf, AnrStandalone }
 
 public partial class DetailPanelBuilder
 {
@@ -34,6 +34,9 @@ public partial class DetailPanelBuilder
         (ExtraKind.RtxEncore,      ExtraKind.UniversalMfg),
         (ExtraKind.RtxEncore,      ExtraKind.MfgUnlockAddon),
         (ExtraKind.RtxEncore,      ExtraKind.Dlssg2030),
+        (ExtraKind.AnrStandalone,  ExtraKind.OptiScaler),
+        (ExtraKind.AnrStandalone,  ExtraKind.DlssEnabler),
+        (ExtraKind.AnrStandalone,  ExtraKind.RtxEncore),
     };
 
     internal static string ExtraDisplayName(ExtraKind kind) => kind switch
@@ -45,15 +48,17 @@ public partial class DetailPanelBuilder
         ExtraKind.Dlssg2030      => "DLSSG for SM86",
         ExtraKind.RtxEncore      => "RTX Encore",
         ExtraKind.Hsf            => "HSF",
+        ExtraKind.AnrStandalone  => AnrStandaloneService.DisplayName,
         _                        => kind.ToString(),
     };
 
     /// <summary>Short names for the button label (it's narrow in Tabs / Spotlight).</summary>
     private static string ExtraShortName(ExtraKind kind) => kind switch
     {
-        ExtraKind.UniversalMfg => "Universal MFG",
-        ExtraKind.Dlssg2030    => "DLSSG for SM86",
-        _                      => ExtraDisplayName(kind),
+        ExtraKind.UniversalMfg  => "Universal MFG",
+        ExtraKind.Dlssg2030     => "DLSSG for SM86",
+        ExtraKind.AnrStandalone => AnrStandaloneService.ShortName,
+        _                       => ExtraDisplayName(kind),
     };
 
     // Per-build memoization so the 7 ExtraBlocker calls during BuildExtrasSection scan disk once instead of 7x
@@ -108,6 +113,8 @@ public partial class DetailPanelBuilder
                 set.Add(ExtraKind.Dlssg2030);
             if (App.Services.GetRequiredService<RtxEncoreService>().IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))
                 set.Add(ExtraKind.RtxEncore);
+            if (AnrStandaloneService.IsInstalledIn(installPath))
+                set.Add(ExtraKind.AnrStandalone);
         }
         if (ReferenceEquals(card, _extrasConflictCacheCard))
             _extrasConflictCacheSet = set;

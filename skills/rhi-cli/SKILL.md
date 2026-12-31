@@ -163,6 +163,8 @@ RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ..
 RHI.Cli settings set --reshade-banner hidden # hide ReShade's startup banner (ReShade 6.9+); reshade-write-all applies it now
 RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma) out of update checks, Update All and automatic updates in every game
 RHI.Cli settings set --luma-repo izueh      # switch Luma repo between official (Filoppi/Luma-Framework) and izueh (Izueh/Luma-Framework, experimental)
+RHI.Cli settings set --ad-shape circle --ad-left 10 --ad-right 10 # default Anti-Deadzone stick settings for new installs (also --ad-left-buffer, --ad-right-buffer)
+RHI.Cli settings set --screenshot-provider rhi --pictures-folder default # use RHI as main screenshot tool (unbinds ReShade's KeyScreenshot) and save in Pictures\RHI Pictures
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons
@@ -302,7 +304,8 @@ add-ons). Several options in one command are all checked before any is applied.
   version; add `--reinstall` to put the new one in.
 - **Settings files**: `component-config` covers `relimiter`,
   `display-commander` (also `--dll-name`), `optiscaler`, `bfi-presenter`,
-  `hdr-bridge` (hdrbridge.cfg has no sections: use `cfg.Enabled=0`, `cfg.Preset=Vivid`), `unity-upscaler-bridge` (`Plugin.UnityUpscalerBridge.ForceTaa=true`), `dlssg-for-sm86` (formerly `20-30-fg-unlock`, still accepted). Use `FrameGeneration.Engine=XeSS` for CUDA XeSS or `DLSS` for DLSS. Installation can show an RTX, driver or GPU scheduling warning in RHI. Removing and reinstalling in the same folder restores supported settings. Also supported are `mfg-unlock` (`FrameWarp.Enabled=1` also adds NVIDIA's
+  `hdr-bridge` (hdrbridge.cfg has no sections: use `cfg.Enabled=0`, `cfg.Preset=Vivid`),
+  `anr-standalone` (anr\anr.ini has no sections: use `cfg.sr=1`, `cfg.rr=1`, `cfg.fg=1`, `cfg.overlay=0`), `unity-upscaler-bridge` (`Plugin.UnityUpscalerBridge.ForceTaa=true`), `dlssg-for-sm86` (formerly `20-30-fg-unlock`, still accepted). Use `FrameGeneration.Engine=XeSS` for CUDA XeSS or `DLSS` for DLSS. Installation can show an RTX, driver or GPU scheduling warning in RHI. Removing and reinstalling in the same folder restores supported settings. Also supported are `mfg-unlock` (`FrameWarp.Enabled=1` also adds NVIDIA's
   `nvngx_latewarp.dll`), `hsf`, `reflex2warp` and `nr-nexus`
   (its frame generation settings: `RenoDX.DLSS5.NRIndependentFG=1` turns it on;
   `RenoDX.DLSS5.NRDLSSMFGDynamic=1` is Dynamic with NVIDIA Streamline output, NR Nexus 2.0 and newer). NR Nexus 3.0.0 supports `NRFullscreenMode=2` (Auto), `NRFrameGenerationInput=5` (Auto), and `NRSceneFeed=0|1`; FG is On/Off in the cog. Frayxel-FG (2.2+) uses backend 3, model 3, with `NRIndependentFGFrayxelQuality=0|1|2` and `NRIndependentFGFrayxelHudProtection=0|1`. The installed version determines supported choices; legacy keys and unrelated values are retained. `--filter` narrows the list, and for `optiscaler`

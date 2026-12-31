@@ -669,6 +669,15 @@
     },
     "Path of Exile 2": {
       "reshade": "You'll probably get banned by installing this. The devs aren't messing around."
+    },
+    "Stellar Blade™": {
+      "renodx": "Disable the in-game HDR."
+    },
+    "Red Dead Redemption 2": {
+      "renodx": "Disable the in-game HDR if using Vulkan RenoDX."
+    },
+    "Rise of the Ronin": {
+      "renodx": "Disable the in-game HDR."
     }
   },
   "forceExternalOnly": {

@@ -144,7 +144,7 @@ public partial class MainViewModel
                 }),
                 screenshotSavePath: BuildScreenshotSavePath(card.GameName),
                 overlayHotkey: _settingsViewModel.OverlayHotkey,
-                screenshotHotkey: _settingsViewModel.ScreenshotHotkey,
+                screenshotHotkey: _settingsViewModel.EffectiveReShadeScreenshotHotkey,
                 reShadeRestore: ReShadeRestoreForDxvk(card));
             if (!installed)
             {
@@ -208,7 +208,7 @@ public partial class MainViewModel
         FileName: ResolveRsDllNameForAsiOff(card),
         ScreenshotSavePath: BuildScreenshotSavePath(card.GameName),
         OverlayHotkey: _settingsViewModel.OverlayHotkey,
-        ScreenshotHotkey: _settingsViewModel.ScreenshotHotkey);
+        ScreenshotHotkey: _settingsViewModel.EffectiveReShadeScreenshotHotkey);
 
     // ── DXVK Uninstall ────────────────────────────────────────────────────────────
 

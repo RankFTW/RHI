@@ -5,22 +5,34 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.9 Beta
+## v2.9.7.9 Beta 2
 
 ### New
 
-- **Ultra+ live settings overlay for everyone.** The in-game **Ultra+ settings** flyout is now unlocked for all users (no unlock file needed). Change Ultra+ settings and presets live while watching the game update in real time on the left.
-  - **Dedicated direct hotkey (Alt + U):** Jump straight into the Ultra+ settings flyout over any Ultra+ game without opening the full RHI Overlay (works even if the main RHI Overlay is off). Customise it in **Settings → Overlay & Quick Switch**.
-  - **Top bar placement:** Moved the **Ultra+ settings** button to the top bar of the RHI Overlay right next to the Recording controls.
-- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma** (available to everyone, no unlock file needed), plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
+- **Upgraded In-Game Ultra+ Settings Overlay (Alt + U)!**
+  Running [Ultra+](https://theultraplace.com) in your games just got even better. RHI now includes an upgraded, native **Ultra+ settings** flyout right over your game — tweak graphics, ray tracing, path tracing, lighting, and presets live while watching the game update in real time on the left side of your screen, complete with live search, category filtering, performance cost hints, custom presets, and one-click undo.
+  - **Instant direct access (Alt + U):** Hit **Alt + U** in any Ultra+ game to slide the Ultra+ panel straight in without even opening the full RHI Overlay (works even if the main RHI Overlay is off; customise the keybind in **Settings → Overlay & Quick Switch**).
+  - **Also in the RHI Overlay top bar:** Click **Ultra+ settings** right beside the Recording controls whenever you're in an Ultra+ game.
+  - **New to Ultra+?** Check out [theultraplace.com](https://theultraplace.com) and use **Ultra+ Manager (UPM)** right from RHI's top bar to easily install and manage Ultra+ mods — RHI automatically detects supported games and shows an **Ultra+** badge right on the game page.
+- **Luma repository selector (Official / Izueh).** Choose between **Official (Filoppi)** and **Izueh (experimental)** (`Izueh/Luma-Framework`) in **Settings → ReShade & Luma**, plus `--luma-repo official|izueh` in `RHI.Cli` and `rhi_settings_set`.
+- **RHI Pictures & Main Screenshot Tool (RHI or ReShade).**
+  - **Dedicated `Pictures\RHI Pictures` folder:** RHI screenshots and image snips now save to `Pictures\RHI Pictures\<Game Name>\` (with clean `<Game>_<timestamp>.png` / `_Snip_` naming, configurable folder + move-files prompt, automatic migration of old `Videos\RHI\Screenshots\` snips, and a **Per-game picture folders** toggle) instead of the Videos folder.
+  - **Choose RHI or ReShade as your main screenshot tool:** Switch **Main screenshot tool** to **RHI** in **Settings → Capture & Replay** (or `--screenshot-provider rhi` in `RHI.Cli` / `rhi_settings_set`) to unbind ReShade's `KeyScreenshot` across non-locked games (and optionally move your existing ReShade screenshots into RHI Pictures) so you can bind `Print Screen` or any key to RHI without duplicate screenshots.
+  - **Merged Screenshots gallery:** Spotlight's **Screenshots** card and the in-game Overlay gallery automatically merge RHI Pictures and ReShade screenshots newest-first, and refresh immediately after taking a screenshot or snip.
+- **Anti-Deadzone defaults & Tune Presets.** Configure default Anti-Deadzone stick settings (shape, left/right anti-deadzone and buffer) in the new **Settings → Miscellaneous** section under **Mods** — applied automatically whenever you install Anti-Deadzone into a game, with an **Apply to all installed games** button to push them to existing installs. Anti-Deadzone can also now be included in **Tune Presets** (and configured via `RHI.Cli settings set --ad-shape/--ad-left/--ad-right` and `rhi_settings_set`).
+- **Apex Neural Rendering (ANR 0.2.0) Standalone + OptiScaler & HSF support.**
+  - **ANR (Standalone) in Extras & Tune Presets:** Install ANR 0.2.0's unified standalone drop-in (`_nvngx.dll` + `anr\`) directly into 64-bit DX12/Vulkan DLSS games with no OptiScaler required, configure SR / RR / FG / Status HUD (`F11`) / max frame multiplier / HUD input / fallback in its cog (or via `RHI.Cli component-config anr-standalone`), and uninstall cleanly with `.original` backup restoration.
+  - **OptiScaler & HSF ANR updated for 0.2.0:** Updated RHI's ANR add-on downloader (`anr-*-optiscaler-addon.zip`) for ANR 0.2.0's renamed `Apex Neural Rendering` provider folder (containing both SR/RR `dlss\` and FG `dlssg\`), automatically migrating legacy `Apex Neural Rendering FG` installs and matching HSF's updated `HSF_anr\Apex Neural Rendering\dlssg\nvngx_dlssg.dll` layout.
 - **Capture colour range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (all 1,024 10-bit steps for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
 
 ### Changes
 
+- **Capture hotkeys: Instant Screenshot (Alt + F1), Toggle Instant Replay, Esc to unbind & arm chime.** Added a dedicated **Screenshot hotkey** (default `Alt + F1`) for instant full-window / full-monitor HDR/SDR PNG screenshots (saved to disk + copied to clipboard + chime), a **Toggle replay hotkey** (default `Shift + Alt + F10`) that arms/stops Instant Replay on the fly and plays the ding sound when toggled on, `Esc` to unbind any capture hotkey (`None`) and `Backspace` to reset to default, plus a status hint when the **Max file size** cap will trim the selected replay length at the current bitrate.
 - **Single-key capture hotkeys.** Capture hotkeys in **Settings → Capture & Replay** now accept standalone non-typing keys (`Page Up`, `Page Down`, `Home`, `End`, `Insert`, `Delete`, `Pause`, `Print Screen`, `Scroll Lock`, `F1–F24`, and Numpad keys) without requiring `Ctrl` or `Alt`.
 
 ### Bug Fixes
 
+- **HSF ANR FG no longer detected as game DLSS-G.** Excluded `HSF_anr` from DLSS / Streamline scanning so HSF 0.14's ANR Frame Generation DLL (`nvngx_dlssg.dll`) isn't shown as `FG 0.0.0` or overwritten by DLSS Quick Apply / swaps.
 - **Clips card file sizes.** Fixed clip sizes in Spotlight's **Clips** card appending a stray `1` (`3381 MB` instead of `338.0 MB`), and formatted clips over 1 GB cleanly in GB.
 - **Instant Replay PresentMode thrashing (HWIF / Composed: Flip).** Removed the 1.5-second `SetWindowPos(HWND_TOPMOST)` polling timer from the corner status dots and defaulted both corner indicators to **Off** so games stay in `Hardware: Independent Flip` without DWM composition stutter.
 - **Instant Replay clip length & keyframe cut points.** Added 2 seconds of GOP headroom to the replay ring buffer so clips don't dip below the selected duration, and restricted replay cut points strictly to true IDR / Sequence-Header keyframes so saved clips never start on open-GOP frames.

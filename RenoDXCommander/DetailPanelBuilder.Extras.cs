@@ -97,6 +97,7 @@ public partial class DetailPanelBuilder
         if (unityBridgeInstalled)                                                          exSummaryEntries.Add(("Unity Bridge", L("On")));
         if (hsfInstalled)                                                                  exSummaryEntries.Add(("HSF", L("On")));
         if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", L("On")));
+        if (installedExtras.Contains(ExtraKind.AnrStandalone))                             exSummaryEntries.Add((AnrStandaloneService.ShortName, AnrStandaloneService.ReadVersion(installPath) ?? L("On")));
         if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", L("On")));
         if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
         if (legacyInstalled) exSummaryEntries.Add((L("API conversion"), DgVoodooService.HasPendingLegacy(installPath) ? L("Interrupted") : L("Installed")));
@@ -144,6 +145,7 @@ public partial class DetailPanelBuilder
         // Games with DLSS frame gen: unlock more multipliers / older RTX cards / other GPUs in the game's own DLSS-G.
         // DLSS Enabler standalone belongs here: it answers the game's DLSS Frame Generation calls (Nexus page, 4.x).
         BeginExtraGroup(L("Games With DLSS Frame Gen"));
+        AddExtraRow(card, ExtraIds.AnrStandalone, true, installedExtras.Contains(ExtraKind.AnrStandalone), BuildAnrStandaloneRow);
         AddExtraRow(card, ExtraIds.DlssEnabler, true, !string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)), BuildDlssEnablerRow);
         AddExtraRow(card, ExtraIds.Dlssg2030, true, vm.GetDlssg2030Installed(gn, gs), BuildDlssg2030Row);
 

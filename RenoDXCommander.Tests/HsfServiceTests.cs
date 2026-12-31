@@ -321,4 +321,11 @@ public class HsfServiceTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void HsfAnrFolder_ExcludedFromDlssDetection()
+    {
+        Assert.True(DlssStreamlineService.IsModOwnedFolder(@"D:\Games\Archolos\System\HSF_anr"));
+        Assert.True(DlssStreamlineService.IsInModOwnedFolder(@"D:\Games\Archolos\System\HSF_anr\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll"));
+    }
 }

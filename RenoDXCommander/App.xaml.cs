@@ -131,6 +131,7 @@ public partial class App : Application
         services.AddSingleton<ICaptureService, CaptureService>();
         services.AddSingleton<Rtx40MfgService>();
         services.AddSingleton<AnrFgService>();
+        services.AddSingleton<AnrStandaloneService>();
         services.AddSingleton<Dlssg20_30Service>();
         services.AddSingleton<BfiPresenterService>();
         services.AddSingleton<HdrBridgeService>();
