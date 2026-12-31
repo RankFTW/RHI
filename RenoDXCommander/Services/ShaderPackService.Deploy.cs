@@ -456,12 +456,16 @@ public partial class ShaderPackService
         bool deferPruning = false;
         var skippedBusyPacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var skippedBusyHeaderSuppliers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (selectedPackIds.Any())
+        var selectedList = selectedPackIds.ToList();
+        if (selectedList.Count > 0)
         {
-            bool IsCustomFilePack(string id) => id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
-                                             || id.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase);
-            bool allCustom = selectedPackIds.Contains(CustomShaderSentinel);
-            var normalPacks = selectedPackIds.Where(id => id != CustomShaderSentinel && !IsCustomFilePack(id)).ToList();
+            bool allCustom = selectedList.Contains(CustomShaderSentinel, StringComparer.OrdinalIgnoreCase);
+            var customFilePacks = new HashSet<string>(
+                selectedList.Where(IsCustomFilePackId),
+                StringComparer.OrdinalIgnoreCase);
+            var normalPacks = selectedList
+                .Where(id => !id.Equals(CustomShaderSentinel, StringComparison.OrdinalIgnoreCase) && !IsCustomFilePackId(id))
+                .ToList();
             if (normalPacks.Count > 0)
                 AddPackFiles(plan, normalPacks, fileExclusions, gameDir, out deferPruning, skippedBusyPacks, skippedBusyHeaderSuppliers);
             if (allCustom)
@@ -470,10 +474,10 @@ public partial class ShaderPackService
                 // selection too ("Global + Select" on top of global custom shaders); the user's own files win.
                 Directory.CreateDirectory(CustomShadersDir);
                 Directory.CreateDirectory(CustomTexturesDir);
-                AddCustomFiles(plan, excludedLeafNames: null);
+                AddCustomFiles(plan, selectedCustomPackIds: null, fileExclusions: null);
             }
-            else if (selectedPackIds.Any(IsCustomFilePack))
-                AddCustomFiles(plan, CustomFileExclusions(fileExclusions));
+            else if (customFilePacks.Count > 0)
+                AddCustomFiles(plan, customFilePacks, fileExclusions);
         }
 
         foreach (var (rel, source) in extras)

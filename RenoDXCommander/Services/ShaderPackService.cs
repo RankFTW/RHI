@@ -65,6 +65,56 @@ public partial class ShaderPackService : IShaderPackService
     /// <summary>Returns true when the Custom shader folder contains at least one file.</summary>
     public static bool CustomPackHasFiles() => GetCustomPackFiles().Count > 0;
 
+    /// <summary>Virtual folder name used for root-level files directly inside Custom\Shaders or Custom\Textures.</summary>
+    public const string CustomGeneralFolderName = "General";
+
+    /// <summary>Returns true for the legacy whole-custom ID or any per-folder custom ID.</summary>
+    public static bool IsCustomFilePackId(string packId)
+        => packId.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
+        || packId.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Returns the first-level folder group for a path relative to Custom\Shaders or Custom\Textures
+    /// (e.g. "MyPack\Effect.fx" -> "MyPack", "RootEffect.fx" -> "General").
+    /// </summary>
+    public static string GetCustomSubPathFolderName(string subRelativePath)
+    {
+        var normalized = subRelativePath.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+        var sepIdx = normalized.IndexOf(Path.DirectorySeparatorChar);
+        return sepIdx > 0 ? normalized[..sepIdx] : CustomGeneralFolderName;
+    }
+
+    /// <summary>
+    /// Returns the first-level folder group for a path returned by <see cref="GetCustomPackFiles"/>
+    /// (prefixed with "Shaders\" or "Textures\").
+    /// </summary>
+    public static string GetCustomFolderName(string customRelativePath)
+    {
+        var normalized = customRelativePath.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+        var shadersPrefix = "Shaders" + Path.DirectorySeparatorChar;
+        var texturesPrefix = "Textures" + Path.DirectorySeparatorChar;
+        if (normalized.StartsWith(shadersPrefix, StringComparison.OrdinalIgnoreCase))
+            normalized = normalized[shadersPrefix.Length..];
+        else if (normalized.StartsWith(texturesPrefix, StringComparison.OrdinalIgnoreCase))
+            normalized = normalized[texturesPrefix.Length..];
+        return GetCustomSubPathFolderName(normalized);
+    }
+
+    /// <summary>Returns the virtual pack ID for a custom folder name (e.g. "__custom_files___MyPack").</summary>
+    public static string GetCustomFolderPackId(string folderName)
+        => $"{CustomFilePackId}_{folderName}";
+
+    /// <summary>Returns true when the Custom folder (or the specific custom folder pack ID) contains at least one file.</summary>
+    public static bool CustomPackHasFiles(string packId)
+    {
+        if (packId.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase))
+            return CustomPackHasFiles();
+        if (!IsCustomFilePackId(packId))
+            return false;
+        return GetCustomPackFiles().Any(f =>
+            GetCustomFolderPackId(GetCustomFolderName(f)).Equals(packId, StringComparison.OrdinalIgnoreCase));
+    }
+
     public const string GameReShadeShaders = "reshade-shaders";
     public const string GameReShadeOriginal = "reshade-shaders-original";
     internal const string ManagedMarkerFileName = "Managed by RDXC.txt";

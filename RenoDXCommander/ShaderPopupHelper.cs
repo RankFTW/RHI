@@ -65,7 +65,7 @@ public static partial class ShaderPopupHelper
 
         // Pre-compute pack cache state, exclusions, per-pack shader file lists, and custom shader list
         // in one background pass (single directory scan + single settings snapshot instead of ~200 awaits).
-        var (packCacheState, uncachedPackOwnership, cachedPackFiles, customFiles) = await Task.Run(async () =>
+        var (packCacheState, uncachedPackOwnership, cachedPackFiles, customFiles, customExclusionsById) = await Task.Run(async () =>
         {
             var cacheState = await shaderPackService.GetAllPackCacheStatesAsync().ConfigureAwait(false);
 
@@ -84,7 +84,25 @@ public static partial class ShaderPopupHelper
             }
 
             var custom = ShaderPackService.GetCustomPackFiles();
-            return (cacheState, uncached, cachedFiles, custom);
+            var customExclMap = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            if (custom.Count > 0)
+            {
+                var customPackIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ShaderPackService.CustomFilePackId,
+                };
+                foreach (var relPath in custom)
+                    customPackIds.Add(ShaderPackService.GetCustomFolderPackId(ShaderPackService.GetCustomFolderName(relPath)));
+
+                foreach (var cid in customPackIds)
+                {
+                    var excl = await shaderPackService.GetExcludedFilesAsync(cid).ConfigureAwait(false);
+                    if (excl.Count > 0)
+                        customExclMap[cid] = excl;
+                }
+            }
+
+            return (cacheState, uncached, cachedFiles, custom, customExclMap);
         });
 
         // Build the #include dependency map in the background without blocking the dialog from opening.
@@ -218,13 +236,9 @@ public static partial class ShaderPopupHelper
             .OrderBy(g => g.Key)
             .ToList();
 
-        // Custom exclusions (customFiles already prefetched off UI thread above)
-        var customId       = ShaderPackService.CustomFilePackId;
-        var customExcl     = customFiles.Count > 0
-            ? await shaderPackService.GetExcludedFilesAsync(customId)
-            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        // customSelected is used for per-folder initial state — check if any custom folder ID is selected
-        var customSelected = selected.Any(s => s.StartsWith(customId + "_", StringComparison.OrdinalIgnoreCase) || s.Equals(customId, StringComparison.OrdinalIgnoreCase));
+        var customId = ShaderPackService.CustomFilePackId;
+        bool IsLocked(string id) => lockedIds.Contains(id)
+            || (ShaderPackService.IsCustomFilePackId(id) && lockedIds.Contains(customId));
         bool customSectionBuilt = false;
 
         void BuildCustomShaderSection()
@@ -245,30 +259,13 @@ public static partial class ShaderPopupHelper
             var customGrid = NewCardGrid();
             panel.Children.Add(customGrid);
 
-            // ── Group files by first-level subfolder (or "General" for root files) ──
-            // Files look like "Shaders\VHS\HandHeld.fx" or "Textures\VHS\vhs_osd.png"
-            // or "Shaders\MyShader.fx" (root-level, no subfolder → "General")
-            var folderGroups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var relPath in customFiles)
-            {
-                // Strip leading "Shaders\" or "Textures\" prefix, then get first segment
-                var withoutBase = relPath;
-                if (withoutBase.StartsWith("Shaders" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                    withoutBase = withoutBase[(("Shaders" + Path.DirectorySeparatorChar).Length)..];
-                else if (withoutBase.StartsWith("Textures" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                    withoutBase = withoutBase[(("Textures" + Path.DirectorySeparatorChar).Length)..];
-
-                var segments = withoutBase.Split(Path.DirectorySeparatorChar, 2);
-                var folderName = segments.Length > 1 ? segments[0] : "General";
-                if (!folderGroups.ContainsKey(folderName))
-                    folderGroups[folderName] = new List<string>();
-                folderGroups[folderName].Add(relPath);
-            }
+            var customFolders = ComputeCustomFolderStates(customFiles, selected, customExclusionsById);
 
             // ── Build one pack row per folder ──
-            foreach (var (folderName, folderFiles) in folderGroups.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+            foreach (var folder in customFolders)
             {
-                var folderId = $"{ShaderPackService.CustomFilePackId}_{folderName}";
+                var folderName = folder.FolderName;
+                var folderId   = folder.FolderId;
 
                 // Per-folder sub-panel
                 var folderSubPanel = new StackPanel
@@ -278,12 +275,10 @@ public static partial class ShaderPopupHelper
                     Visibility  = Visibility.Collapsed,
                 };
                 var folderFileCbList = new List<(string File, CheckBox Box)>();
-                bool folderSelected = folderFiles.All(f => customSelected && !customExcl.Contains(Path.GetFileName(f)));
 
-                foreach (var relPath in folderFiles)
+                foreach (var (relPath, leafName, isChecked) in folder.Files)
                 {
-                    var leafName = Path.GetFileName(relPath);
-                    var fileCb  = new CheckBox
+                    var fileCb = new CheckBox
                     {
                         Content   = new TextBlock
                         {
@@ -292,7 +287,7 @@ public static partial class ShaderPopupHelper
                             Foreground = Brush(ResourceKeys.TextPrimaryBrush),
                         },
                         Margin    = new Thickness(0, 1, 0, 1),
-                        IsChecked = customSelected && !customExcl.Contains(leafName),
+                        IsChecked = isChecked,
                     };
                     folderFileCbList.Add((leafName, fileCb));
                     folderSubPanel.Children.Add(fileCb);
@@ -301,20 +296,10 @@ public static partial class ShaderPopupHelper
                 fileSubPanels[folderId]  = folderSubPanel;
                 fileCheckBoxes[folderId] = folderFileCbList;
 
-                bool? folderInitialState;
-                var folderAnySelected = folderFileCbList.Any(f => f.Box.IsChecked == true);
-                var folderAllSelected = folderFileCbList.All(f => f.Box.IsChecked == true);
-                if (!folderAnySelected)
-                    folderInitialState = false;
-                else if (!folderAllSelected)
-                    folderInitialState = null;
-                else
-                    folderInitialState = true;
-
                 var folderPackCb = new CheckBox
                 {
                     IsThreeState = folderFileCbList.Count > 0,
-                    IsChecked    = folderInitialState,
+                    IsChecked    = folder.PackChecked,
                     Margin       = new Thickness(0, 2, 0, 2),
                 };
 
@@ -382,7 +367,7 @@ public static partial class ShaderPopupHelper
                 checkBoxes.Add((folderId, folderPackCb));
                 packRows.Add((folderId, folderName, folderPackCb, folderSubPanel));
 
-                customGrid.Children.Add(MakePackCard(folderPackCb, folderSubPanel, lockedIds.Contains(folderId)));
+                customGrid.Children.Add(MakePackCard(folderPackCb, folderSubPanel, IsLocked(folderId)));
             }
         }
 
@@ -625,7 +610,7 @@ public static partial class ShaderPopupHelper
         // The global packs of a "Global + Select" game: ticked, not changeable (their files neither)
         foreach (var (id, box) in checkBoxes)
         {
-            if (!lockedIds.Contains(id)) continue;
+            if (!IsLocked(id)) continue;
             box.IsEnabled = false;
             if (fileCheckBoxes.TryGetValue(id, out var lockedFiles))
                 foreach (var (_, fcb) in lockedFiles)
@@ -666,13 +651,13 @@ public static partial class ShaderPopupHelper
             try
             {
                 foreach (var (id, box) in checkBoxes)
-                    if (!lockedIds.Contains(id))
+                    if (!IsLocked(id))
                     {
                         box.IsChecked = false;
                         pendingExclusions.Remove(id);
                     }
                 foreach (var (id, fcList) in fileCheckBoxes)
-                    if (!lockedIds.Contains(id))
+                    if (!IsLocked(id))
                         foreach (var (_, fcb) in fcList)
                             fcb.IsChecked = false;
                 foreach (var (pid, sp) in fileSubPanels)
@@ -886,8 +871,10 @@ public static partial class ShaderPopupHelper
 
                 foreach (var (id, box) in checkBoxes)
                 {
-                    if (lockedIds.Contains(id)) continue;
-                    bool isSelected = profileSelected.Contains(id);
+                    if (IsLocked(id)) continue;
+                    bool isLegacyCustomSelected = ShaderPackService.IsCustomFilePackId(id)
+                        && profileSelected.Contains(customId);
+                    bool isSelected = profileSelected.Contains(id) || isLegacyCustomSelected;
 
                     // Determine file-level state
                     if (!isSelected)
@@ -909,6 +896,12 @@ public static partial class ShaderPopupHelper
                         HashSet<string>? excl = null;
                         if (profile.FileExclusions.TryGetValue(id, out var exclList))
                             excl = new HashSet<string>(exclList, StringComparer.OrdinalIgnoreCase);
+                        if (isLegacyCustomSelected
+                            && profile.FileExclusions.TryGetValue(customId, out var legacyExclList))
+                        {
+                            excl ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            excl.UnionWith(legacyExclList);
+                        }
 
                         if (fileCheckBoxes.TryGetValue(id, out var fcList) && fcList.Count > 0)
                         {
@@ -1467,7 +1460,7 @@ public static partial class ShaderPopupHelper
 
         foreach (var (id, box) in checkBoxes)
         {
-            if (box.IsChecked == false || lockedIds.Contains(id)) continue;
+            if (box.IsChecked == false || IsLocked(id)) continue;
             confirmed.Add(id);
 
             var excludedFiles = GetPackExclusions(id, box);
@@ -1476,9 +1469,9 @@ public static partial class ShaderPopupHelper
                 CrashReporter.Log($"[ShaderPopupHelper.ShowAsync] Pack '{id}': {excludedFiles.Count} file(s) excluded");
         }
 
-        // Write exclusions off the UI thread
+        // Write exclusions off the UI thread and await completion so immediate deployment reads the updated state.
         var capturedExclusions = exclusionsToWrite;
-        _ = Task.Run(() =>
+        await Task.Run(() =>
         {
             foreach (var (id, excluded) in capturedExclusions)
                 shaderPackService.SetExcludedFiles(id, excluded);
@@ -1555,6 +1548,65 @@ public static partial class ShaderPopupHelper
             if (depFileCb != null && depFileCb.IsChecked != true)
                 depFileCb.IsChecked = true;
         }
+    }
+
+    internal sealed record CustomFolderState(
+        string FolderName,
+        string FolderId,
+        bool? PackChecked,
+        List<(string RelativePath, string LeafName, bool IsChecked)> Files);
+
+    /// <summary>
+    /// Pure logic: groups custom files by top-level subfolder (or "General" for root files) and
+    /// computes per-folder and per-file initial checkbox states from <paramref name="selected"/>
+    /// and per-folder <paramref name="exclusionsByPackId"/>.
+    /// </summary>
+    internal static List<CustomFolderState> ComputeCustomFolderStates(
+        IReadOnlyList<string> customFiles,
+        IReadOnlySet<string> selected,
+        IReadOnlyDictionary<string, HashSet<string>> exclusionsByPackId)
+    {
+        var folderGroups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var relPath in customFiles)
+        {
+            var folderName = ShaderPackService.GetCustomFolderName(relPath);
+            if (!folderGroups.TryGetValue(folderName, out var list))
+            {
+                list = new List<string>();
+                folderGroups[folderName] = list;
+            }
+            list.Add(relPath);
+        }
+
+        var customId = ShaderPackService.CustomFilePackId;
+        bool legacyAllSelected = selected.Contains(customId);
+        exclusionsByPackId.TryGetValue(customId, out var legacyExcl);
+
+        var result = new List<CustomFolderState>(folderGroups.Count);
+        foreach (var (folderName, folderFiles) in folderGroups.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            var folderId = ShaderPackService.GetCustomFolderPackId(folderName);
+            bool isFolderSelected = selected.Contains(folderId) || legacyAllSelected;
+
+            exclusionsByPackId.TryGetValue(folderId, out var folderExcl);
+
+            var files = new List<(string RelativePath, string LeafName, bool IsChecked)>(folderFiles.Count);
+            foreach (var relPath in folderFiles)
+            {
+                var leafName = Path.GetFileName(relPath);
+                bool isExcluded = (folderExcl != null && folderExcl.Contains(leafName))
+                    || (legacyAllSelected && legacyExcl != null && legacyExcl.Contains(leafName));
+                files.Add((relPath, leafName, isFolderSelected && !isExcluded));
+            }
+
+            bool anyChecked = files.Any(f => f.IsChecked);
+            bool allChecked = files.All(f => f.IsChecked);
+            bool? packChecked = !anyChecked ? false : allChecked ? true : null;
+
+            result.Add(new CustomFolderState(folderName, folderId, packChecked, files));
+        }
+
+        return result;
     }
 
     /// <summary>

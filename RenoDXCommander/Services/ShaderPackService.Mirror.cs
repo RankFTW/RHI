@@ -279,32 +279,49 @@ public partial class ShaderPackService
         return false;
     }
 
-    /// <summary>Files from the user's Custom\Shaders and Custom\Textures folders, minus excluded leaf names.</summary>
-    private void AddCustomFiles(ShaderFolderPlan plan, HashSet<string>? excludedLeafNames)
+    /// <summary>
+    /// Files from the user's Custom\Shaders and Custom\Textures folders.
+    /// When <paramref name="selectedCustomPackIds"/> is null (<see cref="CustomShaderSentinel"/> mode),
+    /// every file is included with no exclusions. Otherwise only files belonging to selected custom
+    /// folder IDs (or all folders when legacy <see cref="CustomFilePackId"/> is selected) are included,
+    /// honouring per-folder leaf-name exclusions.
+    /// </summary>
+    private void AddCustomFiles(
+        ShaderFolderPlan plan,
+        HashSet<string>? selectedCustomPackIds,
+        Dictionary<string, HashSet<string>>? fileExclusions)
     {
+        bool includeAllFolders = selectedCustomPackIds == null
+            || selectedCustomPackIds.Contains(CustomFilePackId);
+        HashSet<string>? legacyExcluded = null;
+        if (selectedCustomPackIds != null && includeAllFolders)
+            fileExclusions?.TryGetValue(CustomFilePackId, out legacyExcluded);
+
         void AddDir(string srcDir, string subFolder)
         {
             if (!Directory.Exists(srcDir)) return;
             foreach (var file in Directory.EnumerateFiles(srcDir, "*", SearchOption.AllDirectories))
             {
-                if (excludedLeafNames != null && excludedLeafNames.Contains(Path.GetFileName(file))) continue;
-                plan.Add(subFolder, Path.GetRelativePath(srcDir, file), file);
+                var rel = Path.GetRelativePath(srcDir, file);
+                if (selectedCustomPackIds != null)
+                {
+                    var folderId = GetCustomFolderPackId(GetCustomSubPathFolderName(rel));
+                    if (!includeAllFolders && !selectedCustomPackIds.Contains(folderId))
+                        continue;
+
+                    var leafName = Path.GetFileName(file);
+                    if (legacyExcluded != null && legacyExcluded.Contains(leafName))
+                        continue;
+                    if (fileExclusions != null
+                        && fileExclusions.TryGetValue(folderId, out var folderExcluded)
+                        && folderExcluded.Contains(leafName))
+                        continue;
+                }
+                plan.Add(subFolder, rel, file);
             }
         }
         AddDir(CustomShadersDir, "Shaders");
         AddDir(CustomTexturesDir, "Textures");
-    }
-
-    /// <summary>Excluded leaf names for the custom-files pack (base key plus per-folder keys).</summary>
-    private static HashSet<string> CustomFileExclusions(Dictionary<string, HashSet<string>>? fileExclusions)
-    {
-        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (fileExclusions == null) return excluded;
-        foreach (var kv in fileExclusions)
-            if (kv.Key.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
-                || kv.Key.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase))
-                excluded.UnionWith(kv.Value);
-        return excluded;
     }
 
     /// <summary>
