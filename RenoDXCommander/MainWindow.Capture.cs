@@ -18,6 +18,9 @@ public sealed partial class MainWindow
     private bool _captureStateHooked;
     private bool _activeRecordingIsRegion;
     private bool _legacyScreenshotsMigrated;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _captureAutoArmTimer;
+    private int _autoArmedGamePid;
+    private string? _autoArmedGameName;
 
     internal bool CaptureRecordHotkeyActive => _overlayHotkey?.IsCaptureRecordRegistered == true;
     internal bool CaptureReplaySaveHotkeyActive => _overlayHotkey?.IsCaptureReplaySaveRegistered == true;
@@ -66,6 +69,9 @@ public sealed partial class MainWindow
         var st = ViewModel.Settings;
         if (!st.CaptureEnabled)
         {
+            _captureAutoArmTimer?.Stop();
+            _autoArmedGamePid = 0;
+            _autoArmedGameName = null;
             _overlayHotkey.UnregisterCaptureRecord();
             _overlayHotkey.UnregisterCaptureReplaySave();
             _overlayHotkey.UnregisterCaptureToggleReplay();
@@ -111,6 +117,7 @@ public sealed partial class MainWindow
             TakeInstantScreenshotAsync().SafeFireAndForget("MainWindow.CaptureScreenshotHotkey"));
 
         UpdateCaptureIndicator(svc.LastStatus);
+        UpdateCaptureAutoArmTimer();
 
         if (st.CaptureReplayEnabled && !st.CaptureReplayOnlyInGame && svc.IsHelperAvailable && !svc.LastStatus.ReplayArmed)
         {
@@ -119,6 +126,10 @@ public sealed partial class MainWindow
                 var res = await svc.StartReplayAsync(BuildCaptureStartOptions()).ConfigureAwait(false);
                 if (!res.Ok) CrashReporter.Log($"[MainWindow.ApplyCaptureSettings] StartReplay failed — {res.Error}");
             });
+        }
+        else if (st.CaptureReplayEnabled && st.CaptureReplayOnlyInGame)
+        {
+            OnGameRunningStateChanged();
         }
         else if (!st.CaptureReplayEnabled && svc.LastStatus.ReplayArmed)
         {
@@ -409,13 +420,68 @@ public sealed partial class MainWindow
         return ("Desktop", 0);
     }
 
+    private void UpdateCaptureAutoArmTimer()
+    {
+        var st = ViewModel.Settings;
+        bool need = st.CaptureEnabled && st.CaptureReplayEnabled && st.CaptureReplayOnlyInGame && !IsShuttingDown;
+        if (!need)
+        {
+            _captureAutoArmTimer?.Stop();
+            _autoArmedGamePid = 0;
+            _autoArmedGameName = null;
+            return;
+        }
+        if (_captureAutoArmTimer == null && DispatcherQueue != null)
+        {
+            _captureAutoArmTimer = DispatcherQueue.CreateTimer();
+            _captureAutoArmTimer.Interval = TimeSpan.FromSeconds(3);
+            _captureAutoArmTimer.IsRepeating = true;
+            _captureAutoArmTimer.Tick += (_, _) => OnGameRunningStateChanged();
+        }
+        if (_captureAutoArmTimer != null && !_captureAutoArmTimer.IsRunning)
+            _captureAutoArmTimer.Start();
+    }
+
+    private static bool IsPidRunning(int pid)
+    {
+        if (pid <= 0) return false;
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            return !p.HasExited;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
     internal void OnGameRunningStateChanged()
     {
         var st = ViewModel.Settings;
         if (!st.CaptureEnabled || !st.CaptureReplayEnabled || !st.CaptureReplayOnlyInGame) return;
         var svc = App.Services.GetRequiredService<ICaptureService>();
         if (!svc.IsHelperAvailable) return;
-        bool anyRunning = ViewModel.AllCards.Any(c => c.IsRunning && !c.IsSuspended);
+
+        bool rhiRunning = ViewModel.AllCards.Any(c => c.IsRunning && !c.IsSuspended);
+        if (_autoArmedGamePid > 0 && !IsPidRunning(_autoArmedGamePid))
+        {
+            CrashReporter.Log($"[MainWindow.Capture] Detected game '{_autoArmedGameName}' (PID {_autoArmedGamePid}) exited");
+            _autoArmedGamePid = 0;
+            _autoArmedGameName = null;
+        }
+        if (!rhiRunning && _autoArmedGamePid == 0)
+        {
+            var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
+            if (fg?.Card != null && fg.ProcessId > 0)
+            {
+                _autoArmedGamePid = fg.ProcessId;
+                _autoArmedGameName = fg.Card.GameName;
+                CrashReporter.Log($"[MainWindow.Capture] Detected foreground library game '{_autoArmedGameName}' (PID {_autoArmedGamePid})");
+            }
+        }
+
+        bool anyRunning = rhiRunning || _autoArmedGamePid > 0;
         if (anyRunning && !svc.LastStatus.ReplayArmed)
         {
             _ = Task.Run(async () =>

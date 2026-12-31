@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.9 Beta 3
+## v2.9.7.9 Beta 4
 
 ### New
 
@@ -41,6 +41,7 @@
 - **RTX Video on stripped / NVCleanstall drivers (#310).** When neither the NVIDIA App nor NVIDIA Control Panel is installed on an RTX GPU, **Settings → Monitors & Display → RTX Video** now works directly through the driver's registry with an **Apply** button (and optional graphics driver restart).
 - **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a bright white background behind white text on PCs using Windows Light Mode.
 - **Turning Instant Replay on now enables Gameplay capture automatically.** Switching **Instant Replay** to **On** (in Capture & Replay or Quick Settings) now automatically turns **Gameplay capture** on too so capture hotkeys and Instant Replay activate right away instead of staying silently inactive.
+- **Arm replay only in games now detects games launched outside RHI.** Instant Replay now automatically arms whenever any game in your library is running (including games launched directly from Steam, Epic, or the desktop — not just games launched from RHI), stays armed across Alt+Tab until the game closes, and no longer creates empty game folders if Save Replay is pressed while Replay isn't armed.
 - **Smoother Instant Replay without stutter.** Removed the periodic focus/topmost refresh from the corner status dots and defaulted both corner indicators to **Off**, keeping games in Hardware Independent Flip without desktop compositor stutter.
 - **Full-length, clean Instant Replay clips.** Added extra buffer headroom and strict keyframe cut points so saved clips consistently match your chosen duration and start cleanly without visual corruption.
 - **Lossless FLAC audio in recordings.** Fixed recordings set to **Lossless (FLAC)** audio saving with a silent audio track.

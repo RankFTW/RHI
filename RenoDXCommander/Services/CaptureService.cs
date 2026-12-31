@@ -203,7 +203,11 @@ public sealed class CaptureService : ICaptureService
 
     public async Task<CaptureSaveResult> SaveReplayAsync(string outputPath, CancellationToken ct = default)
     {
-        if (!IsHelperRunning) return Fail("not_active", L("Instant Replay isn't running."));
+        if (!IsHelperRunning || !LastStatus.ReplayArmed)
+        {
+            CrashReporter.Log("[CaptureService.SaveReplay] Ignored — Instant Replay isn't armed");
+            return Fail("not_active", L("Instant Replay isn't running."));
+        }
         try
         {
             var dir = Path.GetDirectoryName(outputPath);
@@ -216,7 +220,12 @@ public sealed class CaptureService : ICaptureService
 
         var reply = await SendCommandAsync("save-replay", obj => obj["outputPath"] = outputPath, autoLaunch: false, ct).ConfigureAwait(false);
         if (reply == null) return Fail("pipe_error", L("Couldn't reach RHI.Capture."));
-        if (!IsOk(reply)) return FailFromReply(reply);
+        if (!IsOk(reply))
+        {
+            var err = FailFromReply(reply);
+            CrashReporter.Log($"[CaptureService.SaveReplay] Failed ({err.ErrorCode}) — {err.Error}");
+            return err;
+        }
 
         var res = ParseSaveResult(reply);
         CrashReporter.Log($"[CaptureService.SaveReplay] Saved '{res.OutputPath}' ({res.DurationSec:F1}s, {res.SizeBytes / (1024.0 * 1024.0):F1} MB, hdr={res.Hdr})");
