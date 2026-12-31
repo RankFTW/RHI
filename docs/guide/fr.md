@@ -37,7 +37,7 @@ Aussi disponible en [Anglais](/docs/DETAILED_GUIDE.md)
 - [URTI](#urti-réflexions-tracées-par-rayons) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-illumination-globale)
 
 **[Partie 9 : Jouer à vos jeux](#partie-9--jouer-à-vos-jeux)**
-- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide) · [Enregistrement du gameplay, Rediffusion Instantanée et captures HDR](#enregistrement-du-gameplay-rediffusion-instantanée-et-captures-hdr) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
+- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide) · [Enregistrement du gameplay, Rediffusion Instantanée, RHI Pictures et captures HDR](#enregistrement-du-gameplay-rediffusion-instantanée-rhi-pictures-et-captures-hdr) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
 
 **[Partie 10 : La page Paramètres](#partie-10--la-page-paramètres)**
 
@@ -758,6 +758,8 @@ La version s’affiche comme **Compilation N**. Un mod Luma installé en déposa
 
 **Luma avec RenoDX** : RHI vous permet d’installer les deux dans le même jeu. La plupart des jeux n’ont besoin que d’un seul d’entre eux ; consultez **Info** du mod si vous n’êtes pas sûr.
 
+**Dépôt Luma** : dans **Paramètres → ReShade & Luma**, vous pouvez basculer entre **Officiel (Filoppi)** (`Filoppi/Luma-Framework`) et **Izueh (expérimental)** (`Izueh/Luma-Framework`).
+
 **Désinstaller** supprime les fichiers de Luma, restaure le `nvngx_dlss.dll` d’origine et retire l’argument de lancement et les clés Engine.ini qu’il a ajoutés. ReShade et vos propres shaders restent en place.
 
 ## RE Framework
@@ -1005,7 +1007,7 @@ La section **Rendu Neural** installe les outils de rendu neural DLSS 5. Installe
 | Méthode | Pour | Ce qu’elle installe |
 |---|---|---|
 | **[GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift)** | Presque n’importe quel jeu sur carte RTX, avec ou sans DLSS : DX9 à DX12, Vulkan et OpenGL, 64 bits et 32 bits | L’extension Uplift, son utilitaire 64 bits, la DLL NR (dans son propre dossier `GITC-Uplift`) et ses shaders |
-| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | Jeux DirectX 11, DirectX 12 et Vulkan 64 bits sur carte RTX, avec ou sans DLSS natif. Pour les jeux 32 bits, DirectX 9/10 et OpenGL, voir l’[aperçu de Bridge](#utiliser-nr-nexus). | `renodx-dlss5.addon64` et son dossier d’accompagnement `NR-Nexus\` (bibliothèque d’exécution NR RTX 20–50 intégrée, DLSS SR / Optical-flow DLAA, NR fovéé, et Génération multi-images : NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG) |
+| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | Jeux RTX pris en charge avec ou sans DLSS natif : DirectX 11/12 et Vulkan 64 bits, ainsi que les jeux 32 bits et les API plus anciennes via [Bridge et des convertisseurs compatibles](#utiliser-nr-nexus) (RHI 2.9.7.7+) | L’extension NR Nexus et ses fichiers d’accompagnement (bibliothèque d’exécution NR RTX 20-50, DLSS SR/DLAA sur les chemins natifs, détectés et de présentation applicables, NR fovéé, et génération multi-images : NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG et Frayxel-FG). Les installations avec Bridge incluent le Carrier 64 bits. |
 | **ShortFuse DLSS Tool** | La plupart des jeux avec DLSS natif (DX9, DX11, DX12, Vulkan ; 64 bits) | L’extension DLSS de ShortFuse ainsi que l’ensemble complet DLSS et Streamline |
 | **DLSS5 Tool** | Jeux DX12 avec DLSS natif (64 bits) | L’extension DLSS5 Tool ; met à niveau DLSS vers la version la plus récente et ajoute la DLL NR |
 | **DLSS5 Feeder** | Jeux sans DLSS, y compris OpenGL, DX9 et jeux 32 bits | L’extension Feeder (et son hôte 64 bits pour les jeux 32 bits), DLSS5 Tool, les DLL NR et DLSS et le shader de Feeder. Feeder est ajouté au préréglage ReShade du jeu aux côtés de vos autres effets. Les jeux DX9 reçoivent aussi dgVoodoo2 |
@@ -1030,13 +1032,14 @@ NR Nexus se télécharge à la demande (~470 Mo) la première fois que vous l’
 - Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu) : l’algorithme, la sortie et le multiplicateur, y compris **Dynamique** avec la sortie NVIDIA Streamline dans NR Nexus 2.0 et ultérieur, ainsi que **Luminosité maximale (NR Nexus)** (**Auto** pour suivre l’écran du jeu, le pic global ou la valeur imposée par les Modes d’affichage ; une valeur manuelle définie dans NR Nexus est prioritaire).
 - Pour choisir à quel endroit le NR s’exécute parmi vos effets ReShade, faites glisser **NR Nexus (Drag to Set NR Position)** à cet endroit dans la liste de ReShade et cochez-le. RHI l’ajoute aux shaders du jeu avec NR Nexus 1.9 et ultérieur, sauf si le jeu possède son propre dossier `reshade-shaders`.
 - Également disponible dans les préréglages Optimiser, `RHI.Cli` et MCP sous le nom `nr-nexus`.
+- L’engrenage de NR Nexus 3.0.0 utilise les paramètres de la version installée : plein écran Auto, entrée de gén. d’images Auto, gén. d’images Activée/Désactivée et Scene Feed. Frayxel-FG (2.2+) utilise NVIDIA Streamline et dispose de sa propre qualité et de sa propre protection du HUD. Les paramètres déjà enregistrés sont conservés. En jeu, **Ctrl+F12** ou **Menu+View** sur la manette ouvre/ferme la fenêtre flottante de Nexus ; **Home → Add-ons → NR Nexus** ouvre le panneau intégré à ReShade.
 
-**Aperçu de Bridge (non publié).** Pour les jeux 32 bits et pour DirectX 9, DirectX 10 ou OpenGL, sélectionnez l’EXE du jeu et une version de NR Nexus accompagnée d’un paquet Bridge correspondant. Pour les [anciennes API graphiques](#dgvoodoo2), installez d’abord un convertisseur. RHI installe l’extension qui correspond au jeu et place le programme de traitement 64 bits et ses fichiers dans `NR-Nexus-Carrier`.
+**Bridge (RHI 2.9.7.7 ou plus récent).** Pour les jeux 32 bits et les anciennes API graphiques pris en charge, sélectionnez le véritable EXE du jeu et installez NR Nexus depuis la section Rendu Neural. RHI associe le paquet Bridge à la version sélectionnée, propose le convertisseur compatible requis dans le même processus d’installation et réutilise les composants compatibles déjà installés. RHI installe l’extension qui correspond au jeu et place le programme de traitement 64 bits et ses fichiers dans `NR-Nexus-Carrier`.
 
 - Vérifiez **Jeu** et **Carrier** séparément dans l’état de ReShade. Avec des paquets compatibles, **Officiel existant** signifie que RHI a vérifié la DLL ReShade 6.9.1 complète (avec support des extensions) du jeu et la laissera en place lors du retrait. **Officiel** utilise une copie officielle vérifiée. **Intégré** utilise la copie du paquet sélectionné. RHI conserve les dossiers d’extensions propres au jeu et s’arrête si un autre proxy utilise déjà le paramètre requis.
 - Dans les jeux **Source** à plusieurs moteurs de rendu, réglez **API graphique** pour correspondre au moteur de rendu avec lequel vous jouez. Par exemple, sélectionnez DirectX 9 pour le lancement DirectX 9 normal, ou sélectionnez Vulkan et ajoutez `-vulkan` si le jeu inclut ce moteur de rendu. Laissez en place les modules graphiques propres au jeu.
 - Pour Vulkan ou DXVK avec Bridge, sélectionnez l’EXE du jeu comme **Exécutable de lancement**. RHI transmet sans les modifier les arguments du mode d’affichage actif ou les arguments de lancement du jeu. Démarrez le jeu directement depuis RHI sans privilèges administrateur. RHI configure la couche ReShade locale pour ce jeu uniquement, ainsi que la couche WSI Vulkan si le paquet l’inclut. Les lanceurs des boutiques peuvent perdre ces paramètres.
-- Ouvrez **⚙ → Affichage → Mode plein écran** pour conserver **Suivre le jeu** ou choisir **Forcer le plein écran sans bordures**. Cela maintient le jeu sur son écran actuel. Réglez la résolution et le taux de rafraîchissement séparément.
+- Ouvrez **⚙ → Affichage → Mode plein écran** pour conserver **Suivre le jeu** ou choisir **Forcer le plein écran sans bordures**. NR Nexus 3.0.0 propose également **Auto**, qui convertit le plein écran exclusif détecté lorsque cela est pris en charge et laisse les fenêtres ordinaires inchangées. Réglez la résolution et le taux de rafraîchissement séparément.
 - Retirez Bridge avant de changer de convertisseur ou de réinstaller ReShade.
 
 ### Utiliser DLSS5 Feeder
@@ -1132,7 +1135,7 @@ Pour les cartes RTX séries 20, 30 et 40, voir les [outils de génération d’i
 |---|---|
 | (haut) | **ASI Loader**, **OptiScaler**, **Unity Bridge** (jeux Unity) |
 | **Gén. d’images pour tout jeu** | **HSF**, **RTX Encore** |
-| **Jeux avec DLSS Gén. d’images** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **DLSSG for SM86** |
+| **Jeux avec DLSS Gén. d’images** | **ANR (Standalone)**, **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **DLSSG for SM86** |
 | **Netteté du mouvement** | **BFI Presenter** |
 | **HDR sur écrans SDR** | **HDR Bridge** |
 | **Mises à niveau d’API** | **DXVK**, **dgVoodoo2** |
@@ -1158,7 +1161,9 @@ Dans **Cyberpunk 2077**, `version.dll` et `winmm.dll` sont toujours gardés libr
 **Avertissements avant l’installation**
 
 - **Anti-cheat** : Universal MFG Unlocker, MFG Unlock et DLSSG for SM86 avertissent d’abord dans un jeu figurant sur la liste anti-cheat de RHI. HSF et DXVK sont bloqués dans ces jeux.
-- **Code source fermé** : RTX Encore, DLSSG for SM86 et ANR FG vous informent d’abord que leurs auteurs ne publient que la DLL, pas le code source. Vous décidez de poursuivre ou non.
+- **Code source fermé** : RTX Encore, DLSSG for SM86 et ANR vous informent d’abord que leurs auteurs ne publient que la DLL, pas le code source. Vous décidez de poursuivre ou non.
+
+**ANR (Standalone)** installe le module unifié à déposer (`_nvngx.dll` + `anr\`) d’[Apex Neural Rendering (ANR 0.2.0)](https://github.com/apex-compute/ANR) directement dans les jeux DirectX 12 et Vulkan 64 bits avec DLSS, sans qu’OptiScaler soit nécessaire (également disponible dans les préréglages Optimiser). Utilisez son ⚙ pour configurer Super Resolution, Ray Reconstruction, la Génération d’images, le HUD d’état (`F11`), le multiplicateur d’images maximal, l’entrée du HUD et la solution de repli ; la désinstallation restaure proprement toute sauvegarde `.original`.
 
 **ASI Loader** ([Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)) charge les modules `.asi`. Cliquez sur **Installer ASI Loader** et choisissez un nom ; les noms recommandés sont marqués. Si le nom choisi existe déjà dans le jeu, le fichier existant est conservé sous le nom `<nom>Hooked.dll` et reste chargé.
 
@@ -1397,9 +1402,9 @@ Lorsque DXVK est installé, ReShade passe sur la couche Vulkan et le tag d’API
 
 [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) fait tourner les jeux DX9 via DX11. Il est proposé sur les jeux DX9 et installé automatiquement par Luma et DLSS5 Feeder là où c’est nécessaire. Son ⚙ dispose d’un sélecteur de **Version**.
 
-**Anciens jeux (non publié).** Sous **Extras → Mises à niveau d’API → Conversion d’API**, choisissez l’EXE du jeu et son API graphique d’origine. Pour les jeux DirectDraw, Direct3D anciens, DirectX 8 et Glide pris en charge, choisissez dgVoodoo2 avec une sortie DirectX 11 ou 12. Les jeux DirectX 8 peuvent aussi utiliser d3d8to9 pour une sortie DirectX 9 ou l’option **DXVK** distincte pour Vulkan. Installez un seul convertisseur à la fois.
+**Anciens jeux.** Sous **Extras → Mises à niveau d’API → Conversion d’API**, choisissez l’EXE du jeu et son API graphique d’origine. Pour les jeux DirectDraw, Direct3D anciens, DirectX 8 et Glide pris en charge, choisissez dgVoodoo2 avec une sortie DirectX 11 ou 12. Les jeux DirectX 8 peuvent aussi utiliser d3d8to9 pour une sortie DirectX 9 ou l’option **DXVK** distincte pour Vulkan. Installez un seul convertisseur à la fois.
 
-Examinez la liste des fichiers, puis choisissez **Télécharger et installer** ou **Utiliser un fichier local...** pour un ZIP dgVoodoo2 ou une DLL d3d8to9 d’origine. Installez ensuite [NR Nexus](#utiliser-nr-nexus) si vous le souhaitez. Pour changer ou retirer le convertisseur, désinstallez Bridge s’il est présent et ouvrez **Gérer** sur la même ligne.
+Examinez la liste des fichiers, puis choisissez **Télécharger et installer** ou **Utiliser un fichier local...** pour un ZIP dgVoodoo2 ou une DLL d3d8to9 d’origine. Pour [NR Nexus](#utiliser-nr-nexus), RHI 2.9.7.7 ou plus récent peut à la place proposer le convertisseur compatible dans le cadre de son installation. Pour changer ou retirer le convertisseur, désinstallez Bridge s’il est présent et ouvrez **Gérer** sur la même ligne.
 
 ## DLL personnalisées
 
@@ -1419,7 +1424,8 @@ Utilisez **Extras → Manette → Anti-Deadzone** lorsque les petits mouvements 
 1. Fermez le jeu. Sélectionnez **Installer Anti-Deadzone**. RHI inspecte l’exécutable du jeu et suggère la DLL correspondante : `xinput1_4.dll` / `xinput1_3.dll` / `xinput9_1_0.dll` pour les jeux XInput, `dinput8.dll` pour les jeux DirectInput 8 (prend en charge les dispositions DirectInput Sony DualSense/DualShock 4 et Xbox/génériques tout en laissant les claviers et les souris intacts), ou `version.dll` pour Windows.Gaming.Input et les manettes **DualSense / DualSense Edge / DualShock 4** natives (USB et Bluetooth, Raw Input et HID). Un nom de DLL déjà utilisé est laissé tel quel.
 2. Augmentez progressivement l’anti-deadzone du stick que vous souhaitez ajuster. À zéro, le stick reste inchangé. Si la caméra ou le personnage se met à bouger tout seul, augmentez la marge (buffer) de ce stick. Cercle utilise la distance par rapport au centre. Croix et Carré utilisent le même calcul par axe dans cette version.
 3. Confirmez l’installation, lancez le jeu, puis ajustez en direct depuis l’engrenage ou la **Superposition de RHI**. Désactivez le traitement pour comparer. Réinitialiser remet le réglage à zéro sur les deux sticks.
-4. Pour changer de DLL, fermez le jeu, désinstallez puis réinstallez. La désinstallation retire le proxy et son profil local. Si un autre mod a remplacé la DLL, RHI la laisse en place.
+4. Définissez vos valeurs globales par défaut préférées (forme, anti-zone morte gauche/droite et tampon) dans **Paramètres → Divers** (sous **Mods**), avec un bouton **Appliquer à tous les jeux installés** pour mettre à jour les installations existantes. Anti-Deadzone peut également être ajouté aux **préréglages Optimiser**.
+5. Pour changer de DLL, fermez le jeu, désinstallez puis réinstallez. La désinstallation retire le proxy et son profil local. Si un autre mod a remplacé la DLL, RHI la laisse en place.
 
 ## Gyro4All (visée gyroscopique à la manette)
 
@@ -1623,6 +1629,8 @@ Il est désactivé par défaut. Ouvrez Paramètres → **Superposition, Permutat
 
 Sur les écrans larges, il y a trois colonnes (infos du jeu, captures d’écran, succès) ; les fenêtres plus étroites en ont une ou deux.
 
+**Superposition des paramètres Ultra+ (`Alt + U`)** : dans tout jeu utilisant [Ultra+](https://theultraplace.com), appuyez sur **Alt + U** pour faire glisser directement le volet natif **Paramètres d’Ultra+** de RHI sur le côté droit du jeu tout en regardant le jeu s’actualiser en direct à gauche, avec la recherche, le filtrage par catégorie, des indications sur le coût en performances, des préréglages personnalisés et l’annulation en un clic. Il fonctionne même lorsque la Superposition de RHI principale est désactivée (personnalisez le raccourci dans **Paramètres → Superposition et Permutation Rapide**), et est également accessible depuis le bouton **Paramètres d’Ultra+** en haut de la Superposition de RHI.
+
 **Mettre le jeu en pause pendant l’ouverture** (Paramètres, désactivé par défaut, expérimental) : Windows ne peut pas empêcher un jeu de lire la manette en arrière-plan, le jeu réagit donc aussi aux boutons que vous pressez dans la superposition. Cette option fige le jeu jusqu’à ce que vous reveniez. Utilisez-la uniquement avec des jeux solo.
 
 Les **Notes du jeu** peuvent aussi être modifiées dans RHI : clic droit sur un jeu → **Notes du jeu…**.
@@ -1657,16 +1665,17 @@ Lorsque Permutation Rapide est activé pour un jeu, RHI installe son extension R
 - **Sûr entre les redémarrages** : les jeux suspendus restent en pause sans risque si vous redémarrez ou mettez à jour RHI, et se rattachent automatiquement à la réouverture de RHI.
 - **Uniquement en solo** : n’utilisez pas Permutation Rapide avec des jeux en ligne ou à anti-cheat.
 
-## Enregistrement du gameplay, Rediffusion Instantanée et captures HDR
+## Enregistrement du gameplay, Rediffusion Instantanée, RHI Pictures et captures HDR
 
 RHI inclut une suite de capture intégrée et sans superflu (`RHI.Capture.exe`) qui remplace **NVIDIA ShadowPlay / NVIDIA App**, **l’Outil Capture d’écran de Windows** et **ShareX** en un seul endroit, avec **aucune injection de DLL dans les jeux** (100 % sans risque vis-à-vis de l’anti-cheat) et un encodage matériel GPU zero-copy sur **NVIDIA (NVENC)**, **AMD (AMF)** et **Intel (QSV)**.
 
 Configurez tout dans **Paramètres → Capture & Rediffusion** :
 
-- **Enregistrement complet du jeu et du bureau (`Alt + F9`) :** enregistrez le gameplay ou l’intégralité de votre bureau en MP4 avec **Auto (HDR10 10 bits)** (HDR10 BT.2020 PQ natif lorsque le HDR de Windows est actif, SDR sinon), **Mappage tonal vers SDR** ou **SDR uniquement**, en **HEVC (H.265)**, **AV1** ou **H.264**, avec le son du système, une piste audio de microphone séparée en option et une limite **Taille de fichier max.** (préréglages comme 99 Mo pour Discord, ou toute limite **Personnalisée** en Mo).
-- **Rediffusion Instantanée (`Alt + F10`) et volet Enregistrement en jeu (`Alt + Z`) :** gardez les 15 s à 5 min précédentes en continu dans la RAM (aucune usure du SSD) et enregistrez des clips à la demande. Activez **Armer la rediffusion uniquement en jeu** pour que votre GPU reste inactif sur le bureau. Appuyez sur **`Alt + Z`** dans n’importe quel jeu pour ouvrir le volet **Enregistrement** à droite afin d’enregistrer, de sauvegarder des rediffusions ou d’ajuster les paramètres en direct (la Rediffusion Instantanée redémarre automatiquement avec vos changements). Des points d’angle facultatifs à la ShadowPlay (verts pour la Rediffusion, rouges pour l’Enregistrement, automatiquement exclus des captures) peuvent être placés dans n’importe quel coin.
+- **Enregistrement complet du jeu et du bureau (`Alt + F9`) :** enregistrez le gameplay ou l’intégralité de votre bureau en MP4 avec **Auto (HDR10 10 bits)** (HDR10 BT.2020 PQ natif lorsque le HDR de Windows est actif, SDR sinon), **Mappage tonal vers SDR** ou **SDR uniquement**, en **HEVC (H.265)**, **AV1** ou **H.264**, une plage de couleurs **Limitée (standard)** ou **Complète**, un son **AAC 128 kbit/s**, **AAC 192 kbit/s** ou **Sans perte (FLAC)**, en **Stéréo (mixage réduit)** ou **Surround (conserver 5.1 / 7.1)** (5.1 natif en AAC/FLAC et 7.1 natif en FLAC sans perte), une piste audio de microphone séparée en option et une limite **Taille de fichier max.** (préréglages comme 99 Mo pour Discord, ou toute limite **Personnalisée** en Mo).
+- **Rediffusion Instantanée (`Alt + F10`), Activer/Désactiver la Rediffusion (`Shift + Alt + F10`) et volet Enregistrement en jeu (`Alt + Z`) :** gardez les 15 s à 5 min précédentes en continu dans la RAM (aucune usure du SSD) et enregistrez des clips à la demande. Activez **Armer la rediffusion uniquement en jeu** pour que RHI arme automatiquement la Rediffusion dès qu’un jeu de votre bibliothèque est en cours d’exécution (y compris les jeux lancés directement depuis Steam, Epic ou le bureau) et laisse votre GPU inactif sur le bureau. Activez ou désactivez la Rediffusion à tout moment avec `Shift + Alt + F10` (avec des signaux sonores distincts pour l’activation et la désactivation), ou appuyez sur **`Alt + Z`** dans n’importe quel jeu pour ouvrir le volet **Enregistrement** à droite. Les raccourcis de capture acceptent également des touches seules (`Print Screen`, `F1–F24`, `Page Up`/`Page Down`, etc.), `Esc` pour supprimer l’affectation et `Backspace` pour revenir à la valeur par défaut.
+- **Capture d’écran Instantanée (`Alt + F1`) et RHI Pictures :** appuyez sur `Alt + F1` (ou affectez `Print Screen`) pour prendre un **PNG HDR 16 bits** (ou PNG SDR) de la fenêtre entière ou de l’écran entier, enregistré directement dans `Pictures\RHI Pictures\<Game Name>\` et copié dans votre presse-papiers avec un léger signal sonore.
 - **Enregistrement de zone à la ShareX et captures PNG HDR 16 bits figées :** survolez une fenêtre ouverte, un panneau ou un écran et cliquez une fois, ou tracez un cadre personnalisé, sur le bureau ou par-dessus une fenêtre de jeu :
-  - **Capturer une image (`Shift + Alt + S`) :** fige instantanément l’écran (afin que les infobulles et les menus restent en place), capture un véritable **PNG HDR 16 bits** (ou PNG SDR) et le copie directement dans votre presse-papiers, avec la possibilité de conserver les captures **uniquement dans le presse-papiers** sans les écrire sur le disque.
+  - **Capturer une image (`Shift + Alt + S`) :** fige instantanément l’écran (afin que les infobulles et les menus restent en place), capture un véritable **PNG HDR 16 bits** (ou PNG SDR) dans `RHI Pictures` et le copie directement dans votre presse-papiers, avec la possibilité de conserver les captures **uniquement dans le presse-papiers** sans les écrire sur le disque.
   - **Enregistrer une zone (`Shift + Alt + F9`) :** enregistre uniquement ce cadre avec un contour discret (exclu de la vidéo), sauvegarde le clip et le copie directement dans votre presse-papiers, avec un léger signal sonore de fin en option.
 - **Carte Clips :** parcourez vos enregistrements `.mp4` directement dans la carte **Clips** de Spotlight.
 
@@ -1675,7 +1684,8 @@ Configurez tout dans **Paramètres → Capture & Rediffusion** :
 Dans Spotlight, le bouton image à côté du nom du jeu ouvre les captures d’écran du jeu dans le panneau latéral, les plus récentes en premier.
 
 - Cliquez sur une capture d’écran pour l’ouvrir. Faites un clic droit dessus pour la définir comme bannière du jeu, la copier, l’afficher dans son dossier ou la supprimer (vers la Corbeille).
-- Par défaut, RHI affiche les captures d’écran ReShade du jeu : depuis le dossier indiqué dans le `reshade.ini` du jeu, sinon votre **Dossier de captures d’écran** dans les Paramètres, sinon le dossier du jeu. ReShade nomme les captures d’après l’exe du jeu, donc dans un dossier partagé seules celles de ce jeu sont affichées.
+- **Galerie RHI Pictures et ReShade fusionnée :** par défaut, la carte **Captures d’écran** de Spotlight et la galerie de la superposition en jeu fusionnent automatiquement vos captures **RHI Pictures** (`Pictures\RHI Pictures\<Game Name>\`) et **ReShade**, les plus récentes en premier, en utilisant des noms de dossiers par jeu identiques et en s’actualisant immédiatement après chaque capture.
+- **Choisissez RHI ou ReShade comme outil de capture d’écran principal :** dans **Paramètres → Capture & Rediffusion**, réglez **Outil de capture d’écran principal** sur **RHI** pour supprimer automatiquement l’affectation de la touche de capture de ReShade (`KeyScreenshot`) dans les jeux non verrouillés et, si vous le souhaitez, déplacer vos captures ReShade existantes dans RHI Pictures. Vous pouvez ainsi affecter `Print Screen` ou n’importe quelle touche à RHI sans captures en double. Activez **Dossiers d’images par jeu** ou choisissez un dossier d’images personnalisé (avec une proposition de déplacement des fichiers) dans la même section.
 
 **Afficher les captures d’écran de Steam, de la NVIDIA App, de la Game Bar ou d’un autre outil**
 
@@ -1782,7 +1792,7 @@ Défauts pour tous les jeux utilisant ReShade. Chaque jeu peut toujours les modi
 
 L’application redémarre le pilote graphique : l’écran devient noir pendant environ 15 secondes, et les overclocks et undervolts GPU (MSI Afterburner, réglage de la NVIDIA App) sont réinitialisés ; réappliquez-les ensuite. Le bouton **i** contient une aide étape par étape.
 
-**RTX Video** : RTX Video Super Resolution et RTX Video HDR, pour les vidéos dans les navigateurs et lecteurs vidéo (pas les jeux). Nécessite une carte RTX. Affiche en direct si chacun est actif sur une vidéo. Sans la NVIDIA App, vous disposez de Super Resolution, HDR activé/désactivé et des indicateurs de statut (changer un indicateur nécessite alors les droits administrateur et un redémarrage du pilote graphique, et les navigateurs doivent être rouverts ensuite) ; la priorité GPU et les curseurs HDR nécessitent la NVIDIA App.
+**RTX Video** : RTX Video Super Resolution et RTX Video HDR, pour les vidéos dans les navigateurs et lecteurs vidéo (pas les jeux). Nécessite une carte RTX. Affiche en direct si chacun est actif sur une vidéo. Sans la NVIDIA App, vous disposez de Super Resolution, HDR activé/désactivé et des indicateurs de statut (changer un indicateur nécessite alors les droits administrateur et un redémarrage du pilote graphique, et les navigateurs doivent être rouverts ensuite) ; sur les pilotes allégés ou NVCleanstall sans NVIDIA App ni Panneau de configuration, RHI enregistre les paramètres directement dans le registre du pilote au moyen d’un bouton **Appliquer**, avec un redémarrage facultatif du pilote graphique. La priorité GPU et les curseurs HDR nécessitent la NVIDIA App.
 
 - **Super Resolution** : Désactivée, Auto ou une qualité fixe.
 - **HDR** : activé ou désactivé, avec luminosité maximale, gris moyen, contraste et saturation. Nécessite Windows HDR activé.
