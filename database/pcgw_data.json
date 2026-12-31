@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56412,
-  "generated": "2026-12-31T12:32:54Z",
+  "game_count": 56416,
+  "generated": "2026-12-31T18:30:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -2106,8 +2106,8 @@
     },
     "A Game About Digging A Hole": {
       "steam_appid": 3244220,
-      "config_path": "<path-to-game>\\DiggingGame\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "engine": "Unreal Engine 5",
+      "config_path": "<path-to-game>\\DiggingGame\\Saved\\Config\\Windows\\"
     },
     "A Game About Digging A Hole™ Together": {
       "steam_appid": 4018610
@@ -7300,11 +7300,11 @@
       "engine": "Unreal Engine 4"
     },
     "Alien: Isolation": {
-      "steam_appid": 214490,
       "dx11": true,
       "opengl": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\214490\\local",
-      "engine": "Cathode"
+      "steam_appid": 214490,
+      "engine": "Cathode",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\214490\\local"
     },
     "Alien: Isolation 2": {
       "steam_appid": 4665290,
@@ -8545,10 +8545,10 @@
       "steam_appid": 897730
     },
     "Among Us": {
-      "steam_appid": 945360,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Innersloth\\Among Us\\, HKEY_CURRENT_USER\\Software\\InnerSloth\\Among Us\\",
-      "engine": "Unity"
+      "steam_appid": 945360,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Innersloth\\Among Us\\*.amogus, %USERPROFILE%\\AppData\\LocalLow\\Innersloth\\Among Us\\twitch, HKEY_CURRENT_USER\\Software\\InnerSloth\\Among Us\\"
     },
     "Among Us 3D": {
       "steam_appid": 3168600,
@@ -9700,6 +9700,10 @@
       "opengl": true,
       "config_path": "%USERPROFILE%\\Documents\\Anomaly Korea\\",
       "engine": "Liquid"
+    },
+    "Anomaly President": {
+      "steam_appid": 3156330,
+      "engine": "Unity"
     },
     "Anomaly Warzone Earth": {
       "steam_appid": 91200,
@@ -12283,10 +12287,10 @@
       "engine": "AnvilNext"
     },
     "Assassin's Creed III Remastered": {
-      "steam_appid": 911400,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed III Remaster\\",
-      "engine": "AnvilNext"
+      "steam_appid": 911400,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed III Remaster\\"
     },
     "Assassin's Creed III: Liberation Remastered": {
       "steam_appid": 911400,
@@ -12337,10 +12341,10 @@
       "engine": "AnvilNext"
     },
     "Assassin's Creed Unity": {
-      "steam_appid": 289650,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed Unity\\ACU.ini",
-      "engine": "AnvilNext"
+      "steam_appid": 289650,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\Assassin's Creed Unity\\ACU.ini"
     },
     "Assassin's Creed Valhalla": {
       "steam_appid": 2208920,
@@ -13479,8 +13483,8 @@
       "engine": "Katana Engine"
     },
     "Attack on Titan 3": {
-      "steam_appid": 2916700,
       "dx12": true,
+      "steam_appid": 2916700,
       "config_path": "%LOCALAPPDATA%/KoeiTecmo/AOT3/<user-id>/"
     },
     "Attack on Toys": {
@@ -14703,10 +14707,10 @@
       "config_path": "<path-to-game>"
     },
     "BFF or Die": {
-      "steam_appid": 652360,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\ASA Studio\\BFF or Die\\",
-      "engine": "Unity"
+      "steam_appid": 652360,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\ASA Studio\\BFF or Die\\"
     },
     "BFGE (Bartender Flair Game)": {
       "steam_appid": 1024860
@@ -17523,6 +17527,9 @@
       "config_path": "%LOCALAPPDATA%\\BeMyHorde\\Saved\\Config\\",
       "engine": "Unreal Engine 5"
     },
+    "Be My Mom - Maternity Simulator, Take Care of Your Child": {
+      "steam_appid": 1312660
+    },
     "Be My Mom - maternity simulator, take care of your child": {
       "steam_appid": 1312660
     },
@@ -18786,8 +18793,8 @@
     },
     "Beyond Blue": {
       "steam_appid": 883360,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\E-Line Media\\Beyond Blue",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\E-Line Media\\Beyond Blue"
     },
     "Beyond Castle Wolfenstein": {},
     "Beyond Citadel": {
@@ -41450,10 +41457,10 @@
       "steam_appid": 2619240
     },
     "Daymare: 1994 Sandcastle": {
-      "steam_appid": 1530470,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Ogre\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1530470,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Ogre\\Saved\\Config\\WindowsNoEditor"
     },
     "Daymare: 1998": {
       "steam_appid": 842100,
@@ -42211,7 +42218,7 @@
       "vulkan": true,
       "steam_appid": 1422450,
       "engine": "Source 2",
-      "config_path": "<path-to-game>\\game\\citadel\\cfg\\, <Steam-folder>\\userdata\\<user-id>\\1422450\\remote\\, HKEY_CURRENT_USER\\Software\\Valve\\Citadel\\"
+      "config_path": "HKEY_CURRENT_USER\\Software\\Valve\\Citadel\\"
     },
     "Deadlock (2016)": {
       "steam_appid": 513790,
@@ -44751,8 +44758,8 @@
       "engine": "Unity"
     },
     "Desperados: Wanted Dead or Alive": {
-      "steam_appid": 260730,
       "opengl": true,
+      "steam_appid": 260730,
       "config_path": "<path-to-game>\\Game\\Data\\Configuration\\"
     },
     "Desperate Game": {
@@ -49206,10 +49213,10 @@
       "steam_appid": 879110
     },
     "Dragon's Dogma 2": {
-      "steam_appid": 2054970,
       "dx12": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 2054970,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Dragon's Dogma Online": {
       "config_path": "%LOCALAPPDATA%\\CAPCOM\\Dragon's Dogma Online",
@@ -55129,10 +55136,10 @@
       "engine": "Unreal Engine 5"
     },
     "Enshrouded": {
-      "steam_appid": 1203620,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\keen games\\Enshrouded\\, <Steam-folder>\\userdata\\<user-id>\\1203620\\remote\\*.json",
-      "engine": "Holistic"
+      "steam_appid": 1203620,
+      "engine": "Holistic",
+      "config_path": "%USERPROFILE%\\Saved Games\\keen games\\Enshrouded\\, <Steam-folder>\\userdata\\<user-id>\\1203620\\remote\\*.json"
     },
     "Enshrouded World: Home Truths": {
       "steam_appid": 658440,
@@ -64478,10 +64485,10 @@
       "engine": "ForzaTech"
     },
     "Forza Horizon 6": {
-      "steam_appid": 2483190,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ForzaHorizon6\\LocalStorage_Shared\\",
-      "engine": "ForzaTech"
+      "steam_appid": 2483190,
+      "engine": "ForzaTech",
+      "config_path": "%LOCALAPPDATA%\\ForzaHorizon6\\LocalStorage_Shared\\"
     },
     "Forza Motorsport": {
       "steam_appid": 2440510,
@@ -65812,6 +65819,10 @@
     },
     "Frutakia 2": {
       "steam_appid": 755220
+    },
+    "Frutiger Home": {
+      "dx12": true,
+      "steam_appid": 3935530
     },
     "Fuck Putin": {
       "steam_appid": 1926680,
@@ -67523,12 +67534,12 @@
       "engine": "Unreal Engine 4"
     },
     "Gang Beasts": {
-      "steam_appid": 285900,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Boneloaf\\Gang Beasts\\",
-      "engine": "Unity"
+      "steam_appid": 285900,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Boneloaf\\Gang Beasts\\"
     },
     "Gang District": {
       "steam_appid": 1196170
@@ -89401,11 +89412,11 @@
     },
     "Ken's Labyrinth": {},
     "Kena: Bridge of Spirits": {
-      "steam_appid": 1954200,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Kena\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1954200,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Kena\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Kena: Scars of Kosmora": {
       "steam_appid": 3485810
@@ -115146,8 +115157,8 @@
       "steam_appid": 635550
     },
     "Nocturne": {
-      "config_path": "<path-to-game>\\SYSTEM\\",
-      "engine": "Nocturne"
+      "engine": "Nocturne",
+      "config_path": "<path-to-game>\\SYSTEM\\"
     },
     "Nocturne in Yellow": {
       "opengl": true,
@@ -121559,8 +121570,8 @@
       "steam_appid": 434270
     },
     "Parasite Mutant": {
-      "steam_appid": 3983000,
       "dx12": true,
+      "steam_appid": 3983000,
       "engine": "Unity"
     },
     "Paratopic": {
@@ -131806,7 +131817,8 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\Robert Yang\\Radiator 2: Anniversary Edition\\"
     },
     "Radiator Forever": {
-      "steam_appid": 385370
+      "steam_appid": 385370,
+      "config_path": "HKEY_CURRENT_USER\\Software\\RobertYang\\RadiatorForever\\"
     },
     "Radical Dungeon Sweeper": {
       "steam_appid": 761170
@@ -174516,8 +174528,8 @@
       "engine": "Unity"
     },
     "The Shadow Syndicate": {
-      "steam_appid": 3668300,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 3668300
     },
     "The Shadow of Hell": {
       "steam_appid": 878480
@@ -180284,6 +180296,12 @@
       "dx11": true,
       "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Epicomic\\Touhou Blooming Chaos2\\CirnosMemory\\",
       "engine": "Unity"
+    },
+    "Touhou Blooming Soul": {
+      "dx11": true,
+      "steam_appid": 1970030,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Epicomic\\Touhou Blooming Soul\\SaveData\\*.json, %USERPROFILE%\\AppData\\LocalLow\\Epicomic\\Touhou Blooming Soul\\SaveData\\SettingData\\"
     },
     "Touhou Chaos of Black Loong": {
       "steam_appid": 915130
@@ -196270,11 +196288,11 @@
       "steam_appid": 438940
     },
     "XCOM 2": {
-      "steam_appid": 268500,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\XCOM2\\XComGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 268500,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\XCOM2\\XComGame\\Config\\"
     },
     "XCOM: Chimera Squad": {
       "steam_appid": 882100,
