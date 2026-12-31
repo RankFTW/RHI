@@ -32,6 +32,7 @@
 
 ### Bug Fixes
 
+- **RTX Video on NVCleanstall / stripped drivers (#310).** When neither the NVIDIA App nor `nvcpl.dll` is available on an RTX GPU, **Settings → Monitors & Display → RTX Video** now falls back to reading and writing the NVIDIA driver's registry settings directly (with an **Apply** button that saves Super Resolution, Video HDR, and status indicators in one elevated step and optionally restarts the graphics driver).
 - **HSF ANR FG no longer detected as game DLSS-G.** Excluded `HSF_anr` from DLSS / Streamline scanning so HSF 0.14's ANR Frame Generation DLL (`nvngx_dlssg.dll`) isn't shown as `FG 0.0.0` or overwritten by DLSS Quick Apply / swaps.
 - **Clips card file sizes.** Fixed clip sizes in Spotlight's **Clips** card appending a stray `1` (`3381 MB` instead of `338.0 MB`), and formatted clips over 1 GB cleanly in GB.
 - **Instant Replay PresentMode thrashing (HWIF / Composed: Flip).** Removed the 1.5-second `SetWindowPos(HWND_TOPMOST)` polling timer from the corner status dots and defaulted both corner indicators to **Off** so games stay in `Hardware: Independent Flip` without DWM composition stutter.

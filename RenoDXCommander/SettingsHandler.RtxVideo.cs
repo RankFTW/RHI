@@ -92,7 +92,8 @@ public partial class SettingsHandler
             return;
         }
         BuildRtxVideoBody(state);
-        StartRtxVideoStatusPoll();
+        if (!state.RegistryOnly)
+            StartRtxVideoStatusPoll();
     }
 
     private static string RvSrStatusText(int status) => status is >= 1 and <= 4
@@ -173,6 +174,11 @@ public partial class SettingsHandler
         grid.Children.Add(divider);
         grid.Children.Add(right);
         _rvBody.Children.Add(grid);
+        if (s.RegistryOnly)
+        {
+            BuildRtxVideoRegistryOnlyBody(left, right, s);
+            return;
+        }
         if (s.Basic)
             _rvBody.Children.Add(new TextBlock
             {
@@ -287,6 +293,107 @@ public partial class SettingsHandler
         }
         foreach (var sl in new[] { peak.Slider, mid.Slider, contrast.Slider, saturation.Slider })
             sl.ValueChanged += (_, _) => SlidersChanged();
+    }
+
+    private void BuildRtxVideoRegistryOnlyBody(StackPanel left, StackPanel right, RtxVideoState s)
+    {
+        if (_rvBody == null) return;
+
+        left.Children.Add(new TextBlock { Text = L("Super Resolution"), Style = FindStyle("SettingsHeadStyle") });
+        int srIndex = s.SrMode switch { 5 => 1, >= 1 and <= 4 => s.SrMode + 1, _ => 0 };
+        var srCombo = RvCombo(RvSrModes, srIndex, L("Super Resolution"),
+            L("Uses AI to upscale video and clean up compression artefacts in supported browsers and players. "
+            + "Auto picks the quality level automatically; the others are fixed quality levels (Very low uses the least GPU)."));
+        var srIndCombo = RvCombo(new[] { N("Off"), N("On") }, s.SrIndicator ? 1 : 0, L("Status indicator"),
+            L("Shows a small RTX VSR label on the video while Super Resolution is working."));
+        left.Children.Add(SettingRow(L("Super Resolution"), srCombo));
+        left.Children.Add(SettingRow(L("Status indicator"), srIndCombo));
+
+        right.Children.Add(new TextBlock { Text = "HDR", Style = FindStyle("SettingsHeadStyle") });
+        var hdrCombo = RvCombo(new[] { N("Off"), N("On") }, s.HdrOn ? 1 : 0, L("Video HDR"),
+            L("Uses AI to turn SDR video into HDR in supported browsers and players. Needs Windows HDR turned on."));
+        var hdrIndCombo = RvCombo(new[] { N("Off"), N("On") }, s.HdrIndicator ? 1 : 0, L("Status indicator"),
+            L("Shows a small RTX HDR label on the video while Video HDR is working."));
+        right.Children.Add(SettingRow("HDR", hdrCombo));
+        right.Children.Add(SettingRow(L("Status indicator"), hdrIndCombo));
+        right.Children.Add(new TextBlock
+        {
+            Text = L("Needs Windows HDR on (Win + Alt + B)."),
+            Style = FindStyle("SettingsHelpStyle"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        var applyBtn = MakeCustomFoldersButton(L("Apply"), primary: true,
+            L("Writes Super Resolution, Video HDR, and status indicator flags directly to the NVIDIA driver's registry (admin) and lets you restart the graphics driver so changes apply immediately."));
+        applyBtn.HorizontalAlignment = HorizontalAlignment.Left;
+        applyBtn.Click += (_, _) =>
+        {
+            int idx = srCombo.SelectedIndex;
+            int mode = idx switch { 0 => 0, 1 => 5, >= 2 => idx - 1, _ => 0 };
+            bool hdrOn = hdrCombo.SelectedIndex == 1;
+            int flags = (srIndCombo.SelectedIndex == 1 ? RtxVideoService.FlagSrIndicator : 0)
+                      | (hdrIndCombo.SelectedIndex == 1 ? RtxVideoService.FlagHdrIndicator : 0);
+            _ = RvSaveRegistryOnlyAsync(mode, hdrOn, flags);
+        };
+        _rvBody.Children.Add(applyBtn);
+
+        _rvBody.Children.Add(new TextBlock
+        {
+            Text = L("NVIDIA Control Panel / App not detected (stripped driver). Click Apply to save changes to the driver's registry (admin) and restart the graphics driver. GPU priority and HDR sliders need the NVIDIA App."),
+            Style = FindStyle("SettingsHelpStyle"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+    }
+
+    private async Task RvSaveRegistryOnlyAsync(int srMode, bool hdrOn, int flags)
+    {
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "RTX Video",
+                Content = new TextBlock
+                {
+                    Text = L("Without the NVIDIA App or Control Panel, the graphics driver reads RTX Video settings from the registry when it starts. RHI saves them with admin rights (Windows asks), then the driver needs a restart: restart it now, or restart Windows later.")
+                        + "\n\n" + L("Restarting the driver turns your screens black for a few seconds and running games may close, "
+                        + "so close them first. Afterwards, close and reopen your browser or video player: until then video "
+                        + "plays without RTX Video.")
+                        + "\n\n" + GSyncMonitorService.OverclockResetNote,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = L("Save and restart driver"),
+                SecondaryButtonText = L("Save only"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = _window.Content?.XamlRoot,
+            };
+            var result = await DialogService.ShowSafeAsync(dialog);
+            if (result == ContentDialogResult.None) return;
+
+            bool restart = result == ContentDialogResult.Primary;
+            if (restart) { _rvRestarting = true; await Task.Delay(300); }
+            bool ok;
+            try
+            {
+                ok = await RtxVideoService.SaveDriverRegistrySettingsAsync(srMode, hdrOn, flags, restart);
+                if (ok && restart) await Task.Delay(15000);
+            }
+            finally { _rvRestarting = false; }
+
+            var message = !ok
+                ? N("RTX Video: settings weren't saved (admin rights were refused or the save failed). See the log for details.")
+                : restart
+                    ? N("RTX Video: the graphics driver restarted with the new settings. Reopen your browser or video player.")
+                    : N("RTX Video: settings saved and will apply after the next Windows restart.");
+            CrashReporter.Log($"[SettingsHandler.RvSaveRegistryOnlyAsync] {message}");
+            _window.ShowStatusBarMessage(L(message), TimeSpan.FromSeconds(12));
+            await LoadRtxVideoCardAsync();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            _rvRestarting = false;
+            CrashReporter.Log($"[SettingsHandler.RvSaveRegistryOnlyAsync] Failed — {ex.Message}");
+        }
     }
 
     private ComboBox RvCombo(string[] items, int selected, string name, string tooltip)

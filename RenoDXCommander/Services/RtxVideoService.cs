@@ -47,7 +47,8 @@ public sealed record RtxVideoState(
     bool SrIndicator,
     bool HdrIndicator,
     bool Basic = false,  // true = the driver's nvcpl.dll: only SrMode, HdrOn, SrStatus and HdrStatus are real
-    int HdrStatus = -1); // 0 inactive, 1 in use right now, -1 unknown (the NVIDIA App's DLL has no HDR status)
+    int HdrStatus = -1,  // 0 inactive, 1 in use right now, -1 unknown (the NVIDIA App's DLL has no HDR status)
+    bool RegistryOnly = false); // true = stripped driver (e.g. NVCleanstall): no NvCpl.dll, read/written via driver registry + GPU restart
 
 public static class RtxVideoService
 {
@@ -311,6 +312,11 @@ public static class RtxVideoService
             if (fallback != null && (fallback.SrSupported || fallback.HdrSupported))
                 return fallback;
         }
+        if (state == null || (!state.SrSupported && !state.HdrSupported))
+        {
+            var reg = ReadRegistryFallback();
+            if (reg != null) return reg;
+        }
         return state;
     }
 
@@ -384,8 +390,118 @@ public static class RtxVideoService
     }
 
     private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    private const string SuperResValue = "_User_Global_VAL_SuperResolution";
+    private const string SuperResXenValue = "_User_Global_XEN_SuperResolution";
+    private const string TrueHdrValue = "_User_Global_VAL_TrueHDR";
+    private const string TrueHdrXenValue = "_User_Global_XEN_TrueHDR";
     private const string FlagsValue = "_User_Global_VAL_RTXVideoFlags";
     private const string FlagsXenValue = "_User_Global_XEN_RTXVideoFlags";
+
+    private static int ReadDriverRegistryDword(string valueName, int defaultValue = 0)
+    {
+        foreach (var key in NvidiaAdapterKeys())
+        {
+            try
+            {
+                using var k = Registry.LocalMachine.OpenSubKey(key);
+                if (k?.GetValue(valueName) is int v) return v;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[RtxVideoService.ReadDriverRegistryDword] {valueName}: {ex.Message}");
+            }
+        }
+        return defaultValue;
+    }
+
+    /// <summary>
+    /// Stripped-driver fallback (e.g. NVCleanstall without NVIDIA containers/Control Panel):
+    /// nvlddmkm.sys still reads _User_Global_VAL_SuperResolution, _User_Global_VAL_TrueHDR and
+    /// _User_Global_VAL_RTXVideoFlags from the adapter's Class key on driver start.
+    /// </summary>
+    private static RtxVideoState? ReadRegistryFallback()
+    {
+        if (!HasRtxGpu() || NvidiaAdapterKeys().Count == 0) return null;
+        int srMode = Math.Clamp(ReadDriverRegistryDword(SuperResValue, 0), 0, 5);
+        bool hdrOn = ReadDriverRegistryDword(TrueHdrValue, 0) != 0;
+        int flags = ReadDriverRegistryDword(FlagsValue, 0);
+        CrashReporter.Log($"[RtxVideoService.ReadRegistryFallback] Stripped driver detected (no NvCpl) — sr={srMode}, hdr={hdrOn}, flags=0x{flags:X}");
+        return new RtxVideoState(
+            SrSupported: true,
+            SrMode: srMode,
+            SrGpuPriority: 0,
+            SrStatus: 0,
+            HdrSupported: true,
+            HdrOn: hdrOn,
+            HdrPeak: 0,
+            HdrMiddleGrey: 0,
+            HdrContrast: 0,
+            HdrSaturation: 0,
+            HdrPeakMin: 0,
+            HdrPeakMax: 0,
+            SrIndicator: (flags & FlagSrIndicator) != 0,
+            HdrIndicator: (flags & FlagHdrIndicator) != 0,
+            Basic: true,
+            HdrStatus: -1,
+            RegistryOnly: true);
+    }
+
+    /// <summary>
+    /// Stripped-driver mode: writes Super Resolution, Video HDR, and status indicator flags directly
+    /// to every NVIDIA adapter's Class registry key in one elevated PowerShell call, and optionally
+    /// restarts the GPU via pnputil so nvlddmkm.sys picks them up immediately.
+    /// </summary>
+    public static async Task<bool> SaveDriverRegistrySettingsAsync(int srMode, bool hdrOn, int flags, bool restartGpu)
+    {
+        srMode = Math.Clamp(srMode, 0, 5);
+        int hdrVal = hdrOn ? DRV_HDR_ON_VALUE : 0;
+        var keys = NvidiaAdapterKeys();
+        if (keys.Count == 0)
+        {
+            CrashReporter.Log("[RtxVideoService.SaveDriverRegistrySettingsAsync] No NVIDIA adapter key found");
+            return false;
+        }
+        var sb = new StringBuilder("$ErrorActionPreference = 'Stop'\n");
+        foreach (var key in keys)
+        {
+            string path = "HKLM:\\" + key.Replace("'", "''");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{SuperResValue}' -PropertyType DWord -Value {srMode} -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{SuperResXenValue}' -PropertyType DWord -Value ([int]-2147483647) -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{TrueHdrValue}' -PropertyType DWord -Value {hdrVal} -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{TrueHdrXenValue}' -PropertyType DWord -Value ([int]-2147483647) -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{FlagsValue}' -PropertyType DWord -Value {flags} -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{FlagsXenValue}' -PropertyType DWord -Value ([int]-2147483647) -Force | Out-Null\n");
+        }
+        string? deviceId = restartGpu
+            ? GpuInfoService.GetNvidiaAdapters().FirstOrDefault(a => !string.IsNullOrEmpty(a.PnpDeviceId))?.PnpDeviceId
+            : null;
+        if (deviceId != null)
+            sb.Append($"& pnputil.exe /restart-device '{deviceId.Replace("'", "''")}' | Out-Null\nexit $LASTEXITCODE\n");
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "
+                    + Convert.ToBase64String(Encoding.Unicode.GetBytes(sb.ToString())),
+                Verb = "runas",
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            };
+            using var p = Process.Start(psi);
+            if (p == null) return false;
+            await p.WaitForExitAsync().ConfigureAwait(false);
+            CrashReporter.Log($"[RtxVideoService.SaveDriverRegistrySettingsAsync] sr={srMode}, hdr={hdrOn}, flags=0x{flags:X}, restart={deviceId != null}, exit={p.ExitCode}");
+            return ReadDriverRegistryDword(SuperResValue, -1) == srMode
+                && (ReadDriverRegistryDword(TrueHdrValue, 0) != 0) == hdrOn
+                && ReadDriverRegistryDword(FlagsValue, -1) == flags;
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            CrashReporter.Log($"[RtxVideoService.SaveDriverRegistrySettingsAsync] Not elevated / failed — {ex.Message}");
+            return false;
+        }
+    }
 
     /// <summary>The NVIDIA adapters' driver keys (relative to HKLM), e.g. SYSTEM\...\Class\{4d36e968-...}\0000.</summary>
     private static List<string> NvidiaAdapterKeys()
