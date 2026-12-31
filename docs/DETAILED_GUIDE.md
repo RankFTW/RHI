@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.7. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.9. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 Also available in [Français](guide/fr.md) (translated by Ilithy).
 
