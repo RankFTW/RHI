@@ -11,9 +11,10 @@ internal static class CaptureSoundHelper
     private const uint SND_NODEFAULT = 0x0002;
     private const uint SND_MEMORY = 0x0004;
 
-    private static readonly byte[] DingWav = BuildDingWav();
+    private static readonly byte[] DingWav = BuildChimeWav(880.0, 1318.51, 210);
+    private static readonly byte[] OffWav  = BuildChimeWav(523.25, 392.0, 180);
 
-    /// <summary>Plays a gentle completion ding asynchronously (non-blocking).</summary>
+    /// <summary>Plays a gentle completion / armed ding asynchronously (non-blocking).</summary>
     public static void PlayDing()
     {
         try
@@ -26,10 +27,22 @@ internal static class CaptureSoundHelper
         }
     }
 
-    private static byte[] BuildDingWav()
+    /// <summary>Plays a softer lower-pitched chime when toggling Instant Replay off.</summary>
+    public static void PlayOff()
+    {
+        try
+        {
+            PlaySound(OffWav, IntPtr.Zero, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[CaptureSoundHelper] PlayOff failed — {ex.Message}");
+        }
+    }
+
+    private static byte[] BuildChimeWav(double f1, double f2, int durationMs)
     {
         const int sampleRate = 44100;
-        const int durationMs = 210;
         int samples = sampleRate * durationMs / 1000;
         int dataBytes = samples * 2; // 16-bit mono PCM
         var wav = new byte[44 + dataBytes];
@@ -52,9 +65,7 @@ internal static class CaptureSoundHelper
         bw.Write("data"u8);
         bw.Write(dataBytes);
 
-        // Soft two-harmonic bell chime (A5 880 Hz + E6 1318.5 Hz) with fast attack and exponential decay
-        const double f1 = 880.0;
-        const double f2 = 1318.51;
+        // Soft two-harmonic bell chime with fast attack and exponential decay
         for (int i = 0; i < samples; i++)
         {
             double t = (double)i / sampleRate;

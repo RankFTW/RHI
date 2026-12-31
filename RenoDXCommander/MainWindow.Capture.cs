@@ -21,6 +21,7 @@ public sealed partial class MainWindow
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _captureAutoArmTimer;
     private int _autoArmedGamePid;
     private string? _autoArmedGameName;
+    private bool _replayManuallyPaused;
 
     internal bool CaptureRecordHotkeyActive => _overlayHotkey?.IsCaptureRecordRegistered == true;
     internal bool CaptureReplaySaveHotkeyActive => _overlayHotkey?.IsCaptureReplaySaveRegistered == true;
@@ -376,10 +377,14 @@ public sealed partial class MainWindow
         {
             if (svc.LastStatus.ReplayArmed)
             {
+                _replayManuallyPaused = true;
                 var stopped = await svc.StopReplayAsync();
+                if (stopped.Ok && ViewModel.Settings.CaptureSoundEnabled)
+                    CaptureSoundHelper.PlayOff();
                 ViewModel.StatusText = stopped.Ok ? L("Instant Replay stopped.") : stopped.Error ?? L("Couldn't stop replay.");
                 return stopped;
             }
+            _replayManuallyPaused = false;
             var started = await svc.StartReplayAsync(BuildCaptureStartOptions());
             if (started.Ok && ViewModel.Settings.CaptureSoundEnabled)
                 CaptureSoundHelper.PlayDing();
@@ -430,6 +435,7 @@ public sealed partial class MainWindow
             _captureAutoArmTimer?.Stop();
             _autoArmedGamePid = 0;
             _autoArmedGameName = null;
+            _replayManuallyPaused = false;
             return;
         }
         if (_captureAutoArmTimer == null && DispatcherQueue != null)
@@ -483,7 +489,9 @@ public sealed partial class MainWindow
         }
 
         bool anyRunning = rhiRunning || _autoArmedGamePid > 0;
-        if (anyRunning && !svc.LastStatus.ReplayArmed)
+        if (!anyRunning)
+            _replayManuallyPaused = false;
+        if (anyRunning && !svc.LastStatus.ReplayArmed && !_replayManuallyPaused)
         {
             _ = Task.Run(async () =>
             {

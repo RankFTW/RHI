@@ -237,7 +237,7 @@ struct Commands {
             if (start &&
                 (k == L"codec" || k == L"fps" || k == L"maxHeight" || k == L"bitrateMbps" ||
                  k == L"captureAudio" || k == L"audioCodec" || k == L"audioBitrateKbps" ||
-                 k == L"fullRange" ||
+                 k == L"surround" || k == L"fullRange" ||
                  k == L"captureMic" || k == L"micDeviceId" ||
                  k == L"separateMicTrack" || k == L"maxFileSizeMb"))
                 continue;
