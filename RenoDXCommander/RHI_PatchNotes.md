@@ -36,7 +36,7 @@
 ### Changes
 
 - **More flexible capture hotkeys & Instant Replay toggle.**
-  - **Toggle Instant Replay hotkey (Shift + Alt + F10):** Arm or stop Instant Replay on the fly without opening a menu — plays the confirmation ding when toggled on.
+  - **Toggle Instant Replay hotkey (Shift + Alt + F10):** Arm or stop Instant Replay on the fly without opening a menu — plays a chime for both on and off, and keeps Replay paused for the current game session when manually stopped.
   - **Single-key bindings & Esc to unbind:** Capture hotkeys now accept standalone keys (`Print Screen`, `Page Up`, `Page Down`, `Home`, `End`, `Insert`, `Delete`, `F1–F24`, and Numpad keys) without needing `Ctrl` or `Alt`. Press `Esc` in any capture hotkey box to unbind it (`None`), or `Backspace` to reset it to default.
   - **Max file size trim hint:** The Capture status bar now lets you know when your **Max file size** cap will shorten your chosen replay duration at the current bitrate.
 - **NR Nexus 3.0 settings.** The NR Nexus cog and CLI config now support NR Nexus 3.0's Auto fullscreen, automatic FG input, Scene Feed, and Frayxel-FG options without overwriting your other choices (older NR Nexus versions keep their own options).
@@ -50,6 +50,7 @@
   - **Smoother gameplay without stutter:** Removed periodic focus/topmost refreshes from the corner status dots and defaulted both corner indicators to **Off**, keeping games in Hardware Independent Flip without compositor stutter.
   - **Full-length, clean replay clips & working FLAC audio:** Added extra buffer headroom and strict keyframe cut points so saved replays consistently match your chosen duration without visual glitches, and fixed **Lossless (FLAC)** recordings saving with a silent audio track.
   - **Consistent per-game folder names & clip file sizes:** Capture clips and RHI Pictures now strip invalid characters like colons instead of replacing them with underscores (matching ReShade's folder naming and automatically merging any older underscore folders), and fixed Spotlight's **Clips** card showing a stray `1` in file sizes while formatting clips over 1 GB cleanly in GB.
+- **Individual custom shader folder selection & file exclusions (#312).** Selecting individual folders inside your Custom shaders folder now deploys only the chosen folders and remembers per-folder file exclusions reliably (thanks to Starodubysko).
 - **RTX Video on stripped / NVCleanstall drivers (#310).** When neither the NVIDIA App nor NVIDIA Control Panel is installed on an RTX GPU, **Settings → Monitors & Display → RTX Video** now works directly through the driver's registry with an **Apply** button (and optional graphics driver restart).
 - **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a white background behind white text on PCs using Windows Light Mode.
 - **HSF ANR no longer detected as DLSS-G.** Excluded HSF's `HSF_anr` folder from DLSS scanning so ANR's DLL is never shown as `FG 0.0.0` or overwritten by DLSS Quick Apply.
