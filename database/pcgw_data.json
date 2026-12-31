@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56411,
-  "generated": "2026-12-31T00:41:03Z",
+  "game_count": 56412,
+  "generated": "2026-12-31T06:37:51Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -28473,6 +28473,9 @@
     "Castle of the Winds": {
       "config_path": "<path-to-game>"
     },
+    "Castle of the Winds (2026)": {
+      "steam_appid": 4313160
+    },
     "Castle on the Coast": {
       "steam_appid": 1341900,
       "config_path": "<path-to-game>\\CastleOnTheCoast\\Saved\\SaveGames\\",
@@ -36775,10 +36778,10 @@
       "engine": "Unity"
     },
     "Crime Boss: Rockay City": {
-      "steam_appid": 2933080,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\CrimeBoss\\Steam\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 2933080,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Saved Games\\CrimeBoss\\Steam\\Saved\\Config\\WindowsNoEditor"
     },
     "Crime Cities": {
       "steam_appid": 1112570,
@@ -55038,7 +55041,8 @@
       "steam_appid": 965120
     },
     "Enforcer: Police Crime Action": {
-      "steam_appid": 318220
+      "steam_appid": 318220,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\OdinGameStudio\\Enforcer\\DATA_Config\\pcconfig.xml"
     },
     "Engare": {
       "steam_appid": 415170
@@ -112463,8 +112467,8 @@
     },
     "Need for Speed: Underground 2": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Underground 2\\",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Underground 2\\"
     },
     "Need for Speed: World": {
       "dx9": true,
@@ -141643,10 +141647,10 @@
       "engine": "SCUMM"
     },
     "Sam & Max Save the World": {
-      "steam_appid": 901660,
       "dx9": true,
-      "config_path": "<path-to-game>\\<episode name>\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\<episode name>\\prefs.prop",
-      "engine": "Telltale Tool"
+      "steam_appid": 901660,
+      "engine": "Telltale Tool",
+      "config_path": "<path-to-game>\\<episode name>\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\<episode name>\\prefs.prop"
     },
     "Sam & Max Save the World (2020)": {
       "steam_appid": 1440440,
@@ -145163,10 +145167,10 @@
       "engine": "Unity"
     },
     "Shadowrun: Hong Kong": {
-      "steam_appid": 346940,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Harebrained Schemes\\SRHK",
-      "engine": "Unity"
+      "steam_appid": 346940,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Harebrained Schemes\\SRHK"
     },
     "Shadows": {
       "steam_appid": 563380
@@ -151418,16 +151422,16 @@
       "config_path": "%USERPROFILE%\\Documents\\SEGA Mega Drive Classics\\setup.dat, %USERPROFILE%\\Documents\\SEGA Genesis Classics\\setup.dat"
     },
     "Sonic the Hedgehog (mobile decompilation)": {
-      "config_path": "<path-to-game>\\settings.ini, <path-to-game>\\mods\\modconfig.ini",
-      "engine": "Retro Engine"
+      "engine": "Retro Engine",
+      "config_path": "<path-to-game>\\settings.ini, <path-to-game>\\mods\\modconfig.ini"
     },
     "Sonic the Hedgehog 2": {
       "steam_appid": 71163,
       "config_path": "%USERPROFILE%\\Documents\\SEGA Mega Drive Classics\\setup.dat, %USERPROFILE%\\Documents\\SEGA Genesis Classics\\setup.dat"
     },
     "Sonic the Hedgehog 2 (mobile decompilation)": {
-      "config_path": "<path-to-game>\\settings.ini, <path-to-game>\\mods\\modconfig.ini",
-      "engine": "Retro Engine"
+      "engine": "Retro Engine",
+      "config_path": "<path-to-game>\\settings.ini, <path-to-game>\\mods\\modconfig.ini"
     },
     "Sonic the Hedgehog 4: Episode I": {
       "steam_appid": 202530,
@@ -153882,10 +153886,12 @@
     },
     "Spica, Chinatsu and Haruka's Enchanting, Marvelous, and quite frankly Elaborate quest to save their (cute) girlfriend!!!": {},
     "Spice & Wolf VR": {
+      "dx11": true,
       "steam_appid": 1065970,
       "engine": "Unity"
     },
     "Spice & Wolf VR 2": {
+      "dx11": true,
       "steam_appid": 1348700,
       "engine": "Unity"
     },
@@ -153964,10 +153970,10 @@
       "engine": "Unreal Engine 4"
     },
     "Spider-Man: Shattered Dimensions": {
-      "steam_appid": 231990,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Activision\\Spider-Man (TM) SD\\Settings",
-      "engine": "Goliath Engine"
+      "steam_appid": 231990,
+      "engine": "Goliath Engine",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Activision\\Spider-Man (TM) SD\\Settings"
     },
     "Spider-Man: The Sinister Six": {
       "engine": "Hypno"
