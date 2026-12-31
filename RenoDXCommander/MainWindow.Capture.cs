@@ -67,9 +67,11 @@ public sealed partial class MainWindow
         {
             _overlayHotkey.UnregisterCaptureRecord();
             _overlayHotkey.UnregisterCaptureReplaySave();
+            _overlayHotkey.UnregisterCaptureToggleReplay();
             _overlayHotkey.UnregisterCaptureOverlay();
             _overlayHotkey.UnregisterCaptureRegionRecord();
             _overlayHotkey.UnregisterCaptureSnipImage();
+            _overlayHotkey.UnregisterCaptureScreenshot();
             DismissRegionBorder();
             _captureIndicator?.Update(false, false, st.CaptureIndicatorCorner);
             var cap = App.Services.GetRequiredService<ICaptureService>();
@@ -89,11 +91,15 @@ public sealed partial class MainWindow
             ToggleCaptureRecordingAsync().SafeFireAndForget("MainWindow.CaptureRecordHotkey"));
         _overlayHotkey.RegisterCaptureReplaySave(st.CaptureReplaySaveHotkey, () =>
             SaveCaptureReplayAsync().SafeFireAndForget("MainWindow.CaptureReplayHotkey"));
+        _overlayHotkey.RegisterCaptureToggleReplay(st.CaptureToggleReplayHotkey, () =>
+            ToggleCaptureReplayAsync().SafeFireAndForget("MainWindow.CaptureToggleReplayHotkey"));
         _overlayHotkey.RegisterCaptureOverlay(st.CaptureOverlayHotkey, ToggleCaptureFlyout);
         _overlayHotkey.RegisterCaptureRegionRecord(st.CaptureRegionRecordHotkey, () =>
             StartRegionRecordingAsync().SafeFireAndForget("MainWindow.CaptureRegionRecordHotkey"));
         _overlayHotkey.RegisterCaptureSnipImage(st.CaptureSnipImageHotkey, () =>
             SnipScreenshotAsync().SafeFireAndForget("MainWindow.CaptureSnipImageHotkey"));
+        _overlayHotkey.RegisterCaptureScreenshot(st.CaptureScreenshotHotkey, () =>
+            TakeInstantScreenshotAsync().SafeFireAndForget("MainWindow.CaptureScreenshotHotkey"));
 
         UpdateCaptureIndicator(svc.LastStatus);
 
@@ -299,6 +305,38 @@ public sealed partial class MainWindow
         finally { _captureBusy = false; }
     }
 
+    /// <summary>
+    /// Takes an instant full-window (or full-monitor) HDR/SDR PNG screenshot without region selection,
+    /// saves it to the Screenshots folder, copies it to the clipboard, and chimes if sound is enabled.
+    /// </summary>
+    internal async Task<CaptureScreenshotResult> TakeInstantScreenshotAsync()
+    {
+        var svc = App.Services.GetRequiredService<ICaptureService>();
+        if (_captureBusy) return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "busy", L("Capture is busy."));
+        _captureBusy = true;
+        try
+        {
+            var (gameName, hwnd) = ResolveCaptureTarget();
+            var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CaptureOutputFolder, gameName);
+            var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(hwnd));
+            if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
+            {
+                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: true);
+                if (ViewModel.Settings.CaptureSoundEnabled)
+                    CaptureSoundHelper.PlayDing();
+                ViewModel.StatusText = res.Hdr
+                    ? L("Saved HDR PNG ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath))
+                    : L("Saved screenshot ({0}×{1}) & copied to clipboard → {2}", res.Width, res.Height, Path.GetFileName(res.OutputPath));
+            }
+            else
+            {
+                ViewModel.StatusText = res.Error ?? L("Couldn't capture screenshot.");
+            }
+            return res;
+        }
+        finally { _captureBusy = false; }
+    }
+
     private void DismissRegionBorder()
     {
         var b = Interlocked.Exchange(ref _regionBorderOverlay, null);
@@ -319,6 +357,8 @@ public sealed partial class MainWindow
                 return stopped;
             }
             var started = await svc.StartReplayAsync(BuildCaptureStartOptions());
+            if (started.Ok && ViewModel.Settings.CaptureSoundEnabled)
+                CaptureSoundHelper.PlayDing();
             ViewModel.StatusText = started.Ok ? L("Instant Replay armed.") : started.Error ?? L("Couldn't start replay.");
             return started;
         }

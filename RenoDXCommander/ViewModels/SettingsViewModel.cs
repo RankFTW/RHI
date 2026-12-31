@@ -287,16 +287,21 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _captureIndicatorCorner = Services.CaptureProtocol.CornerBottomRight;
     [ObservableProperty] private bool _captureSoundEnabled = true;
     [ObservableProperty] private bool _captureSaveSnipToDisk = true;
+    public const string UnboundHotkey = "none";
     public const string DefaultCaptureRecordHotkey = "120,0,0,1";        // Alt + F9
     public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1";    // Alt + F10
+    public const string DefaultCaptureToggleReplayHotkey = "121,0,1,1";  // Shift + Alt + F10
     public const string DefaultCaptureOverlayHotkey = "90,0,0,1";        // Alt + Z
     public const string DefaultCaptureRegionRecordHotkey = "120,0,1,1";  // Shift + Alt + F9
     public const string DefaultCaptureSnipImageHotkey = "83,0,1,1";      // Shift + Alt + S
+    public const string DefaultCaptureScreenshotHotkey = "112,0,0,1";    // Alt + F1
     [ObservableProperty] private string _captureRecordHotkey = DefaultCaptureRecordHotkey;
     [ObservableProperty] private string _captureReplaySaveHotkey = DefaultCaptureReplaySaveHotkey;
+    [ObservableProperty] private string _captureToggleReplayHotkey = DefaultCaptureToggleReplayHotkey;
     [ObservableProperty] private string _captureOverlayHotkey = DefaultCaptureOverlayHotkey;
     [ObservableProperty] private string _captureRegionRecordHotkey = DefaultCaptureRegionRecordHotkey;
     [ObservableProperty] private string _captureSnipImageHotkey = DefaultCaptureSnipImageHotkey;
+    [ObservableProperty] private string _captureScreenshotHotkey = DefaultCaptureScreenshotHotkey;
 
     /// <summary>
     /// Effective Quick Switch hotkey: the user's custom combo, or the Overlay hotkey with Ctrl added
@@ -871,9 +876,11 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureSaveSnipToDisk", out var csstdVal)) CaptureSaveSnipToDisk = csstdVal != "false";
         if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
         if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
+        if (s.TryGetValue("CaptureToggleReplayHotkey", out var ctrhVal) && !string.IsNullOrWhiteSpace(ctrhVal)) CaptureToggleReplayHotkey = ctrhVal;
         if (s.TryGetValue("CaptureOverlayHotkey", out var cohVal) && !string.IsNullOrWhiteSpace(cohVal)) CaptureOverlayHotkey = cohVal;
         if (s.TryGetValue("CaptureRegionRecordHotkey", out var crrhVal) && !string.IsNullOrWhiteSpace(crrhVal)) CaptureRegionRecordHotkey = crrhVal;
         if (s.TryGetValue("CaptureSnipImageHotkey", out var csihVal) && !string.IsNullOrWhiteSpace(csihVal)) CaptureSnipImageHotkey = csihVal;
+        if (s.TryGetValue("CaptureScreenshotHotkey", out var cshVal) && !string.IsNullOrWhiteSpace(cshVal)) CaptureScreenshotHotkey = cshVal;
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
         if (s.TryGetValue("SpotlightListPosition", out var slpVal))
             SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
@@ -1206,9 +1213,11 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureSaveSnipToDisk"] = CaptureSaveSnipToDisk ? "true" : "false";
         s["CaptureRecordHotkey"] = CaptureRecordHotkey;
         s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
+        s["CaptureToggleReplayHotkey"] = CaptureToggleReplayHotkey;
         s["CaptureOverlayHotkey"] = CaptureOverlayHotkey;
         s["CaptureRegionRecordHotkey"] = CaptureRegionRecordHotkey;
         s["CaptureSnipImageHotkey"] = CaptureSnipImageHotkey;
+        s["CaptureScreenshotHotkey"] = CaptureScreenshotHotkey;
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
         if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");

@@ -32,12 +32,13 @@ internal static class TuneExtraIds
     public const string HdrBridge    = "HdrBridge";
     public const string UnityBridge  = "UnityUpscalerBridge";
     public const string Dxvk         = "DXVK";
-    public const string DgVoodoo     = "dgVoodoo2";
-    public const string AntiDeadzone = "AntiDeadzone";
+    public const string DgVoodoo      = "dgVoodoo2";
+    public const string AntiDeadzone  = "AntiDeadzone";
+    public const string AnrStandalone = "AnrStandalone";
 
     public static readonly IReadOnlyList<string> All = new[]
     {
-        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo, UnityBridge, AntiDeadzone,
+        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo, UnityBridge, AntiDeadzone, AnrStandalone,
     };
 }
 
@@ -61,9 +62,10 @@ public partial class DetailPanelBuilder
         TuneExtraIds.HdrBridge    => "HDR Bridge",
         TuneExtraIds.UnityBridge  => UnityBridgeService.DisplayName,
         TuneExtraIds.Dxvk         => "DXVK",
-        TuneExtraIds.DgVoodoo     => "dgVoodoo2",
-        TuneExtraIds.AntiDeadzone => AntiDeadzoneService.Name,
-        _                         => id,
+        TuneExtraIds.DgVoodoo      => "dgVoodoo2",
+        TuneExtraIds.AntiDeadzone  => AntiDeadzoneService.Name,
+        TuneExtraIds.AnrStandalone => AnrStandaloneService.DisplayName,
+        _                          => id,
     };
 
     internal static string TuneExtraOptionLabel(string id) => id switch
@@ -160,6 +162,11 @@ public partial class DetailPanelBuilder
                 if (card.IsDxvkBlacklisted) return L("Anti-cheat game");
                 if (XboxPaths.IsWindowsApps(installPath)) return L("Not available here");
                 return null;
+            case TuneExtraIds.AnrStandalone:
+                if (card.IsDxvkBlacklisted) return L("Anti-cheat game");
+                if (card.Is32Bit) return L("ANR (Standalone) requires a 64-bit DirectX 12 or Vulkan game.");
+                if (XboxPaths.IsWindowsApps(installPath)) return L("Not available here");
+                return Conflict(ExtraKind.AnrStandalone);
             default:
                 return L("Unknown extra '{0}'.", id);
         }
@@ -204,6 +211,8 @@ public partial class DetailPanelBuilder
                 return App.Services.GetRequiredService<DgVoodooService>().IsDeployed(installPath);
             case TuneExtraIds.AntiDeadzone:
                 return AntiDeadzoneService.Detect(installPath) != null;
+            case TuneExtraIds.AnrStandalone:
+                return AnrStandaloneService.IsInstalledIn(installPath);
             default:
                 return false;
         }
@@ -489,6 +498,15 @@ public partial class DetailPanelBuilder
                 }
                 return await vm.ChangeAntiDeadzoneAsync(card, name, vm.Settings.GetDefaultAntiDeadzoneSettings());
             }
+            case TuneExtraIds.AnrStandalone:
+            {
+                var st = vm.Settings;
+                if (!AnrStandaloneService.IsInstalledIn(installPath)
+                    && !await ShowClosedSourceNoticeAsync("Apex Neural Rendering (ANR)", "Apex Compute",
+                        () => st.AnrFgClosedSourceDismissed, () => st.AnrFgClosedSourceDismissed = true, xamlRoot))
+                    return TuneCancelled;
+                return await vm.InstallAnrStandaloneAsync(card);
+            }
             default:
                 return L("Unknown extra '{0}'.", id);
         }
@@ -591,6 +609,9 @@ public partial class DetailPanelBuilder
                     break;
                 case TuneExtraIds.AntiDeadzone:
                     result = await vm.ChangeAntiDeadzoneAsync(card, remove: true);
+                    break;
+                case TuneExtraIds.AnrStandalone:
+                    result = await vm.UninstallAnrStandaloneAsync(card);
                     break;
                 default:
                     result = L("Unknown extra '{0}'.", id);

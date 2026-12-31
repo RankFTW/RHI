@@ -30,6 +30,7 @@ internal static class ExtraIds
     public const string DgVoodoo = TuneExtraIds.DgVoodoo;
     public const string Gyro = "Gyro4All";
     public const string AntiDeadzone = TuneExtraIds.AntiDeadzone;
+    public const string AnrStandalone = TuneExtraIds.AnrStandalone;
     public const string CustomDlls = "CustomDlls";
 }
 

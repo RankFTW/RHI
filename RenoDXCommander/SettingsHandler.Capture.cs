@@ -37,9 +37,11 @@ public partial class SettingsHandler
     private ComboBox? _captureSaveSnipCombo;
     private TextBox? _captureRecordHotkeyBox;
     private TextBox? _captureReplayHotkeyBox;
+    private TextBox? _captureToggleReplayHotkeyBox;
     private TextBox? _captureOverlayHotkeyBox;
     private TextBox? _captureRegionRecordHotkeyBox;
     private TextBox? _captureSnipImageHotkeyBox;
+    private TextBox? _captureScreenshotHotkeyBox;
     private TextBlock? _captureFolderText;
     private Button? _captureResetFolderBtn;
     private TextBlock? _captureStatusText;
@@ -408,7 +410,7 @@ public partial class SettingsHandler
         sepMicCell.Child = _captureSeparateMicCombo;
         right.Children.Add(sepMicRow);
 
-        var sndTip = L("Plays a short ding sound when a screenshot snip, snipped video, or Instant Replay finishes saving.");
+        var sndTip = L("Plays a short ding sound when a screenshot snip, snipped video, or Instant Replay finishes saving, and when Instant Replay is toggled on.");
         var sndRow = AddTip(MakeSettingRow(L("Snip / clip sound"), out var sndCell), sndTip);
         _captureSoundCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureSoundEnabled ? 1 : 0, i =>
         {
@@ -468,20 +470,43 @@ public partial class SettingsHandler
 
         AddGroupHeader(right, L("Hotkeys"));
 
-        TextBox MakeCaptureHotkeyBox(string initial, string name, string tip, Action<string> save)
+        static string FormatCaptureHotkey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+
+        TextBox MakeCaptureHotkeyBox(string initial, string defaultVal, string name, string tip, Action<string> save)
         {
             var box = new TextBox
             {
-                Text = HotkeyManager.FormatHotkeyDisplay(initial),
+                Text = FormatCaptureHotkey(initial),
                 IsReadOnly = true,
                 FontSize = 12,
                 MinWidth = 140,
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, name);
-            ToolTipService.SetToolTip(box, tip);
+            ToolTipService.SetToolTip(box, tip + " " + L("Press Esc to unbind (None), or Backspace to reset to default."));
             box.PreviewKeyDown += (s, e) =>
             {
                 var key = e.Key;
+                if (key == Windows.System.VirtualKey.Escape)
+                {
+                    e.Handled = true;
+                    save(ViewModels.SettingsViewModel.UnboundHotkey);
+                    box.Text = L("None");
+                    _window.ApplyCaptureSettings();
+                    UpdateCaptureStatus();
+                    return;
+                }
+                if (key == Windows.System.VirtualKey.Back)
+                {
+                    e.Handled = true;
+                    save(defaultVal);
+                    box.Text = FormatCaptureHotkey(defaultVal);
+                    _window.ApplyCaptureSettings();
+                    UpdateCaptureStatus();
+                    return;
+                }
                 if (IsModifierKey(key) || IsHotkeyBoxPassThroughKey(key)) return;
                 e.Handled = true;
                 bool shift = IsKeyDown(Windows.System.VirtualKey.Shift);
@@ -495,7 +520,7 @@ public partial class SettingsHandler
                 if (!ctrl && !alt && !(shift && vk >= 112 && vk <= 135) && !(standaloneAllowed && !shift)) return;
                 var val = HotkeyManager.BuildHotkeyString(vk, shift, ctrl, alt);
                 save(val);
-                box.Text = HotkeyManager.FormatHotkeyDisplay(val);
+                box.Text = FormatCaptureHotkey(val);
                 _window.ApplyCaptureSettings();
                 UpdateCaptureStatus();
             };
@@ -504,7 +529,7 @@ public partial class SettingsHandler
 
         var ovKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Opens the Recording & Instant Replay flyout directly over your game without opening the full RHI Overlay (default: Alt + Z).");
         var ovKeyRow = AddTip(MakeSettingRow(L("Recording menu hotkey"), out var ovKeyCell), ovKeyTip);
-        _captureOverlayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureOverlayHotkey, L("Recording menu hotkey"), ovKeyTip, v =>
+        _captureOverlayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureOverlayHotkey, ViewModels.SettingsViewModel.DefaultCaptureOverlayHotkey, L("Recording menu hotkey"), ovKeyTip, v =>
         {
             st.CaptureOverlayHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -514,7 +539,7 @@ public partial class SettingsHandler
 
         var recKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Starts or stops manual gameplay recording.");
         var recKeyRow = AddTip(MakeSettingRow(L("Record hotkey"), out var recKeyCell), recKeyTip);
-        _captureRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRecordHotkey, L("Record hotkey"), recKeyTip, v =>
+        _captureRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRecordHotkey, ViewModels.SettingsViewModel.DefaultCaptureRecordHotkey, L("Record hotkey"), recKeyTip, v =>
         {
             st.CaptureRecordHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -524,7 +549,7 @@ public partial class SettingsHandler
 
         var repKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Saves the rolling Instant Replay buffer to an MP4 clip.");
         var repKeyRow = AddTip(MakeSettingRow(L("Save replay hotkey"), out var repKeyCell), repKeyTip);
-        _captureReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureReplaySaveHotkey, L("Save replay hotkey"), repKeyTip, v =>
+        _captureReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureReplaySaveHotkey, ViewModels.SettingsViewModel.DefaultCaptureReplaySaveHotkey, L("Save replay hotkey"), repKeyTip, v =>
         {
             st.CaptureReplaySaveHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -532,9 +557,19 @@ public partial class SettingsHandler
         repKeyCell.Child = _captureReplayHotkeyBox;
         right.Children.Add(repKeyRow);
 
+        var togRepKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Arms or stops Instant Replay on the fly (chimes when toggled on if sound is enabled).");
+        var togRepKeyRow = AddTip(MakeSettingRow(L("Toggle replay hotkey"), out var togRepKeyCell), togRepKeyTip);
+        _captureToggleReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureToggleReplayHotkey, ViewModels.SettingsViewModel.DefaultCaptureToggleReplayHotkey, L("Toggle replay hotkey"), togRepKeyTip, v =>
+        {
+            st.CaptureToggleReplayHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        togRepKeyCell.Child = _captureToggleReplayHotkeyBox;
+        right.Children.Add(togRepKeyRow);
+
         var regKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to record just that region; saves to your folder and copies to clipboard when stopped.");
         var regKeyRow = AddTip(MakeSettingRow(L("Record region hotkey"), out var regKeyCell), regKeyTip);
-        _captureRegionRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRegionRecordHotkey, L("Record region hotkey"), regKeyTip, v =>
+        _captureRegionRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRegionRecordHotkey, ViewModels.SettingsViewModel.DefaultCaptureRegionRecordHotkey, L("Record region hotkey"), regKeyTip, v =>
         {
             st.CaptureRegionRecordHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -544,13 +579,23 @@ public partial class SettingsHandler
 
         var snipKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to save an HDR PNG (or SDR PNG) and copy it straight to the clipboard.");
         var snipKeyRow = AddTip(MakeSettingRow(L("Snip image hotkey"), out var snipKeyCell), snipKeyTip);
-        _captureSnipImageHotkeyBox = MakeCaptureHotkeyBox(st.CaptureSnipImageHotkey, L("Snip image hotkey"), snipKeyTip, v =>
+        _captureSnipImageHotkeyBox = MakeCaptureHotkeyBox(st.CaptureSnipImageHotkey, ViewModels.SettingsViewModel.DefaultCaptureSnipImageHotkey, L("Snip image hotkey"), snipKeyTip, v =>
         {
             st.CaptureSnipImageHotkey = v;
             ViewModel.SaveSettingsPublic();
         });
         snipKeyCell.Child = _captureSnipImageHotkeyBox;
         right.Children.Add(snipKeyRow);
+
+        var shotKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Instantly captures a full-window or full-monitor HDR PNG (or SDR PNG), saves it to your Screenshots folder, and copies it to the clipboard (default: Alt + F1).");
+        var shotKeyRow = AddTip(MakeSettingRow(L("Screenshot hotkey"), out var shotKeyCell), shotKeyTip);
+        _captureScreenshotHotkeyBox = MakeCaptureHotkeyBox(st.CaptureScreenshotHotkey, ViewModels.SettingsViewModel.DefaultCaptureScreenshotHotkey, L("Screenshot hotkey"), shotKeyTip, v =>
+        {
+            st.CaptureScreenshotHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        shotKeyCell.Child = _captureScreenshotHotkeyBox;
+        right.Children.Add(shotKeyRow);
 
         body.Children.Add(columns);
 
@@ -770,11 +815,17 @@ public partial class SettingsHandler
         if (_captureReplayOnlyInGameCombo != null) _captureReplayOnlyInGameCombo.SelectedIndex = st.CaptureReplayOnlyInGame ? 1 : 0;
         if (_captureFolderText != null) _captureFolderText.Text = EffectiveCaptureFolder();
         if (_captureResetFolderBtn != null) _captureResetFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CaptureOutputFolder) ? Visibility.Collapsed : Visibility.Visible;
-        if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey);
-        if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey);
-        if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey);
-        if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRegionRecordHotkey);
-        if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureSnipImageHotkey);
+        static string FmtKey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+        if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = FmtKey(st.CaptureRecordHotkey);
+        if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = FmtKey(st.CaptureReplaySaveHotkey);
+        if (_captureToggleReplayHotkeyBox != null) _captureToggleReplayHotkeyBox.Text = FmtKey(st.CaptureToggleReplayHotkey);
+        if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = FmtKey(st.CaptureOverlayHotkey);
+        if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = FmtKey(st.CaptureRegionRecordHotkey);
+        if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = FmtKey(st.CaptureSnipImageHotkey);
+        if (_captureScreenshotHotkeyBox != null) _captureScreenshotHotkeyBox.Text = FmtKey(st.CaptureScreenshotHotkey);
         if (_captureTargetCombo != null) _captureTargetCombo.SelectedIndex = string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureReplayIndCombo != null) _captureReplayIndCombo.SelectedIndex = st.CaptureReplayIndicator ? 1 : 0;
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;
@@ -824,11 +875,23 @@ public partial class SettingsHandler
             _captureStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             return;
         }
+        static string FmtStatusKey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+        string capTrimNote = "";
+        if (st.CaptureMaxFileSizeMb > 0)
+        {
+            int maxSecAtBitrate = (int)Math.Floor(st.CaptureMaxFileSizeMb * 8.0 / Math.Max(1, st.CaptureBitrateMbps));
+            if (maxSecAtBitrate < st.CaptureReplaySeconds)
+                capTrimNote = " · " + L("Note: {0} MB cap trims {1}s replay to ~{2}s at {3} Mbps",
+                    st.CaptureMaxFileSizeMb, st.CaptureReplaySeconds, Math.Max(1, maxSecAtBitrate), st.CaptureBitrateMbps);
+        }
         _captureStatusText.Text = L("Ready. Menu: {0} · Record: {1} · Save replay: {2} · Estimated replay buffer: ~{3} MB RAM.",
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey),
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey),
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey),
-            ramMb) + capInfo;
+            FmtStatusKey(st.CaptureOverlayHotkey),
+            FmtStatusKey(st.CaptureRecordHotkey),
+            FmtStatusKey(st.CaptureReplaySaveHotkey),
+            ramMb) + capInfo + capTrimNote;
         _captureStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
     }
 }
