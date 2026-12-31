@@ -108,16 +108,16 @@ struct Options {
     HWND hwnd = nullptr;
     int monitor = 0, fps = 60, height = 0, mbps = 40, audioBitrateKbps = 192, seconds = 60, memory = 1024, maxFileSizeMb = 0;
     int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
-    bool cursor = false, audio = true, microphone = false, separate = true, fullRange = false;
+    bool cursor = false, audio = true, microphone = false, separate = true, fullRange = false, surround = false;
 };
 struct Format {
     wstring codec;
-    int w = 0, h = 0, fps = 0, audios = 0;
+    int w = 0, h = 0, fps = 0, audios = 0, audioChannels = 2;
     bool hdr = false;
     float peak = 1000, average = 400, black = 0.005f;
     wstring audioCodec = L"aac";
     int audioBitrateKbps = 192;
-    Bytes flacStreamInfo;
+    Bytes flacStreamInfo, micFlacStreamInfo;
     bool fullRange = false;
 };
 struct Packet {

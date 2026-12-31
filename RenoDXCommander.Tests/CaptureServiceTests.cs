@@ -79,6 +79,7 @@ public class CaptureServiceTests
             CaptureOutputFolder = @"D:\Clips",
             CaptureIncludeCursor = true,
             CaptureAudioEnabled = false,
+            CaptureAudioChannels = CaptureProtocol.AudioChannelsSurround,
             CaptureMicEnabled = true,
             CaptureMicDeviceId = "mic-1",
             CaptureSeparateMicTrack = false,
@@ -113,6 +114,8 @@ public class CaptureServiceTests
         Assert.Equal(@"D:\Clips", loaded.CaptureOutputFolder);
         Assert.True(loaded.CaptureIncludeCursor);
         Assert.False(loaded.CaptureAudioEnabled);
+        Assert.Equal(CaptureProtocol.AudioChannelsSurround, loaded.CaptureAudioChannels);
+        Assert.Equal(CaptureProtocol.AudioChannelsStereo, CaptureProtocol.NormalizeAudioChannels("anything"));
         Assert.True(loaded.CaptureMicEnabled);
         Assert.Equal("mic-1", loaded.CaptureMicDeviceId);
         Assert.False(loaded.CaptureSeparateMicTrack);

@@ -279,6 +279,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _captureIncludeCursor;
     [ObservableProperty] private bool _captureAudioEnabled = true;
     [ObservableProperty] private string _captureAudioQuality = Services.CaptureProtocol.AudioAac192;
+    [ObservableProperty] private string _captureAudioChannels = Services.CaptureProtocol.AudioChannelsStereo;
     [ObservableProperty] private bool _captureMicEnabled;
     [ObservableProperty] private string _captureMicDeviceId = "";
     [ObservableProperty] private bool _captureSeparateMicTrack = true;
@@ -877,6 +878,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureIncludeCursor", out var cicVal)) CaptureIncludeCursor = cicVal == "true";
         if (s.TryGetValue("CaptureAudioEnabled", out var caeVal)) CaptureAudioEnabled = caeVal != "false";
         if (s.TryGetValue("CaptureAudioQuality", out var caqVal)) CaptureAudioQuality = Services.CaptureProtocol.NormalizeAudioQuality(caqVal);
+        if (s.TryGetValue("CaptureAudioChannels", out var cacVal)) CaptureAudioChannels = Services.CaptureProtocol.NormalizeAudioChannels(cacVal);
         if (s.TryGetValue("CaptureMicEnabled", out var cmeVal)) CaptureMicEnabled = cmeVal == "true";
         if (s.TryGetValue("CaptureMicDeviceId", out var cmdVal)) CaptureMicDeviceId = cmdVal ?? "";
         if (s.TryGetValue("CaptureSeparateMicTrack", out var csmtVal)) CaptureSeparateMicTrack = csmtVal != "false";
@@ -1217,6 +1219,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureIncludeCursor"] = CaptureIncludeCursor ? "true" : "false";
         s["CaptureAudioEnabled"] = CaptureAudioEnabled ? "true" : "false";
         s["CaptureAudioQuality"] = Services.CaptureProtocol.NormalizeAudioQuality(CaptureAudioQuality);
+        s["CaptureAudioChannels"] = Services.CaptureProtocol.NormalizeAudioChannels(CaptureAudioChannels);
         s["CaptureMicEnabled"] = CaptureMicEnabled ? "true" : "false";
         s["CaptureMicDeviceId"] = CaptureMicDeviceId ?? "";
         s["CaptureSeparateMicTrack"] = CaptureSeparateMicTrack ? "true" : "false";

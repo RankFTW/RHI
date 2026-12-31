@@ -139,6 +139,7 @@ Options options(JsonObject const &r, bool replay, bool isScreenshot = false) {
     o.audioCodec = str(r, L"audioCodec", L"aac");
     require(o.audioCodec == L"aac" || o.audioCodec == L"flac", L"Unknown audioCodec");
     o.audioBitrateKbps = int(number(r, L"audioBitrateKbps", 192, 96, 192));
+    o.surround = flag(r, L"surround", false);
     o.fullRange = flag(r, L"fullRange", false);
     o.cursor = flag(r, L"includeCursor", false);
     o.microphone = flag(r, L"captureMic", false);

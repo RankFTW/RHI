@@ -510,6 +510,12 @@ internal sealed partial class OverlayWindow
             Math.Max(0, Array.IndexOf(OvAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality))),
             i => st.CaptureAudioQuality = OvAudioQualityChoices[i]);
 
+        AddOpt(L("Audio channels"),
+            L("Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo)."),
+            new[] { L("Stereo (downmix)"), L("Surround (keep 5.1 / 7.1)") },
+            string.Equals(st.CaptureAudioChannels, CaptureProtocol.AudioChannelsSurround, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i => st.CaptureAudioChannels = i == 1 ? CaptureProtocol.AudioChannelsSurround : CaptureProtocol.AudioChannelsStereo);
+
         AddOpt(L("Microphone"),
             L("Capture your default microphone."),
             new[] { L("Off"), L("On") }, st.CaptureMicEnabled ? 1 : 0,

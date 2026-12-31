@@ -27,6 +27,7 @@ public partial class SettingsHandler
     private TextBox? _captureCustomMaxSizeBox;
     private ComboBox? _captureAudioCombo;
     private ComboBox? _captureAudioQualityCombo;
+    private ComboBox? _captureAudioChannelsCombo;
     private ComboBox? _captureMicCombo;
     private ComboBox? _captureSeparateMicCombo;
     private ComboBox? _captureCursorCombo;
@@ -422,6 +423,20 @@ public partial class SettingsHandler
             }, L("Audio quality"), audQualTip);
         audQualCell.Child = _captureAudioQualityCombo;
         right.Children.Add(audQualRow);
+
+        var audChTip = L("Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo).");
+        var audChRow = AddTip(MakeSettingRow(L("Audio channels"), out var audChCell), audChTip);
+        _captureAudioChannelsCombo = MakeCombo(
+            new[] { L("Stereo (downmix)"), L("Surround (keep 5.1 / 7.1)") },
+            string.Equals(st.CaptureAudioChannels, CaptureProtocol.AudioChannelsSurround, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i =>
+            {
+                st.CaptureAudioChannels = i == 1 ? CaptureProtocol.AudioChannelsSurround : CaptureProtocol.AudioChannelsStereo;
+                ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
+            }, L("Audio channels"), audChTip);
+        audChCell.Child = _captureAudioChannelsCombo;
+        right.Children.Add(audChRow);
 
         var micTip = L("Also captures your default Windows microphone alongside game audio.");
         var micRow = AddTip(MakeSettingRow(L("Microphone"), out var micCell), micTip);
@@ -1071,6 +1086,7 @@ public partial class SettingsHandler
         if (_captureSoundCombo != null) _captureSoundCombo.SelectedIndex = st.CaptureSoundEnabled ? 1 : 0;
         if (_captureRangeCombo != null) _captureRangeCombo.SelectedIndex = string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureAudioQualityCombo != null) _captureAudioQualityCombo.SelectedIndex = Math.Max(0, Array.IndexOf(CaptureAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality)));
+        if (_captureAudioChannelsCombo != null) _captureAudioChannelsCombo.SelectedIndex = string.Equals(st.CaptureAudioChannels, CaptureProtocol.AudioChannelsSurround, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureSaveSnipCombo != null) _captureSaveSnipCombo.SelectedIndex = st.CaptureSaveSnipToDisk ? 1 : 0;
         if (_captureMaxSizeCombo != null)
         {

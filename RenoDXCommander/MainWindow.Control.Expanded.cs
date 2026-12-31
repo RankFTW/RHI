@@ -1268,6 +1268,7 @@ public sealed partial class MainWindow
             ["screenshotProvider"] = s.ScreenshotProvider,
             ["picturesFolder"] = string.IsNullOrWhiteSpace(s.CapturePicturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : s.CapturePicturesFolder,
             ["perGamePicturesFolders"] = s.CapturePerGamePicturesFolders,
+            ["captureAudioChannels"] = CaptureProtocol.NormalizeAudioChannels(s.CaptureAudioChannels),
             ["antiDeadzoneDefaults"] = new JsonObject
             {
                 ["shape"] = s.AntiDeadzoneDefaultShape,
@@ -1379,6 +1380,14 @@ public sealed partial class MainWindow
         string? picturesFolder = null;
         if (opts.TryGetValue("pictures-folder", out var pfRaw))
             picturesFolder = pfRaw.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? "" : pfRaw.Trim();
+        string? captureAudioChannels = null;
+        if (opts.TryGetValue("capture-audio-channels", out var cacRaw))
+        {
+            var t = cacRaw.Trim();
+            if (t.Equals("stereo", StringComparison.OrdinalIgnoreCase)) captureAudioChannels = CaptureProtocol.AudioChannelsStereo;
+            else if (t.Equals("surround", StringComparison.OrdinalIgnoreCase)) captureAudioChannels = CaptureProtocol.AudioChannelsSurround;
+            else return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --capture-audio-channels '{cacRaw}'. Use stereo or surround.");
+        }
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
         {
@@ -1567,6 +1576,13 @@ public sealed partial class MainWindow
             s.CapturePicturesFolder = picturesFolder;
             updated["picturesFolder"] = string.IsNullOrWhiteSpace(picturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : picturesFolder;
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePicturesFolder → {(picturesFolder.Length == 0 ? "(default)" : picturesFolder)}");
+        }
+        if (captureAudioChannels != null)
+        {
+            s.CaptureAudioChannels = captureAudioChannels;
+            updated["captureAudioChannels"] = captureAudioChannels;
+            ScheduleCaptureReplayRestart();
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] CaptureAudioChannels → {captureAudioChannels}");
         }
         if (quickSwitchVramAddon is { } qsvaOn)
         {

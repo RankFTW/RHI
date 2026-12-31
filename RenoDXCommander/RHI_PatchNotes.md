@@ -5,48 +5,53 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.9 Beta 4
+## v2.9.7.9
 
 ### New
 
 - **Upgraded In-Game Ultra+ Settings Overlay (Alt + U)!**
-  Running [Ultra+](https://theultraplace.com) in your games just got even better. RHI now includes an upgraded, native **Ultra+ settings** flyout right over your game — tweak graphics, ray tracing, path tracing, lighting, and presets live while watching the game update in real time on the left side of your screen, complete with live search, category filtering, performance cost hints, custom presets, and one-click undo.
-  - **Instant direct access (Alt + U):** Hit **Alt + U** in any Ultra+ game to slide the Ultra+ panel straight in without opening the full RHI Overlay (works even if the main RHI Overlay is off; customise the keybind in **Settings → Overlay & Quick Switch**).
-  - **Also in the RHI Overlay top bar:** Click **Ultra+ settings** right beside the Recording controls whenever you're in an Ultra+ game.
-  - **New to Ultra+?** Check out [theultraplace.com](https://theultraplace.com) and use **Ultra+ Manager (UPM)** right from RHI's top bar to easily install and manage Ultra+ mods — RHI automatically detects supported games and shows an **Ultra+** badge right on the game page.
-- **RHI Pictures & Main Screenshot Tool (RHI or ReShade).**
-  Make RHI your primary screenshot tool for games and the desktop, with the same per-game organisation as ReShade.
-  - **Dedicated RHI Pictures folder:** RHI screenshots and image snips now save to `Pictures\RHI Pictures\<Game Name>\` with clean `<Game>_<timestamp>.png` naming instead of the Videos folder (customisable folder with a move-files prompt, a **Per-game picture folders** toggle, and automatic migration of any older snips from `Videos\RHI\Screenshots\`).
-  - **Instant Screenshot hotkey (Alt + F1):** Take an instant full-window or full-monitor HDR/SDR PNG screenshot without dragging a box — saved straight to RHI Pictures, copied to your clipboard, and confirmed with a gentle ding.
-  - **Choose RHI or ReShade as your main screenshot tool:** Switch **Main screenshot tool** to **RHI** in **Settings → Capture & Replay** to automatically unbind ReShade's screenshot key across your games (and optionally move your existing ReShade screenshots into RHI Pictures), so you can bind `Print Screen` or any key to RHI with no duplicate screenshots.
-  - **Merged Screenshots gallery:** Spotlight's **Screenshots** card and the in-game Overlay gallery merge RHI Pictures and ReShade screenshots newest-first, and refresh immediately after every shot or snip.
+  If you run [Ultra+](https://theultraplace.com) mods in your games, tweaking them in-game just got a massive upgrade. RHI now features a sleek, native **Ultra+ settings** flyout built right over your game — adjust ray tracing, path tracing, lighting, performance, and presets live while watching the game update in real time on the left side of your screen.
+  - **Built for effortless live tweaking:** Includes instant search, category filtering, performance cost hints, custom presets, and one-click undo so you can dial in the exact look and framerate you want without leaving the game.
+  - **Direct access with Alt + U:** Hit **Alt + U** in any Ultra+ game to slide the Ultra+ panel straight in without opening the full RHI Overlay — works even if the main RHI Overlay is turned off (customise the keybind in **Settings → Overlay & Quick Switch**).
+  - **Also in the RHI Overlay top bar:** Click **Ultra+ settings** right next to the Recording controls whenever you're playing an Ultra+ game.
+  - **New to Ultra+?** Visit [theultraplace.com](https://theultraplace.com) to see what it can do for your games, and open **Ultra+ Manager (UPM)** straight from RHI's top bar to install and manage Ultra+ mods with ease — RHI automatically detects supported games and shows an **Ultra+** badge right on the game page.
+
+- **RHI Pictures — Your Complete HDR & SDR Screenshot Suite (RHI or ReShade)!**
+  RHI can now replace ReShade's screenshot hotkey, Snipping Tool, and ShareX as your all-in-one screenshot tool for both games and the desktop — with true **16-bit HDR PNG** support and the exact same clean per-game organisation you're used to.
+  - **Instant Screenshot hotkey (Alt + F1):** Snap a full-window or full-monitor **16-bit HDR PNG** (or SDR) screenshot in a single keypress without dragging a box — saved straight to disk, copied to your clipboard ready to paste anywhere, and confirmed with a gentle ding.
+  - **Dedicated RHI Pictures folder:** Screenshots and frozen image snips now save neatly into `Pictures\RHI Pictures\<Game Name>\` with clean `<Game>_<timestamp>.png` naming instead of cluttering your Videos folder — complete with a custom folder picker (with move-files prompt), a **Per-game picture folders** toggle, and automatic migration of any older snips from `Videos\RHI\Screenshots\`.
+  - **Choose RHI or ReShade as your main screenshot tool:** Switch **Main screenshot tool** to **RHI** in **Settings → Capture & Replay** to automatically unbind ReShade's screenshot key across your games and optionally move your existing ReShade screenshots into RHI Pictures — so you can bind `Print Screen` or any single key to RHI with zero duplicate screenshots.
+  - **Unified Screenshots gallery:** Spotlight's **Screenshots** card and the in-game Overlay gallery automatically merge your RHI Pictures and ReShade screenshots newest-first, refreshing the moment you take a shot or snip.
+
 - **Apex Neural Rendering (ANR 0.2.0) — Standalone, OptiScaler & HSF.**
-  - **ANR (Standalone) in Extras & Tune Presets:** Install ANR 0.2.0's unified drop-in (`_nvngx.dll` + `anr\`) into 64-bit DX12/Vulkan DLSS games with no OptiScaler required. Toggle Super Resolution, Ray Reconstruction, Frame Generation, Status HUD (`F11`), frame multiplier, HUD input, and fallback right from its cog, and uninstall cleanly with automatic backup restoration.
-  - **OptiScaler & HSF updated for ANR 0.2.0:** Automatically downloads ANR 0.2.0's renamed `Apex Neural Rendering` add-on (SR, RR & FG), migrates older OptiScaler `Apex Neural Rendering FG` installs cleanly, and follows HSF's updated `HSF_anr` layout.
+  - **ANR (Standalone) in Extras & Tune Presets:** Install ANR 0.2.0's unified drop-in (`_nvngx.dll` + `anr\`) directly into 64-bit DX12/Vulkan DLSS games with no OptiScaler required. Toggle Super Resolution, Ray Reconstruction, Frame Generation, Status HUD (`F11`), frame multiplier, HUD input, and fallback right from its cog, and uninstall cleanly with automatic backup restoration.
+  - **OptiScaler & HSF updated for ANR 0.2.0:** Automatically downloads ANR 0.2.0's renamed `Apex Neural Rendering` add-on (SR, RR & FG), migrates older OptiScaler installs cleanly, and follows HSF's updated `HSF_anr` layout.
+
 - **Anti-Deadzone Defaults & Tune Presets.** Set your preferred default deadzone shape, left/right anti-deadzone, and buffer in the new **Settings → Miscellaneous** section under **Mods** — applied automatically whenever you install Anti-Deadzone into a game, with an **Apply to all installed games** button to update existing installs. Anti-Deadzone can also now be included in **Tune Presets**.
+
 - **Luma Repository Selector (Official / Izueh).** Switch between **Official (Filoppi)** and **Izueh (experimental)** in **Settings → ReShade & Luma**.
-- **Capture Colour Range (Limited / Full).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (full 10-bit precision for DaVinci Resolve, Premiere, mpv, and madVR) in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout.
+
+- **Capture Colour Range (Limited / Full) & Native 5.1 / 7.1 Surround Audio (#311).** Choose between **Limited (standard)** (default, best compatibility with YouTube, Discord, browsers, and TVs) and **Full** (full 10-bit precision for DaVinci Resolve, Premiere, mpv, and madVR), and pick **Stereo (downmix)** or **Surround (keep 5.1 / 7.1)** in **Settings → Capture & Replay** and the `Alt + Z` Recording flyout — preserving native 5.1 on AAC/FLAC and full native 7.1 on Lossless FLAC.
 
 ### Changes
 
 - **More flexible capture hotkeys & Instant Replay toggle.**
   - **Toggle Instant Replay hotkey (Shift + Alt + F10):** Arm or stop Instant Replay on the fly without opening a menu — plays the confirmation ding when toggled on.
-  - **Single-key bindings & Esc to unbind:** Capture hotkeys now accept standalone keys (`Page Up`, `Page Down`, `Home`, `End`, `Insert`, `Delete`, `Print Screen`, `F1–F24`, and Numpad keys) without needing `Ctrl` or `Alt`. Press `Esc` in any capture hotkey box to unbind it (`None`), or `Backspace` to reset it to default.
+  - **Single-key bindings & Esc to unbind:** Capture hotkeys now accept standalone keys (`Print Screen`, `Page Up`, `Page Down`, `Home`, `End`, `Insert`, `Delete`, `F1–F24`, and Numpad keys) without needing `Ctrl` or `Alt`. Press `Esc` in any capture hotkey box to unbind it (`None`), or `Backspace` to reset it to default.
   - **Max file size trim hint:** The Capture status bar now lets you know when your **Max file size** cap will shorten your chosen replay duration at the current bitrate.
 - **NR Nexus 3.0 settings.** The NR Nexus cog and CLI config now support NR Nexus 3.0's Auto fullscreen, automatic FG input, Scene Feed, and Frayxel-FG options without overwriting your other choices (older NR Nexus versions keep their own options).
-- **RHI.Cli & MCP updates.** Added `--luma-repo`, `--ad-shape`/`--ad-left`/`--ad-right`, `--screenshot-provider`, and `--pictures-folder` to `settings set` / `rhi_settings_set`, plus `anr-standalone` in `install`, `uninstall`, `tune`, and `component-config`.
+- **RHI.Cli & MCP updates.** Added `--luma-repo`, `--ad-shape`/`--ad-left`/`--ad-right`, `--screenshot-provider`, `--pictures-folder`, and `--capture-audio-channels` to `settings set` / `rhi_settings_set`, plus `anr-standalone` in `install`, `uninstall`, `tune`, and `component-config`.
 
 ### Bug Fixes
 
-- **Consistent game folder names across RHI Pictures, Clips, and ReShade.** RHI Pictures and Clips now strip invalid characters like colons instead of replacing them with underscores (e.g. `The Chronicles of Myrtana Archolos` instead of `The Chronicles of Myrtana_ Archolos`), matching ReShade's per-game folders and automatically merging any previously created underscore folders into the clean folder.
+- **Capture & Instant Replay fixes.**
+  - **Auto-enables Gameplay capture with Instant Replay:** Turning **Instant Replay** on (in Capture & Replay or Quick Settings) now automatically enables **Gameplay capture** too so capture hotkeys and Replay start working right away.
+  - **Auto-arms for games launched outside RHI:** **Arm replay only in games** now detects any game in your library even when launched directly from Steam, Epic, or the desktop, stays armed across Alt+Tab until the game closes, and no longer creates empty game folders if Save Replay is pressed while Replay isn't armed.
+  - **Smoother gameplay without stutter:** Removed periodic focus/topmost refreshes from the corner status dots and defaulted both corner indicators to **Off**, keeping games in Hardware Independent Flip without compositor stutter.
+  - **Full-length, clean replay clips & working FLAC audio:** Added extra buffer headroom and strict keyframe cut points so saved replays consistently match your chosen duration without visual glitches, and fixed **Lossless (FLAC)** recordings saving with a silent audio track.
+  - **Consistent per-game folder names & clip file sizes:** Capture clips and RHI Pictures now strip invalid characters like colons instead of replacing them with underscores (matching ReShade's folder naming and automatically merging any older underscore folders), and fixed Spotlight's **Clips** card showing a stray `1` in file sizes while formatting clips over 1 GB cleanly in GB.
 - **RTX Video on stripped / NVCleanstall drivers (#310).** When neither the NVIDIA App nor NVIDIA Control Panel is installed on an RTX GPU, **Settings → Monitors & Display → RTX Video** now works directly through the driver's registry with an **Apply** button (and optional graphics driver restart).
-- **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a bright white background behind white text on PCs using Windows Light Mode.
-- **Turning Instant Replay on now enables Gameplay capture automatically.** Switching **Instant Replay** to **On** (in Capture & Replay or Quick Settings) now automatically turns **Gameplay capture** on too so capture hotkeys and Instant Replay activate right away instead of staying silently inactive.
-- **Arm replay only in games now detects games launched outside RHI.** Instant Replay now automatically arms whenever any game in your library is running (including games launched directly from Steam, Epic, or the desktop — not just games launched from RHI), stays armed across Alt+Tab until the game closes, and no longer creates empty game folders if Save Replay is pressed while Replay isn't armed.
-- **Smoother Instant Replay without stutter.** Removed the periodic focus/topmost refresh from the corner status dots and defaulted both corner indicators to **Off**, keeping games in Hardware Independent Flip without desktop compositor stutter.
-- **Full-length, clean Instant Replay clips.** Added extra buffer headroom and strict keyframe cut points so saved clips consistently match your chosen duration and start cleanly without visual corruption.
-- **Lossless FLAC audio in recordings.** Fixed recordings set to **Lossless (FLAC)** audio saving with a silent audio track.
-- **Clips card file sizes.** Fixed clip sizes in Spotlight's **Clips** card showing a stray `1` (e.g. `3381 MB` instead of `338.0 MB`), and formatted clips over 1 GB cleanly in GB.
+- **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a white background behind white text on PCs using Windows Light Mode.
 - **HSF ANR no longer detected as DLSS-G.** Excluded HSF's `HSF_anr` folder from DLSS scanning so ANR's DLL is never shown as `FG 0.0.0` or overwritten by DLSS Quick Apply.
 - **Driver Settings staying blank after closing a dialog.** Driver Settings now refreshes automatically as soon as an install/remove dialog closes instead of waiting until you switch games.
 - **Controller Info buttons.** The Anti-Deadzone and Gyro4All Info buttons now match the size of the other Info buttons in Extras.

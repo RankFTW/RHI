@@ -356,12 +356,14 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
                         b.u32(0);
                         b.u32(1);
                         if (audio) {
+                            int ch = (track == 1) ? max(2, f.audioChannels) : 2;
+                            const Bytes &si = (track == 1) ? f.flacStreamInfo : f.micFlacStreamInfo;
                             if (f.audioCodec == L"flac") {
                                 b.box("fLaC", [&] {
                                     b.zero(6);
                                     b.u16(1);
                                     b.zero(8);
-                                    b.u16(2);
+                                    b.u16(uint16_t(ch));
                                     b.u16(16);
                                     b.u32(0);
                                     b.u32(48000u << 16);
@@ -371,25 +373,27 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
                                         b.u8(0);
                                         b.u8(0);
                                         b.u8(34);
-                                        if (f.flacStreamInfo.size() == 34) {
-                                            b.add(f.flacStreamInfo);
+                                        if (si.size() == 34) {
+                                            b.add(si);
                                         } else {
                                             b.u16(16);
                                             b.u16(65535);
                                             b.zero(6);
-                                            uint64_t packed = (uint64_t(48000) << 44) | (uint64_t(1) << 41) | (uint64_t(15) << 36);
+                                            uint64_t packed = (uint64_t(48000) << 44) | (uint64_t(ch - 1) << 41) | (uint64_t(15) << 36);
                                             b.u64(packed);
                                             b.zero(16);
                                         }
                                     });
                                 });
                             } else {
-                                uint32_t bps = uint32_t(f.audioBitrateKbps > 0 ? f.audioBitrateKbps : 192) * 1000u;
+                                int kbps = f.audioBitrateKbps > 0 ? f.audioBitrateKbps : 192;
+                                uint32_t bps = uint32_t(ch >= 6 ? (kbps <= 128 ? 192 : 384) : kbps) * 1000u;
+                                uint16_t asc = ch == 6 ? 0x11B0u : ch == 8 ? 0x11B8u : 0x1190u;
                                 b.box("mp4a", [&] {
                                     b.zero(6);
                                     b.u16(1);
                                     b.zero(8);
-                                    b.u16(2);
+                                    b.u16(uint16_t(ch));
                                     b.u16(16);
                                     b.u32(0);
                                     b.u32(48000u << 16);
@@ -408,7 +412,7 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
                                         b.u32(bps);
                                         b.u8(5);
                                         b.u8(2);
-                                        b.u16(0x1190);
+                                        b.u16(asc);
                                         b.u8(6);
                                         b.u8(1);
                                         b.u8(2);

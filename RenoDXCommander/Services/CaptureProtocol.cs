@@ -33,6 +33,9 @@ public static class CaptureProtocol
     public const string AudioAac192 = "aac192";
     public const string AudioFlac   = "flac";
 
+    public const string AudioChannelsStereo   = "stereo";
+    public const string AudioChannelsSurround = "surround";
+
     public const string RangeLimited = "limited";
     public const string RangeFull    = "full";
 
@@ -323,6 +326,11 @@ public static class CaptureProtocol
         _ => ("aac", 192),
     };
 
+    public static string NormalizeAudioChannels(string? channels) =>
+        string.Equals((channels ?? "").Trim(), AudioChannelsSurround, StringComparison.OrdinalIgnoreCase)
+            ? AudioChannelsSurround
+            : AudioChannelsStereo;
+
     public static string NormalizeColorRange(string? range) =>
         string.Equals((range ?? "").Trim(), RangeFull, StringComparison.OrdinalIgnoreCase)
             ? RangeFull
@@ -378,6 +386,7 @@ public sealed record CaptureStartOptions(
     bool CaptureAudio = true,
     string AudioCodec = "aac",
     int AudioBitrateKbps = 192,
+    bool SurroundAudio = false,
     bool CaptureMic = false,
     string MicDeviceId = "",
     bool SeparateMicTrack = true,

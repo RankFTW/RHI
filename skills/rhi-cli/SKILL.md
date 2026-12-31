@@ -165,6 +165,7 @@ RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma)
 RHI.Cli settings set --luma-repo izueh      # switch Luma repo between official (Filoppi/Luma-Framework) and izueh (Izueh/Luma-Framework, experimental)
 RHI.Cli settings set --ad-shape circle --ad-left 10 --ad-right 10 # default Anti-Deadzone stick settings for new installs (also --ad-left-buffer, --ad-right-buffer)
 RHI.Cli settings set --screenshot-provider rhi --pictures-folder default # use RHI as main screenshot tool (unbinds ReShade's KeyScreenshot) and save in Pictures\RHI Pictures
+RHI.Cli settings set --capture-audio-channels surround                  # keep native 5.1 (AAC/FLAC) or 7.1 (FLAC) surround audio in recordings & replays
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons

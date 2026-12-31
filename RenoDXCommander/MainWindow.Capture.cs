@@ -50,6 +50,7 @@ public sealed partial class MainWindow
             CaptureAudio: st.CaptureAudioEnabled,
             AudioCodec: audioCodec,
             AudioBitrateKbps: audioBitrateKbps,
+            SurroundAudio: string.Equals(st.CaptureAudioChannels, CaptureProtocol.AudioChannelsSurround, StringComparison.OrdinalIgnoreCase),
             CaptureMic: st.CaptureMicEnabled,
             MicDeviceId: st.CaptureMicDeviceId,
             SeparateMicTrack: st.CaptureSeparateMicTrack,
