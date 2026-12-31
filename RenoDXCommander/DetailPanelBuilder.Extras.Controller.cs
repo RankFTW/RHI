@@ -33,7 +33,9 @@ public partial class DetailPanelBuilder
             (gyro ? card.Gyro4AllRecord?.DllName : card.AntiDeadzoneDll) ?? status);
         var info = CogDialog.StyledButton(L("Info"), CogButtonKind.Primary, compact: true);
         info.Width = 36;
-        info.Padding = new Thickness(0);
+        info.Height = 32;
+        info.FontSize = 11;
+        info.Padding = new Thickness(6, 2, 6, 2);
         info.Click += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(gyro ? Gyro4AllService.GamesUrl :
             "https://github.com/RicardoMercy/Anti-Deadzone-Manager"));
         Put(2, info, gyro ? L("Supported games") : "RicardoMercy · Anti-Deadzone Manager");

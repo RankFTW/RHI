@@ -49,6 +49,7 @@
 - **Clips card file sizes.** Fixed clip sizes in Spotlight's **Clips** card showing a stray `1` (e.g. `3381 MB` instead of `338.0 MB`), and formatted clips over 1 GB cleanly in GB.
 - **HSF ANR no longer detected as DLSS-G.** Excluded HSF's `HSF_anr` folder from DLSS scanning so ANR's DLL is never shown as `FG 0.0.0` or overwritten by DLSS Quick Apply.
 - **Driver Settings staying blank after closing a dialog.** Driver Settings now refreshes automatically as soon as an install/remove dialog closes instead of waiting until you switch games.
+- **Controller Info buttons.** The Anti-Deadzone and Gyro4All Info buttons now match the size of the other Info buttons in Extras.
 - **Safer mod installs, updates, backups & restores.**
   - RenoDX ZIP packages back up replaced files and roll back cleanly if a file is locked.
   - Two manually added games with the same name no longer cross-link each other's mods after a refresh or restart.
