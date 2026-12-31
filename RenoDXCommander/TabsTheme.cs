@@ -43,7 +43,11 @@ internal static class TabsTheme
                 LinkForeground = B(Link),
                 QuoteForeground = B(TextSecondary),
                 InlineCodeForeground = B(TextPrimary),
+                InlineCodeBackground = B("#1A2233"),
+                InlineCodeBorderBrush = B("#2A354A"),
                 CodeBlockForeground = B(TextPrimary),
+                CodeBlockBackground = B("#141A26"),
+                CodeBlockBorderBrush = B("#263042"),
             },
         };
     }
