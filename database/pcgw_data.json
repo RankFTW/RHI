@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56412,
-  "generated": "2026-12-31T06:37:51Z",
+  "generated": "2026-12-31T12:32:54Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -20354,10 +20354,10 @@
       "steam_appid": 4138130
     },
     "Blacksad: Under the Skin": {
-      "steam_appid": 1003890,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\PenduloStudios\\Blacksad\\, %USERPROFILE%\\AppData\\LocalLow\\PenduloStudios\\Blacksad\\",
-      "engine": "Unity"
+      "steam_appid": 1003890,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\PenduloStudios\\Blacksad\\, %USERPROFILE%\\AppData\\LocalLow\\PenduloStudios\\Blacksad\\"
     },
     "Blackscreen Simulator": {
       "steam_appid": 741460,
@@ -32388,8 +32388,8 @@
       "steam_appid": 858220
     },
     "Climber Girl": {
-      "steam_appid": 1733020,
       "dx9": true,
+      "steam_appid": 1733020,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\ClimberGirl\\config.cfg"
     },
     "Climbey": {
@@ -84889,10 +84889,10 @@
       "engine": "Unreal Engine 5"
     },
     "Instinct": {
-      "steam_appid": 3061920,
       "opengl": true,
-      "config_path": "<path-to-game>\\user_data\\config_engine",
-      "engine": "DS2 Engine"
+      "steam_appid": 3061920,
+      "engine": "DS2 Engine",
+      "config_path": "<path-to-game>\\user_data\\config_engine"
     },
     "Instinct (2018)": {
       "steam_appid": 845380
@@ -91209,7 +91209,9 @@
       "engine": "Unity"
     },
     "Knock-Knock": {
+      "dx9": true,
       "steam_appid": 250380,
+      "engine": "Unity",
       "config_path": "<path-to-game>\\knock.cfg"
     },
     "Knockdown the Ball": {
@@ -95945,8 +95947,8 @@
       "engine": "Build"
     },
     "Liquidator 2: Welcome to Hell": {
-      "steam_appid": 3302510,
       "dx9": true,
+      "steam_appid": 3302510,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Liquidator2\\Default\\"
     },
     "Liquidators": {
@@ -98904,10 +98906,10 @@
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\GlassGhost\\MIA\\Start_Info"
     },
     "M.I.A.: Mission in Asia": {
-      "steam_appid": 3498980,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\SO\\config.ini",
-      "engine": "X-tend"
+      "steam_appid": 3498980,
+      "engine": "X-tend",
+      "config_path": "%USERPROFILE%\\Documents\\SO\\config.ini"
     },
     "M.I.N.D.": {
       "steam_appid": 825620
@@ -101303,8 +101305,8 @@
     },
     "Marc Eckō's Getting Up: Contents Under Pressure": {
       "steam_appid": 260190,
-      "config_path": "<path-to-game>\\engine\\*.cfg",
-      "engine": "Slayer"
+      "engine": "Slayer",
+      "config_path": "<path-to-game>\\engine\\*.cfg"
     },
     "March Forward": {
       "steam_appid": 1159340
@@ -113206,8 +113208,8 @@
       "steam_appid": 845080
     },
     "Neuro Hunter": {
-      "steam_appid": 4899790,
       "dx9": true,
+      "steam_appid": 4899790,
       "config_path": "<path-to-game>\\data\\console.ini, <path-to-game>\\data\\mappings.ini"
     },
     "NeuroNet: Mendax Proxy": {
@@ -117022,8 +117024,8 @@
       "engine": "Unity"
     },
     "Okami HD": {
-      "steam_appid": 587620,
       "dx11": true,
+      "steam_appid": 587620,
       "config_path": "%APPDATA%\\OKAMI HD\\"
     },
     "Okay, Panic!": {
@@ -121952,10 +121954,10 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Path of Exile\\*.ini"
     },
     "Path of Exile 2": {
-      "steam_appid": 2694490,
       "dx11": true,
       "dx12": true,
       "vulkan": true,
+      "steam_appid": 2694490,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Path of Exile 2\\poe2_production_Config.ini"
     },
     "Path of Giants": {
@@ -124149,10 +124151,10 @@
       "steam_appid": 321080
     },
     "Pirate Hunter": {
-      "steam_appid": 3061910,
       "dx9": true,
-      "config_path": "<path-to-game>\\data\\animbase\\console\\cvars.cfg",
-      "engine": "DIOsoft Engine"
+      "steam_appid": 3061910,
+      "engine": "DIOsoft Engine",
+      "config_path": "<path-to-game>\\data\\animbase\\console\\cvars.cfg"
     },
     "Pirate Island Rescue": {
       "steam_appid": 928940
@@ -132615,8 +132617,8 @@
     },
     "Rat Attack!": {},
     "Rat Hunter": {
-      "steam_appid": 3341450,
       "dx9": true,
+      "steam_appid": 3341450,
       "config_path": "<path-to-game>\\bin\\config.xml, <path-to-game>\\bin\\controls.xml"
     },
     "Rat Racer": {
@@ -177000,8 +177002,8 @@
       "steam_appid": 1129670
     },
     "They're Alive!": {
-      "steam_appid": 3341420,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 3341420
     },
     "Thibalryn": {
       "steam_appid": 926450
@@ -186286,8 +186288,8 @@
       "steam_appid": 405000
     },
     "Utopia City": {
-      "steam_appid": 3341440,
       "dx9": true,
+      "steam_appid": 3341440,
       "config_path": "<path-to-game>\\data\\environment\\"
     },
     "Utopia Must Fall": {
@@ -197221,10 +197223,10 @@
       "steam_appid": 880150
     },
     "You Are Empty": {
-      "steam_appid": 4760480,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\YaE, %APPDATA%\\YaE_Absolute\\config_*, %USERPROFILE%\\Documents\\My Games\\YaE_Absolute\\config_*",
-      "engine": "DS2 Engine"
+      "steam_appid": 4760480,
+      "engine": "DS2 Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\YaE, %APPDATA%\\YaE_Absolute\\config_*, %USERPROFILE%\\Documents\\My Games\\YaE_Absolute\\config_*"
     },
     "You Are God": {
       "steam_appid": 596280
@@ -199390,15 +199392,15 @@
       "engine": "GameMaker"
     },
     "ÜberSoldier": {
-      "steam_appid": 2905090,
       "dx9": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "X-tend"
+      "steam_appid": 2905090,
+      "engine": "X-tend",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "ÜberSoldier II": {
       "steam_appid": 281410,
-      "config_path": "%USERPROFILE%\\Documents\\US2\\",
-      "engine": "X-tend"
+      "engine": "X-tend",
+      "config_path": "%USERPROFILE%\\Documents\\US2\\"
     },
     "Černaja Metka": {
       "dx9": true
