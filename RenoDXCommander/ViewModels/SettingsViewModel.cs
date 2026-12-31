@@ -270,6 +270,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _captureCodec = Services.CaptureProtocol.CodecHevc;
     [ObservableProperty] private string _captureHdrMode = Services.CaptureProtocol.HdrAuto;
     [ObservableProperty] private string _captureColorRange = Services.CaptureProtocol.RangeLimited;
+    [ObservableProperty] private bool _captureFullRangeWarned;
     [ObservableProperty] private int _captureFps = 60;
     [ObservableProperty] private int _captureMaxHeight;
     [ObservableProperty] private int _captureBitrateMbps = 40;
@@ -869,6 +870,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureCodec", out var ccVal)) CaptureCodec = Services.CaptureProtocol.NormalizeCodec(ccVal);
         if (s.TryGetValue("CaptureHdrMode", out var chmVal)) CaptureHdrMode = Services.CaptureProtocol.NormalizeHdrMode(chmVal);
         if (s.TryGetValue("CaptureColorRange", out var ccrVal)) CaptureColorRange = Services.CaptureProtocol.NormalizeColorRange(ccrVal);
+        if (s.TryGetValue("CaptureFullRangeWarned", out var cfrwVal)) CaptureFullRangeWarned = cfrwVal == "true";
         if (s.TryGetValue("CaptureFps", out var cfpsVal) && int.TryParse(cfpsVal, out var cfps) && cfps is 30 or 60 or 120) CaptureFps = cfps;
         if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
         if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
@@ -1210,6 +1212,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureCodec"] = Services.CaptureProtocol.NormalizeCodec(CaptureCodec);
         s["CaptureHdrMode"] = Services.CaptureProtocol.NormalizeHdrMode(CaptureHdrMode);
         s["CaptureColorRange"] = Services.CaptureProtocol.NormalizeColorRange(CaptureColorRange);
+        s["CaptureFullRangeWarned"] = CaptureFullRangeWarned ? "true" : "false";
         s["CaptureFps"] = CaptureFps.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);

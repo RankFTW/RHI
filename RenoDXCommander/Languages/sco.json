@@ -6940,5 +6940,9 @@
   "Audio channels": "Audio channels",
   "Stereo (downmix)": "Stereo (downmix)",
   "Surround (keep 5.1 / 7.1)": "Surround (keep 5.1 / 7.1)",
-  "Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo).": "Stereo (downmix) mixes 5.1/7.1 doon tae stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC an' native 7.1 on Lossless FLAC (7.1 folds tae 5.1 on AAC; stereo devices aye record stereo)."
+  "Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo).": "Stereo (downmix) mixes 5.1/7.1 doon tae stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC an' native 7.1 on Lossless FLAC (7.1 folds tae 5.1 on AAC; stereo devices aye record stereo).",
+  "Full colour range warning": "Fu' colour range warnin'",
+  "Keep Full": "Keep Full",
+  "Use Limited (recommended)": "Use Limited (recommended)",
+  "Limited (standard) is the official standard for both SDR and 10-bit HDR10 and gives accurate black levels everywhere (Discord, YouTube, browsers, phones, and standard video players).\n\nHardware encoders can still tag Full-range streams as Limited, which crushes dark greys to pure black in most players. Only use Full if you specifically need it for DaVinci Resolve, Premiere, mpv, or madVR.": "Limited (standard) is the official standard for baith SDR an' 10-bit HDR10 an' gies accurate black levels everywhere (Discord, YouTube, browsers, phones, an' standard video players).\n\nHardware encoders can still tag Full-range streams as Limited, which crushes dark greys tae pure black in maist players. Only use Full if ye specifically need it for DaVinci Resolve, Premiere, mpv, or madVR."
 }

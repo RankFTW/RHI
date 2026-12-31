@@ -6835,5 +6835,9 @@
   "Audio channels": "Kanali tal-awdjo",
   "Stereo (downmix)": "Stereo (downmix)",
   "Surround (keep 5.1 / 7.1)": "Surround (żomm 5.1 / 7.1)",
-  "Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo).": "Stereo (downmix) iħallat 5.1/7.1 għal stereo għall-aħjar kompatibbiltà kullimkien (Discord, browsers, headphones). Surround iżomm 5.1 nattiv fuq AAC/FLAC u 7.1 nattiv fuq Lossless FLAC (7.1 jinbidel għal 5.1 fuq AAC; apparati stereo dejjem jirrekordjaw stereo)."
+  "Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo).": "Stereo (downmix) iħallat 5.1/7.1 għal stereo għall-aħjar kompatibbiltà kullimkien (Discord, browsers, headphones). Surround iżomm 5.1 nattiv fuq AAC/FLAC u 7.1 nattiv fuq Lossless FLAC (7.1 jinbidel għal 5.1 fuq AAC; apparati stereo dejjem jirrekordjaw stereo).",
+  "Full colour range warning": "Twissija: Firxa sħiħa tal-kulur",
+  "Keep Full": "Żomm Full",
+  "Use Limited (recommended)": "Uża Limited (rakkomandat)",
+  "Limited (standard) is the official standard for both SDR and 10-bit HDR10 and gives accurate black levels everywhere (Discord, YouTube, browsers, phones, and standard video players).\n\nHardware encoders can still tag Full-range streams as Limited, which crushes dark greys to pure black in most players. Only use Full if you specifically need it for DaVinci Resolve, Premiere, mpv, or madVR.": "Limited (standard) huwa l-istandard uffiċjali kemm għal SDR kif ukoll għal 10-bit HDR10 u jagħti livelli preċiżi tal-iswed kullimkien (Discord, YouTube, browsers, mowbajls, u video players standard).\n\nIl-hardware encoders xorta jistgħu jimmarkaw streams Full bħala Limited, li jagħmel il-griż skur iswed pur fil-biċċa l-kbira tal-players. Uża Full biss jekk għandek bżonnu speċifikament għal DaVinci Resolve, Premiere, mpv, jew madVR."
 }

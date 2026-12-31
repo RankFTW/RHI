@@ -7,6 +7,10 @@
 
 ## v2.9.7.10 Beta
 
+### Changes
+
+- **One-time warning when selecting Full colour range in Capture.** Selecting **Full** under **Settings → Capture & Replay → Colour range** now shows a one-time warning explaining that **Limited (standard)** is the official SDR/HDR10 spec and that hardware encoders can tag Full streams as Limited (crushing dark greys in most players).
+
 ### Bug Fixes
 
 - **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.

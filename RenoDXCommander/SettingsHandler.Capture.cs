@@ -288,6 +288,11 @@ public partial class SettingsHandler
             string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
             i =>
             {
+                if (i == 1 && !st.CaptureFullRangeWarned)
+                {
+                    ConfirmFullColorRangeAsync().SafeFireAndForget("SettingsHandler.Capture.ConfirmFullColorRange");
+                    return;
+                }
                 st.CaptureColorRange = i == 1 ? CaptureProtocol.RangeFull : CaptureProtocol.RangeLimited;
                 ViewModel.SaveSettingsPublic();
                 _window.ScheduleCaptureReplayRestart();
@@ -793,6 +798,50 @@ public partial class SettingsHandler
 
         if (!isRhi) return;
         await OfferMoveReShadeScreenshotsAsync();
+    }
+
+    private async Task ConfirmFullColorRangeAsync()
+    {
+        var st = ViewModel.Settings;
+        if (_window.Content?.XamlRoot is not { } xamlRoot)
+        {
+            st.CaptureColorRange = CaptureProtocol.RangeFull;
+            ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
+            return;
+        }
+
+        var dlg = new ContentDialog
+        {
+            Title = L("Full colour range warning"),
+            Content = new TextBlock
+            {
+                Text = L("Limited (standard) is the official standard for both SDR and 10-bit HDR10 and gives accurate black levels everywhere (Discord, YouTube, browsers, phones, and standard video players).\n\nHardware encoders can still tag Full-range streams as Limited, which crushes dark greys to pure black in most players. Only use Full if you specifically need it for DaVinci Resolve, Premiere, mpv, or madVR."),
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 440,
+            },
+            PrimaryButtonText = L("Use Limited (recommended)"),
+            SecondaryButtonText = L("Keep Full"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = xamlRoot,
+            RequestedTheme = ElementTheme.Dark,
+        };
+
+        var result = await DialogService.ShowSafeAsync(dlg);
+        if (result == ContentDialogResult.Secondary)
+        {
+            st.CaptureFullRangeWarned = true;
+            st.CaptureColorRange = CaptureProtocol.RangeFull;
+            ViewModel.SaveSettingsPublic();
+            _window.ScheduleCaptureReplayRestart();
+        }
+        else
+        {
+            st.CaptureColorRange = CaptureProtocol.RangeLimited;
+            if (_captureRangeCombo != null)
+                _captureRangeCombo.SelectedIndex = 0;
+            ViewModel.SaveSettingsPublic();
+        }
     }
 
     private async Task OfferMoveReShadeScreenshotsAsync()
