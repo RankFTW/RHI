@@ -37,7 +37,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
 
 **[Part 9: Playing your games](#part-9-playing-your-games)**
-- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch) · [Gameplay recording, Instant Replay & HDR snipping](#gameplay-recording-instant-replay--hdr-snipping) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
+- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch) · [Gameplay recording, Instant Replay, RHI Pictures & HDR snipping](#gameplay-recording-instant-replay-rhi-pictures--hdr-snipping) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
 
 **[Part 10: The Settings page](#part-10-the-settings-page)**
 
@@ -758,6 +758,8 @@ The version shows as **Build N**. A Luma mod installed by dropping an archive ca
 
 **Luma with RenoDX**: RHI lets you install both in the same game. Most games only need one of them; check the mod's **Info** if you're not sure.
 
+**Luma repository**: in **Settings → ReShade & Luma**, you can switch between **Official (Filoppi)** (`Filoppi/Luma-Framework`) and **Izueh (experimental)** (`Izueh/Luma-Framework`).
+
 **Uninstalling** removes Luma's files, restores the original `nvngx_dlss.dll`, and removes the launch argument and Engine.ini keys it added. ReShade and your own shaders stay.
 
 ## RE Framework
@@ -1133,7 +1135,7 @@ For RTX 20, 30 and 40 Series cards, see the [frame generation tools](#frame-gene
 |---|---|
 | (top) | **ASI Loader**, **OptiScaler**, **Unity Bridge** (Unity games) |
 | **Frame Gen for Any Game** | **HSF**, **RTX Encore** |
-| **Games With DLSS Frame Gen** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **DLSSG for SM86** |
+| **Games With DLSS Frame Gen** | **ANR (Standalone)**, **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **DLSSG for SM86** |
 | **Motion Clarity** | **BFI Presenter** |
 | **HDR on SDR Monitors** | **HDR Bridge** |
 | **API Upgrades** | **DXVK**, **dgVoodoo2** |
@@ -1159,7 +1161,9 @@ In **Cyberpunk 2077**, `version.dll` and `winmm.dll` are always kept free (Cyber
 **Warnings before installing**
 
 - **Anti-cheat**: Universal MFG Unlocker, MFG Unlock and DLSSG for SM86 warn first in a game on RHI's anti-cheat list. HSF and DXVK are blocked in those games.
-- **Closed source**: RTX Encore, DLSSG for SM86 and ANR FG tell you first that their authors publish only the DLL, not the code. You decide whether to go ahead.
+- **Closed source**: RTX Encore, DLSSG for SM86 and ANR tell you first that their authors publish only the DLL, not the code. You decide whether to go ahead.
+
+**ANR (Standalone)** installs [Apex Neural Rendering (ANR 0.2.0)](https://github.com/apex-compute/ANR)'s unified drop-in (`_nvngx.dll` + `anr\`) directly into 64-bit DirectX 12 and Vulkan DLSS games with no OptiScaler required (also available in Tune Presets). Use its ⚙ to configure Super Resolution, Ray Reconstruction, Frame Generation, Status HUD (`F11`), max frame multiplier, HUD input, and fallback; uninstalling restores any `.original` backup cleanly.
 
 **ASI Loader** ([Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)) loads `.asi` plugins. Click **Install ASI Loader** and pick a name; recommended names are marked. If the chosen name already exists in the game, the existing file is kept as `<name>Hooked.dll` and still loaded.
 
@@ -1420,7 +1424,8 @@ Use **Extras → Controller → Anti-Deadzone** when small stick movements do no
 1. Close the game. Select **Install Anti-Deadzone**. RHI inspects the game executable and suggests the matching DLL: `xinput1_4.dll` / `xinput1_3.dll` / `xinput9_1_0.dll` for XInput games, `dinput8.dll` for DirectInput 8 games (supports both Sony DualSense/DualShock 4 and Xbox/generic DirectInput layouts while leaving keyboards and mice untouched), or `version.dll` for Windows.Gaming.Input and native **DualSense / DualSense Edge / DualShock 4** (USB & Bluetooth, Raw Input & HID). A DLL name already in use is left alone.
 2. Increase anti-deadzone gradually for the stick you want to adjust. At zero the stick is unchanged. If the camera or character starts moving by itself, increase that stick's buffer. Circle uses the distance from the centre. Cross and Square use the same per-axis calculation in this version.
 3. Confirm the install, launch the game, then adjust live from the cog or the **RHI Overlay**. Switch off processing to compare. Reset restores zero adjustment on both sticks.
-4. To change the DLL, close the game, uninstall and install again. Uninstall removes the proxy and its local profile. If another mod replaced the DLL, RHI leaves it alone.
+4. Set your preferred global defaults (shape, left/right anti-deadzone, and buffer) in **Settings → Miscellaneous** (under **Mods**), with an **Apply to all installed games** button to update existing installs. Anti-Deadzone can also be added to **Tune Presets**.
+5. To change the DLL, close the game, uninstall and install again. Uninstall removes the proxy and its local profile. If another mod replaced the DLL, RHI leaves it alone.
 
 ## Gyro4All (controller gyro aiming)
 
@@ -1624,6 +1629,8 @@ It's off by default. Open Settings → **Overlay, Quick Switch & Achievements** 
 
 On wide screens there are three columns (game info, screenshots, achievements); narrower windows get two or one.
 
+**Ultra+ Settings Overlay (`Alt + U`)**: in any game using [Ultra+](https://theultraplace.com), press **Alt + U** to slide RHI's native **Ultra+ settings** flyout straight in over the right side of the game while watching the game update live on the left — with search, category filtering, performance cost hints, custom presets, and one-click undo. Works even when the main RHI Overlay is off (customise the keybind in **Settings → Overlay & Quick Switch**), and is also available from the **Ultra+ settings** button at the top of the RHI Overlay.
+
 **Pause the game while open** (Settings, off by default, experimental): Windows can't stop a game reading the controller in the background, so the game also reacts to the buttons you press in the overlay. This option freezes the game until you go back. Use it with single-player games only.
 
 **Game notes** can also be edited in RHI: right-click a game → **Game notes…**.
@@ -1658,16 +1665,17 @@ When Quick Switch is enabled for a game, RHI installs its bundled Quick Switch R
 - **Safe across restarts**: suspended games stay safely parked if you restart or update RHI, and re-attach automatically when RHI opens again.
 - **Single-player only**: don't use Quick Switch with online or anti-cheat games.
 
-## Gameplay recording, Instant Replay & HDR snipping
+## Gameplay recording, Instant Replay, RHI Pictures & HDR snipping
 
 RHI includes a built-in, zero-bloat capture suite (`RHI.Capture.exe`) that replaces **NVIDIA ShadowPlay / NVIDIA App**, **Windows Snipping Tool**, and **ShareX** in one place — with **zero game DLL injection** (100% anti-cheat safe) and zero-copy GPU hardware encoding on **NVIDIA (NVENC)**, **AMD (AMF)**, and **Intel (QSV)**.
 
 Configure everything in **Settings → Capture & Replay**:
 
-- **Full game & desktop recording (`Alt + F9`):** Capture gameplay or your entire desktop to MP4 with **Auto (10-bit HDR10)** (native BT.2020 PQ HDR10 when Windows HDR is active, SDR otherwise), **Tonemap to SDR**, or **SDR only**, using **HEVC (H.265)**, **AV1**, or **H.264**, system audio, an optional separate microphone audio track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
-- **Instant Replay (`Alt + F10`) & in-game Recording flyout (`Alt + Z`):** Keep the last 15 s – 5 min rolling in RAM (zero SSD wear) and save clips on demand. Enable **Arm replay only in games** so your GPU stays idle on the desktop. Press **`Alt + Z`** in any game to open the right-side **Recording** flyout to record, save replays, or tweak settings live (Instant Replay restarts automatically with your changes). Optional ShadowPlay-style corner dots (green for Replay, red for Recording — automatically excluded from captures) can be placed in any corner.
+- **Full game & desktop recording (`Alt + F9`):** Capture gameplay or your entire desktop to MP4 with **Auto (10-bit HDR10)** (native BT.2020 PQ HDR10 when Windows HDR is active, SDR otherwise), **Tonemap to SDR**, or **SDR only**, using **HEVC (H.265)**, **AV1**, or **H.264**, **Limited (standard)** or **Full** colour range, **128 kbps AAC**, **192 kbps AAC**, or **Lossless (FLAC)** audio, **Stereo (downmix)** or **Surround (keep 5.1 / 7.1)** (native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC), an optional separate microphone audio track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
+- **Instant Replay (`Alt + F10`), Toggle Replay (`Shift + Alt + F10`) & in-game Recording flyout (`Alt + Z`):** Keep the last 15 s – 5 min rolling in RAM (zero SSD wear) and save clips on demand. Enable **Arm replay only in games** so RHI automatically arms Replay whenever any game in your library is running (including games launched directly from Steam, Epic, or the desktop) and keeps your GPU idle on the desktop. Toggle Replay on/off anytime with `Shift + Alt + F10` (with distinct on/off chimes), or press **`Alt + Z`** in any game to open the right-side **Recording** flyout. Capture hotkeys also accept standalone keys (`Print Screen`, `F1–F24`, `Page Up`/`Page Down`, etc.), `Esc` to unbind, and `Backspace` to reset to default.
+- **Instant Screenshot (`Alt + F1`) & RHI Pictures:** Press `Alt + F1` (or bind `Print Screen`) to snap a full-window or full-monitor **16-bit HDR PNG** (or SDR PNG) straight to `Pictures\RHI Pictures\<Game Name>\` and your clipboard with a gentle ding.
 - **ShareX-style region recording & frozen 16-bit HDR PNG snips:** Hover any open window, panel, or monitor and click once — or drag any custom box — on the desktop or over a game window:
-  - **Snip image (`Shift + Alt + S`):** Freezes the screen instantly (so tooltips and menus stay put), captures a true **16-bit HDR PNG** (or SDR PNG), and copies it straight to your clipboard — with an option to keep snips **clipboard-only** without writing to disk.
+  - **Snip image (`Shift + Alt + S`):** Freezes the screen instantly (so tooltips and menus stay put), captures a true **16-bit HDR PNG** (or SDR PNG) into `RHI Pictures`, and copies it straight to your clipboard — with an option to keep snips **clipboard-only** without writing to disk.
   - **Record region (`Shift + Alt + F9`):** Records just that box with an unobtrusive outline (excluded from the video), saves the clip and copies it straight to your clipboard, with an optional gentle completion ding.
 - **Clips card:** Browse your saved `.mp4` recordings right inside Spotlight's **Clips** card.
 
@@ -1676,7 +1684,8 @@ Configure everything in **Settings → Capture & Replay**:
 In Spotlight, the picture button beside the game's name opens the game's screenshots in the side panel, newest first.
 
 - Click a screenshot to open it. Right-click it to set it as the game's banner, copy it, show it in its folder or delete it (to the Recycle Bin).
-- By default RHI shows the game's ReShade screenshots: from the folder in the game's `reshade.ini`, else your **Screenshot folder** in Settings, else the game folder. ReShade names screenshots after the game's exe, so in a shared folder only this game's are shown.
+- **Merged RHI Pictures & ReShade gallery:** By default, Spotlight's **Screenshots** card and the in-game Overlay gallery automatically merge your **RHI Pictures** (`Pictures\RHI Pictures\<Game Name>\`) and **ReShade** screenshots newest-first, using identical per-game folder names and refreshing immediately after every shot or snip.
+- **Choose RHI or ReShade as your main screenshot tool:** In **Settings → Capture & Replay**, set **Main screenshot tool** to **RHI** to automatically unbind ReShade's screenshot key (`KeyScreenshot`) across non-locked games and optionally move your existing ReShade screenshots into RHI Pictures — so you can bind `Print Screen` or any key to RHI with no duplicate screenshots. Toggle **Per-game picture folders** or pick a custom pictures folder (with a move-files prompt) in the same section.
 
 **Show screenshots from Steam, the NVIDIA App, Game Bar or another tool**
 
@@ -1783,7 +1792,7 @@ Defaults for every game using ReShade. Each game can still change these in its o
 
 Applying restarts the graphics driver: the screen goes black for about 15 seconds, and GPU overclocks and undervolts (MSI Afterburner, the NVIDIA App's tuning) are reset, so reapply them afterwards. The **i** button has step-by-step help.
 
-**RTX Video**: RTX Video Super Resolution and RTX Video HDR, for videos in browsers and video players (not games). Needs an RTX card. Shows live whether each is active on a video. Without the NVIDIA App you get Super Resolution, HDR on/off and the status indicators (changing an indicator then needs admin rights and a graphics driver restart, and browsers need reopening afterwards); GPU priority and the HDR sliders need the NVIDIA App.
+**RTX Video**: RTX Video Super Resolution and RTX Video HDR, for videos in browsers and video players (not games). Needs an RTX card. Shows live whether each is active on a video. Without the NVIDIA App you get Super Resolution, HDR on/off and the status indicators (changing an indicator then needs admin rights and a graphics driver restart, and browsers need reopening afterwards); on stripped / NVCleanstall drivers with neither the NVIDIA App nor Control Panel installed, RHI saves settings directly to the driver's registry via an **Apply** button with an optional graphics driver restart. GPU priority and the HDR sliders need the NVIDIA App.
 
 - **Super Resolution**: Off, Auto or a fixed quality.
 - **HDR**: on or off, with peak brightness, middle grey, contrast and saturation. Needs Windows HDR on.

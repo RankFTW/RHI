@@ -26,17 +26,18 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### HDR for every game
 
 - **[RenoDX](https://github.com/clshortfuse/renodx)**: hundreds of game-specific HDR mods, matched automatically. Unreal Engine, Unity and Source engine games without their own mod get a generic one, set up for you.
-- **[Luma Framework](https://github.com/Filoppi/Luma-Framework)**: named Luma mods (including ones shared on Discord), plus generic Luma for every Unreal Engine 4 game and other DX11 Unreal Engine games. Luma installs ReShade itself.
+- **[Luma Framework](https://github.com/Filoppi/Luma-Framework)**: named Luma mods (including ones shared on Discord), plus generic Luma for every Unreal Engine 4 game and other DX11 Unreal Engine games. Luma installs ReShade itself, and you can switch between the **Official (Filoppi)** and **Izueh (experimental)** repositories in Settings.
 - **Nexus Mods downloads**: add your own Nexus Mods API key and Premium accounts get RenoDX and Luma mods from Nexus installed right inside RHI. Free accounts go straight to the file's download page.
 - **RTX HDR and Windows Auto HDR**: switch either on per game and tune it without opening the NVIDIA App.
 - **[DXVK + Lilium HDR](https://github.com/EndlesslyFlowering/dxvk)**: scRGB HDR for DX8 to DX11 games.
 - **Available Mods**: one searchable list of every game with a RenoDX, Luma or Ultra+ mod.
 
-### Gameplay recording, Instant Replay & HDR snipping
+### Gameplay recording, Instant Replay, RHI Pictures & HDR snipping
 
 - **Replaces NVIDIA ShadowPlay / NVIDIA App, ShareX & Windows Snipping Tool** with zero game DLL injection (100% anti-cheat safe) and zero-copy GPU hardware encoding on **NVIDIA (NVENC)**, **AMD (AMF)** and **Intel (QSV)**.
-- **Full game & desktop recording (`Alt + F9`)**: capture gameplay or your entire desktop to MP4 with native **10-bit HDR10 (HEVC / AV1)** or SDR, system audio, optional separate microphone track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
-- **Instant Replay & `Alt + Z` in-game menu**: keep the last 15 s – 5 min rolling in RAM (zero SSD wear), save highlights with `Alt + F10`, auto-arm only in games, open the live **Recording** flyout with **`Alt + Z`**, and show optional ShadowPlay-style corner status dots.
+- **Full game & desktop recording (`Alt + F9`)**: capture gameplay or your entire desktop to MP4 with native **10-bit HDR10 (HEVC / AV1)**, tonemapped SDR or SDR-only, **Limited / Full** colour range, **AAC (128 / 192 kbps)** or **Lossless FLAC** audio, **Stereo downmix** or native **5.1 / 7.1 surround**, an optional separate microphone track, and a **Max file size** cap (presets like 99 MB for Discord, or any **Custom** MB limit).
+- **Instant Replay & `Alt + Z` in-game menu**: keep the last 15 s – 5 min rolling in RAM (zero SSD wear), save highlights with `Alt + F10`, toggle Replay on/off with `Shift + Alt + F10`, auto-arm only in games (including games launched outside RHI), open the live **Recording** flyout with **`Alt + Z`**, and show optional ShadowPlay-style corner status dots.
+- **RHI Pictures & Main Screenshot Tool (`Alt + F1`)**: snap instant full-window or full-monitor **16-bit HDR PNG** (or SDR) screenshots straight to `Pictures\RHI Pictures\<Game Name>\` and your clipboard. Switch **Main screenshot tool** to **RHI** to unbind ReShade's screenshot key across your games (with an option to move existing ReShade screenshots into RHI Pictures), bind single keys like `Print Screen`, and view RHI Pictures + ReShade shots merged newest-first in Spotlight and the in-game Overlay.
 - **ShareX-style region recording & frozen 16-bit HDR PNG snips**: hover any window, panel or monitor and click — or drag any custom box — to **Snip image** (`Shift + Alt + S`, freezes the screen instantly, true 16-bit HDR PNG straight to clipboard with an optional clipboard-only mode) or **Record region** (`Shift + Alt + F9`). Browse saved clips in Spotlight's **Clips** card.
 
 ### ReShade, fully managed
@@ -57,14 +58,14 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### Frame generation for any card
 
 - **Multi Frame Generation** (2x to 6x, fixed or dynamic) on RTX 50.
-- **HSF** and **RTX Encore**: frame generation on RTX cards in games that don't have it. HSF supports DLSS-G, Intel XeMFG, optional Apex Compute ANR (up to 6x) and optional NVIDIA Reflex 2 Frame Warp.
+- **HSF**, **RTX Encore** and **ANR (Standalone)**: frame generation on RTX cards in games that don't have it. HSF supports DLSS-G, Intel XeMFG, optional Apex Neural Rendering 0.2.0 (up to 6x) and optional NVIDIA Reflex 2 Frame Warp; **ANR (Standalone)** drops ANR 0.2.0 (`_nvngx.dll` + `anr\`) straight into 64-bit DX12/Vulkan DLSS games with no OptiScaler needed.
 - **Universal MFG Unlocker, MFG Unlock, DLSSG for SM86 and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards. MFG Unlock works as a ReShade add-on or standalone DLL (no ReShade needed), with experimental Add frame generation and 32-bit DX9/DX11 support.
 - **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin.
 
 ### NVIDIA driver settings, without the NVIDIA App
 
 - **Per game**: VSync, Low Latency, Smooth Motion, G-Sync, FPS limit, ReBAR, LOD bias and texture filtering.
-- **Global**: shader cache and **Compile shaders now**, G-SYNC on each monitor, DLDSR setups, digital vibrance, output colour depth, and RTX Video Super Resolution and HDR.
+- **Global**: shader cache and **Compile shaders now**, G-SYNC on each monitor, DLDSR setups, digital vibrance, output colour depth, and RTX Video Super Resolution and HDR (including stripped / NVCleanstall drivers without the NVIDIA App or Control Panel).
 - **Monitors & Windows HDR desktop controls**: resolution, refresh rate, HDR and colour profile for every connected display, Windows HDR Calibration in one click, plus **Desktop EOTF Boost** (experimental), **SDR gamma correction** (experimental) and **SDR paper white** in nits (80–480 nits).
 - **Driver updates**: RHI tells you when a new Game Ready or Studio driver is out and installs it for you: just the driver (no NVIDIA App or telemetry), the parts you pick, or NVIDIA's full installer. Your profile settings are backed up and put back.
 - Back up and restore your profiles after a driver reinstall.
@@ -79,10 +80,11 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **[Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge)**: DLSS, FSR and XeSS through OptiScaler in Unity games that only have TAA, or no TAA at all.
 - **[HDR Bridge](https://github.com/danyalziakhan/hdrbridge)**: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12).
-- **Anti-Deadzone** in Extras → Controller adjusts each stick separately, with live tuning in the RHI Overlay — supporting XInput, DirectInput 8 (`dinput8.dll`), Windows.Gaming.Input, and native **DualSense / DualShock 4** (USB & Bluetooth via `version.dll`).
+- **Anti-Deadzone** in Extras → Controller (and Tune Presets, with global defaults in Settings → Miscellaneous) adjusts each stick separately, with live tuning in the RHI Overlay — supporting XInput, DirectInput 8 (`dinput8.dll`), Windows.Gaming.Input, and native **DualSense / DualShock 4** (USB & Bluetooth via `version.dll`).
 - **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, managed from Extras → Controller.
 - **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
-- **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)**, **Ultra+ Mod Manager** and **[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** (by Kronir — drive writes, per-app VRAM, SSD health and desktop widget), one click away in the top bar.
+- **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)**, **[Ultra+ Mod Manager](https://theultraplace.com)** and **[Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory)** (by Kronir — drive writes, per-app VRAM, SSD health and desktop widget), one click away in the top bar.
+- **In-game Ultra+ Settings Overlay (`Alt + U`)**: tweak [Ultra+](https://theultraplace.com) ray tracing, path tracing, lighting and presets live over your game with search, category filters, performance cost hints, custom presets and undo — accessible directly via `Alt + U` (even when the main RHI Overlay is off) or from the RHI Overlay top bar.
 - **VAC warning**: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them.
 
 ### A launcher you'll want to use
@@ -184,7 +186,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [OptiScaler Venom](https://github.com/LorenzoKy/Optiscaler-Venom) | LorenzoKy |
 | [OptiScaler NR PreSR MFG](https://github.com/ShyVortex/OptiScaler-NR-PreSR-MFG) | ShyVortex |
 | [OpenNR OptiScaler](https://github.com/MatheusFerreiraS/OpenNR-OptiScaler) | MatheusFerreiraS |
-| [ANR FG](https://github.com/apex-compute/ANR) | Apex Compute |
+| [Apex Neural Rendering (ANR)](https://github.com/apex-compute/ANR) | Apex Compute |
 | [DXVK](https://github.com/doitsujin/dxvk) | doitsujin & contributors |
 | [DXVK HDR-mod](https://github.com/EndlesslyFlowering/dxvk) | EndlesslyFlowering (Lilium) |
 | [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) | Dege |
