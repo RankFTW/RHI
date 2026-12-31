@@ -777,6 +777,13 @@ public partial class SettingsHandler
             on =>
             {
                 ViewModel.Settings.CaptureReplayEnabled = on;
+                if (on && !ViewModel.Settings.CaptureEnabled)
+                {
+                    ViewModel.Settings.CaptureEnabled = true;
+                    _quickSettingsSyncing = true;
+                    if (_qsCaptureCombo != null) _qsCaptureCombo.SelectedIndex = 1;
+                    _quickSettingsSyncing = false;
+                }
                 ViewModel.SaveSettingsPublic();
                 RefreshCaptureCard();
                 _window.ApplyCaptureSettings();

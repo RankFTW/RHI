@@ -179,6 +179,11 @@ public partial class SettingsHandler
             bool on = i == 1;
             if (on == st.CaptureReplayEnabled) return;
             st.CaptureReplayEnabled = on;
+            if (on && !st.CaptureEnabled)
+            {
+                st.CaptureEnabled = true;
+                if (_captureEnabledCombo != null) _captureEnabledCombo.SelectedIndex = 1;
+            }
             ViewModel.SaveSettingsPublic();
             _window.ApplyCaptureSettings();
             UpdateCaptureStatus();

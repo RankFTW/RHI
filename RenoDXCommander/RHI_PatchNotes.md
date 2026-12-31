@@ -40,6 +40,7 @@
 
 - **RTX Video on stripped / NVCleanstall drivers (#310).** When neither the NVIDIA App nor NVIDIA Control Panel is installed on an RTX GPU, **Settings → Monitors & Display → RTX Video** now works directly through the driver's registry with an **Apply** button (and optional graphics driver restart).
 - **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a bright white background behind white text on PCs using Windows Light Mode.
+- **Turning Instant Replay on now enables Gameplay capture automatically.** Switching **Instant Replay** to **On** (in Capture & Replay or Quick Settings) now automatically turns **Gameplay capture** on too so capture hotkeys and Instant Replay activate right away instead of staying silently inactive.
 - **Smoother Instant Replay without stutter.** Removed the periodic focus/topmost refresh from the corner status dots and defaulted both corner indicators to **Off**, keeping games in Hardware Independent Flip without desktop compositor stutter.
 - **Full-length, clean Instant Replay clips.** Added extra buffer headroom and strict keyframe cut points so saved clips consistently match your chosen duration and start cleanly without visual corruption.
 - **Lossless FLAC audio in recordings.** Fixed recordings set to **Lossless (FLAC)** audio saving with a silent audio track.
