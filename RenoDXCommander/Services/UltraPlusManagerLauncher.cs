@@ -45,13 +45,28 @@ public static class UltraPlusManagerLauncher
         return File.Exists(fallback) ? fallback : null;
     }
 
+    // The installed app's Windows.Storage pickers fail when it inherits Admin Mode.
+    // Leave setup on its normal shell launch so Windows can request elevation.
+    internal static ProcessStartInfo StartInfo(string exe, bool elevated)
+    {
+        if (elevated && string.Equals(Path.GetFileName(exe), ExeName, StringComparison.OrdinalIgnoreCase))
+            return new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+            {
+                UseShellExecute = false,
+                ArgumentList = { exe }
+            };
+
+        return new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) ?? "" };
+    }
+
     /// <summary>Starts UPM. Null = started, else the error to show.</summary>
     public static string? Launch(string exe)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) ?? "" });
-            CrashReporter.Log($"[UltraPlusManagerLauncher.Launch] Started {exe}");
+            var start = StartInfo(exe, VulkanLayerService.IsRunningAsAdmin());
+            Process.Start(start)?.Dispose();
+            CrashReporter.Log($"[UltraPlusManagerLauncher.Launch] Requested {exe} via {start.FileName}");
             return null;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)

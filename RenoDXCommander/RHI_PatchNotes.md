@@ -11,6 +11,8 @@
 
 - **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.
 
+- **Ultra+ Manager can browse for games in Admin Mode.** RHI now opens the installed manager with normal user permissions so **Select Folder** and **Select Executable** work when adding a game manually.
+
 ## v2.9.7.9
 
 ### New
