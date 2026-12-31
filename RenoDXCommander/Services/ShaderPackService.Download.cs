@@ -217,9 +217,8 @@ public partial class ShaderPackService
     public bool IsPackCached(string packId)
     {
         // Virtual custom files pack — cached when the Custom folder has files
-        if (packId.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
-            || packId.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase))
-            return CustomPackHasFiles();
+        if (IsCustomFilePackId(packId))
+            return CustomPackHasFiles(packId);
 
         var pack = _packs.FirstOrDefault(p => p.Id.Equals(packId, StringComparison.OrdinalIgnoreCase));
         if (pack == null) return false;
@@ -240,9 +239,8 @@ public partial class ShaderPackService
     public async Task<bool> IsPackCachedAsync(string packId)
     {
         // Virtual custom files pack — no async needed, just check folder
-        if (packId.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
-            || packId.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase))
-            return CustomPackHasFiles();
+        if (IsCustomFilePackId(packId))
+            return CustomPackHasFiles(packId);
 
         var pack = _packs.FirstOrDefault(p => p.Id.Equals(packId, StringComparison.OrdinalIgnoreCase));
         if (pack == null) return false;
@@ -298,9 +296,8 @@ public partial class ShaderPackService
         foreach (var pack in packs)
         {
             bool cached = false;
-            if (pack.Id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
-                || pack.Id.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase))
-                cached = CustomPackHasFiles();
+            if (IsCustomFilePackId(pack.Id))
+                cached = CustomPackHasFiles(pack.Id);
             else if (cacheByPack.TryGetValue(pack.Id, out var cachePath) && File.Exists(cachePath))
             {
                 if (settings.TryGetValue(FileListKey(pack.Id), out var filesJson) && !string.IsNullOrEmpty(filesJson))

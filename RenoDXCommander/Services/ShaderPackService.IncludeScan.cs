@@ -119,13 +119,20 @@ public partial class ShaderPackService
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            // Virtual custom files pack — return leaf names from the Custom folder
+            // Virtual custom files packs — return leaf names matching selected custom folder ID(s)
             var packIdList = packIds.ToList();
-            if (packIdList.Any(id => id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)))
+            var customPackIds = new HashSet<string>(
+                packIdList.Where(IsCustomFilePackId),
+                StringComparer.OrdinalIgnoreCase);
+            if (customPackIds.Count > 0)
             {
+                bool allCustomFolders = customPackIds.Contains(CustomFilePackId);
                 foreach (var f in GetCustomPackFiles())
-                    result.Add(Path.GetFileName(f));
-                packIdList = packIdList.Where(id => !id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)).ToList();
+                {
+                    if (allCustomFolders || customPackIds.Contains(GetCustomFolderPackId(GetCustomFolderName(f))))
+                        result.Add(Path.GetFileName(f));
+                }
+                packIdList = packIdList.Where(id => !IsCustomFilePackId(id)).ToList();
             }
 
             if (!packIdList.Any()) return result.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly();
