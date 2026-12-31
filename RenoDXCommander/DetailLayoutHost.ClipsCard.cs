@@ -88,6 +88,7 @@ internal sealed partial class DetailLayoutHost
         {
             try
             {
+                CaptureProtocol.MergeLegacyUnderscoreFolder(rootDir, card.GameName);
                 if (!Directory.Exists(dir)) return new List<FileInfo>();
                 return new DirectoryInfo(dir)
                     .EnumerateFiles("*.mp4", SearchOption.TopDirectoryOnly)

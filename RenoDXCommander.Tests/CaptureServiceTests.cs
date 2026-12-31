@@ -17,7 +17,10 @@ public class CaptureServiceTests
     {
         Assert.Equal("Desktop", CaptureProtocol.SanitizeName(null));
         Assert.Equal("Desktop", CaptureProtocol.SanitizeName("   "));
-        Assert.Equal("Cyberpunk_ 2077", CaptureProtocol.SanitizeName("Cyberpunk: 2077"));
+        Assert.Equal("Cyberpunk 2077", CaptureProtocol.SanitizeName("Cyberpunk: 2077"));
+        Assert.Equal(
+            AuxInstallService.SanitizeDirectoryName("The Chronicles of Myrtana: Archolos"),
+            CaptureProtocol.SanitizeName("The Chronicles of Myrtana: Archolos"));
 
         var root = Path.Combine(Path.GetTempPath(), "rhi-cap-root");
         var ts = new DateTime(2026, 12, 29, 10, 15, 30);

@@ -58,13 +58,79 @@ public static class CaptureProtocol
         return "RHI_Capture_" + Environment.UserName;
     }
 
-    /// <summary>Sanitizes a game name for use as a subfolder and filename prefix.</summary>
+    /// <summary>
+    /// Sanitizes a game name for use as a subfolder and filename prefix.
+    /// Strips invalid filename characters (matching <see cref="AuxInstallService.SanitizeDirectoryName"/>)
+    /// so ReShade and RHI Pictures/Videos use identical per-game folder names.
+    /// </summary>
     public static string SanitizeName(string? gameName)
+    {
+        if (string.IsNullOrWhiteSpace(gameName)) return "Desktop";
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(gameName.Trim().Where(c => !invalid.Contains(c)).ToArray()).Trim('.', ' ');
+        return cleaned.Length > 0 ? cleaned : "Desktop";
+    }
+
+    /// <summary>Previous sanitization scheme (replaced invalid chars with '_'). Used to merge legacy folders.</summary>
+    internal static string LegacyUnderscoreSanitizeName(string? gameName)
     {
         if (string.IsNullOrWhiteSpace(gameName)) return "Desktop";
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(gameName.Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim('.', ' ');
         return cleaned.Length > 0 ? cleaned : "Desktop";
+    }
+
+    /// <summary>
+    /// If a legacy underscore-sanitized subfolder (e.g. "Game_ Subtitle") exists alongside the clean
+    /// folder ("Game Subtitle"), moves its files into the clean folder and removes the old folder when empty.
+    /// </summary>
+    public static int MergeLegacyUnderscoreFolder(string? rootFolder, string? gameName)
+    {
+        if (string.IsNullOrWhiteSpace(rootFolder) || string.IsNullOrWhiteSpace(gameName)) return 0;
+        var cleanName = SanitizeName(gameName);
+        var legacyName = LegacyUnderscoreSanitizeName(gameName);
+        if (string.Equals(cleanName, legacyName, StringComparison.OrdinalIgnoreCase)) return 0;
+
+        var legacyDir = FileHelper.SafeCombine(rootFolder, legacyName);
+        var cleanDir = FileHelper.SafeCombine(rootFolder, cleanName);
+        if (legacyDir == null || cleanDir == null || !Directory.Exists(legacyDir)) return 0;
+
+        int moved = 0;
+        try
+        {
+            Directory.CreateDirectory(cleanDir);
+            foreach (var src in Directory.EnumerateFiles(legacyDir, "*", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    var dst = FileHelper.SafeCombine(cleanDir, Path.GetFileName(src));
+                    if (dst == null || File.Exists(dst)) continue;
+                    try
+                    {
+                        File.Move(src, dst);
+                    }
+                    catch (IOException)
+                    {
+                        File.Copy(src, dst, overwrite: false);
+                        File.Delete(src);
+                    }
+                    moved++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashReporter.Log($"[CaptureProtocol.MergeLegacyUnderscoreFolder] '{src}' — {ex.Message}");
+                }
+            }
+            if (!Directory.EnumerateFileSystemEntries(legacyDir).Any())
+                Directory.Delete(legacyDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[CaptureProtocol.MergeLegacyUnderscoreFolder] '{legacyDir}' — {ex.Message}");
+        }
+        if (moved > 0)
+            CrashReporter.Log($"[CaptureProtocol.MergeLegacyUnderscoreFolder] Merged {moved} file(s) from '{legacyName}' into '{cleanName}'");
+        return moved;
     }
 
     /// <summary>Default output directory when the user hasn't picked a custom folder: %USERPROFILE%\Videos\RHI.</summary>

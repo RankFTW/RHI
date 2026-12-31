@@ -92,4 +92,38 @@ public class RhiPicturesTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void MergeLegacyUnderscoreFolder_MergesIntoCleanFolderAndRemovesEmptyLegacyDir()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "rhi_merge_underscore_" + Guid.NewGuid().ToString("N"));
+        const string game = "The Chronicles of Myrtana: Archolos";
+        var legacyDir = Path.Combine(root, "The Chronicles of Myrtana_ Archolos");
+        var cleanDir = Path.Combine(root, "The Chronicles of Myrtana Archolos");
+        Directory.CreateDirectory(legacyDir);
+        Directory.CreateDirectory(cleanDir);
+        try
+        {
+            File.WriteAllText(Path.Combine(legacyDir, "rhi_shot.png"), "rhi");
+            File.WriteAllText(Path.Combine(cleanDir, "reshade_shot.png"), "rs");
+
+            var (folder, shots) = ScreenshotLibraryService.FindWithShots(
+                installPath: null,
+                rhiFolder: null,
+                perGame: true,
+                exePath: null,
+                customFolder: null,
+                rhiPicturesFolder: CaptureProtocol.ResolvePicturesFolder(root, game, perGame: true),
+                rhiPicturesPerGame: true,
+                gameName: game,
+                preferRhiPictures: true);
+
+            Assert.Equal(Path.GetFullPath(cleanDir), folder);
+            Assert.Equal(2, shots.Count);
+            Assert.False(Directory.Exists(legacyDir));
+            Assert.True(File.Exists(Path.Combine(cleanDir, "rhi_shot.png")));
+            Assert.True(File.Exists(Path.Combine(cleanDir, "reshade_shot.png")));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

@@ -58,6 +58,11 @@ internal static class ScreenshotLibraryService
         }
 
         string? rhiPicFull = null;
+        if (rhiPicturesPerGame && !string.IsNullOrWhiteSpace(rhiPicturesFolder) && !string.IsNullOrWhiteSpace(gameName))
+        {
+            var picRoot = Path.GetDirectoryName(rhiPicturesFolder.TrimEnd('\\', '/'));
+            CaptureProtocol.MergeLegacyUnderscoreFolder(picRoot, gameName);
+        }
         if (FolderExists(rhiPicturesFolder))
         {
             rhiPicFull = Path.GetFullPath(rhiPicturesFolder!);

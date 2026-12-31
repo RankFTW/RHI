@@ -38,6 +38,7 @@
 
 ### Bug Fixes
 
+- **Consistent game folder names across RHI Pictures, Clips, and ReShade.** RHI Pictures and Clips now strip invalid characters like colons instead of replacing them with underscores (e.g. `The Chronicles of Myrtana Archolos` instead of `The Chronicles of Myrtana_ Archolos`), matching ReShade's per-game folders and automatically merging any previously created underscore folders into the clean folder.
 - **RTX Video on stripped / NVCleanstall drivers (#310).** When neither the NVIDIA App nor NVIDIA Control Panel is installed on an RTX GPU, **Settings → Monitors & Display → RTX Video** now works directly through the driver's registry with an **Apply** button (and optional graphics driver restart).
 - **Readable inline code in Patch Notes on Windows Light Mode.** Fixed inline code pills in Patch Notes, MOTD, and release notes rendering with a bright white background behind white text on PCs using Windows Light Mode.
 - **Turning Instant Replay on now enables Gameplay capture automatically.** Switching **Instant Replay** to **On** (in Capture & Replay or Quick Settings) now automatically turns **Gameplay capture** on too so capture hotkeys and Instant Replay activate right away instead of staying silently inactive.
