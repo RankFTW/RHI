@@ -52,6 +52,33 @@ public partial class SettingsViewModel : ObservableObject
     public bool LumaInstallsReShade { get; set; } = true;
     /// <summary>Standalone Luma menu key ([Luma] OverlayKey in Luma.toml, a Win32 virtual-key code). 0 = Luma's default (Insert).</summary>
     public int LumaMenuKey { get; set; }
+    /// <summary>Default Anti-Deadzone stick settings applied when installing Anti-Deadzone into a game (Settings › Miscellaneous).</summary>
+    public string AntiDeadzoneDefaultShape { get; set; } = "circle";
+    public double AntiDeadzoneDefaultLeft { get; set; }
+    public double AntiDeadzoneDefaultLeftBuffer { get; set; }
+    public double AntiDeadzoneDefaultRight { get; set; }
+    public double AntiDeadzoneDefaultRightBuffer { get; set; }
+
+    internal Services.StickSettings GetDefaultAntiDeadzoneSettings()
+    {
+        var shape = AntiDeadzoneDefaultShape is "circle" or "square" or "cross" ? AntiDeadzoneDefaultShape : "circle";
+        return new Services.StickSettings(
+            Enabled: true,
+            Shape: shape,
+            Left: Math.Clamp(AntiDeadzoneDefaultLeft, 0, 100),
+            LeftBuffer: Math.Clamp(AntiDeadzoneDefaultLeftBuffer, 0, 100),
+            Right: Math.Clamp(AntiDeadzoneDefaultRight, 0, 100),
+            RightBuffer: Math.Clamp(AntiDeadzoneDefaultRightBuffer, 0, 100));
+    }
+
+    internal void SetDefaultAntiDeadzoneSettings(Services.StickSettings s)
+    {
+        AntiDeadzoneDefaultShape = s.Shape is "circle" or "square" or "cross" ? s.Shape : "circle";
+        AntiDeadzoneDefaultLeft = Math.Clamp(s.Left, 0, 100);
+        AntiDeadzoneDefaultLeftBuffer = Math.Clamp(s.LeftBuffer, 0, 100);
+        AntiDeadzoneDefaultRight = Math.Clamp(s.Right, 0, 100);
+        AntiDeadzoneDefaultRightBuffer = Math.Clamp(s.RightBuffer, 0, 100);
+    }
     /// <summary>Named saved themes (Settings › Appearance › Saved themes), each a copy of Custom colours.</summary>
     public List<RenoDXCommander.Services.SavedTheme> SavedThemes { get; set; } = new();
     [ObservableProperty] private bool _osDlssInputs = true;
@@ -260,16 +287,32 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _captureIndicatorCorner = Services.CaptureProtocol.CornerBottomRight;
     [ObservableProperty] private bool _captureSoundEnabled = true;
     [ObservableProperty] private bool _captureSaveSnipToDisk = true;
+    /// <summary>Primary screenshot tool: "ReShade" (default) or "RHI" (disables ReShade's KeyScreenshot so RHI owns screenshots).</summary>
+    [ObservableProperty] private string _screenshotProvider = Services.CaptureProtocol.ProviderReShade;
+    /// <summary>Custom folder for RHI screenshots and image snips. Empty = Pictures\RHI Pictures.</summary>
+    [ObservableProperty] private string _capturePicturesFolder = "";
+    /// <summary>Save RHI screenshots and image snips into a subfolder per game (default on).</summary>
+    [ObservableProperty] private bool _capturePerGamePicturesFolders = true;
+    /// <summary>ReShade KeyScreenshot value to write into reshade.ini ("0,0,0,0" when RHI is the main screenshot tool).</summary>
+    public string EffectiveReShadeScreenshotHotkey =>
+        string.Equals(ScreenshotProvider, Services.CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase)
+            ? "0,0,0,0"
+            : ScreenshotHotkey;
+    public const string UnboundHotkey = "none";
     public const string DefaultCaptureRecordHotkey = "120,0,0,1";        // Alt + F9
     public const string DefaultCaptureReplaySaveHotkey = "121,0,0,1";    // Alt + F10
+    public const string DefaultCaptureToggleReplayHotkey = "121,0,1,1";  // Shift + Alt + F10
     public const string DefaultCaptureOverlayHotkey = "90,0,0,1";        // Alt + Z
     public const string DefaultCaptureRegionRecordHotkey = "120,0,1,1";  // Shift + Alt + F9
     public const string DefaultCaptureSnipImageHotkey = "83,0,1,1";      // Shift + Alt + S
+    public const string DefaultCaptureScreenshotHotkey = "112,0,0,1";    // Alt + F1
     [ObservableProperty] private string _captureRecordHotkey = DefaultCaptureRecordHotkey;
     [ObservableProperty] private string _captureReplaySaveHotkey = DefaultCaptureReplaySaveHotkey;
+    [ObservableProperty] private string _captureToggleReplayHotkey = DefaultCaptureToggleReplayHotkey;
     [ObservableProperty] private string _captureOverlayHotkey = DefaultCaptureOverlayHotkey;
     [ObservableProperty] private string _captureRegionRecordHotkey = DefaultCaptureRegionRecordHotkey;
     [ObservableProperty] private string _captureSnipImageHotkey = DefaultCaptureSnipImageHotkey;
+    [ObservableProperty] private string _captureScreenshotHotkey = DefaultCaptureScreenshotHotkey;
 
     /// <summary>
     /// Effective Quick Switch hotkey: the user's custom combo, or the Overlay hotkey with Ctrl added
@@ -672,6 +715,24 @@ public partial class SettingsViewModel : ObservableObject
         Services.LumaSource.SetConfiguredRepo(LumaRepo);
         if (s.TryGetValue("LumaInstallsReShade", out var lirVal)) LumaInstallsReShade = lirVal != "false"; // default true
         if (s.TryGetValue("LumaMenuKey", out var lmkVal) && int.TryParse(lmkVal, out var lmk) && lmk is >= 0 and <= 254) LumaMenuKey = lmk;
+        if (s.TryGetValue("AntiDeadzoneDefaultShape", out var adShapeVal) && adShapeVal is "circle" or "square" or "cross")
+            AntiDeadzoneDefaultShape = adShapeVal;
+        if (s.TryGetValue("AntiDeadzoneDefaultLeft", out var adLeftVal)
+            && double.TryParse(adLeftVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adLeft)
+            && double.IsFinite(adLeft))
+            AntiDeadzoneDefaultLeft = Math.Clamp(adLeft, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultLeftBuffer", out var adLeftBufVal)
+            && double.TryParse(adLeftBufVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adLeftBuf)
+            && double.IsFinite(adLeftBuf))
+            AntiDeadzoneDefaultLeftBuffer = Math.Clamp(adLeftBuf, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultRight", out var adRightVal)
+            && double.TryParse(adRightVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adRight)
+            && double.IsFinite(adRight))
+            AntiDeadzoneDefaultRight = Math.Clamp(adRight, 0, 100);
+        if (s.TryGetValue("AntiDeadzoneDefaultRightBuffer", out var adRightBufVal)
+            && double.TryParse(adRightBufVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var adRightBuf)
+            && double.IsFinite(adRightBuf))
+            AntiDeadzoneDefaultRightBuffer = Math.Clamp(adRightBuf, 0, 100);
 
         if (s.TryGetValue("SourceEngineNoticeDismissed", out var sendVal))
             SourceEngineNoticeDismissed = sendVal == "true";
@@ -824,11 +885,16 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureIndicatorCorner", out var cicorVal)) CaptureIndicatorCorner = Services.CaptureProtocol.NormalizeCorner(cicorVal);
         if (s.TryGetValue("CaptureSoundEnabled", out var csndVal)) CaptureSoundEnabled = csndVal != "false";
         if (s.TryGetValue("CaptureSaveSnipToDisk", out var csstdVal)) CaptureSaveSnipToDisk = csstdVal != "false";
+        if (s.TryGetValue("ScreenshotProvider", out var spProvVal)) ScreenshotProvider = Services.CaptureProtocol.NormalizeScreenshotProvider(spProvVal);
+        if (s.TryGetValue("CapturePicturesFolder", out var cpfVal)) CapturePicturesFolder = cpfVal ?? "";
+        if (s.TryGetValue("CapturePerGamePicturesFolders", out var cpgpfVal)) CapturePerGamePicturesFolders = cpgpfVal != "false";
         if (s.TryGetValue("CaptureRecordHotkey", out var crhVal) && !string.IsNullOrWhiteSpace(crhVal)) CaptureRecordHotkey = crhVal;
         if (s.TryGetValue("CaptureReplaySaveHotkey", out var crshVal) && !string.IsNullOrWhiteSpace(crshVal)) CaptureReplaySaveHotkey = crshVal;
+        if (s.TryGetValue("CaptureToggleReplayHotkey", out var ctrhVal) && !string.IsNullOrWhiteSpace(ctrhVal)) CaptureToggleReplayHotkey = ctrhVal;
         if (s.TryGetValue("CaptureOverlayHotkey", out var cohVal) && !string.IsNullOrWhiteSpace(cohVal)) CaptureOverlayHotkey = cohVal;
         if (s.TryGetValue("CaptureRegionRecordHotkey", out var crrhVal) && !string.IsNullOrWhiteSpace(crrhVal)) CaptureRegionRecordHotkey = crrhVal;
         if (s.TryGetValue("CaptureSnipImageHotkey", out var csihVal) && !string.IsNullOrWhiteSpace(csihVal)) CaptureSnipImageHotkey = csihVal;
+        if (s.TryGetValue("CaptureScreenshotHotkey", out var cshVal) && !string.IsNullOrWhiteSpace(cshVal)) CaptureScreenshotHotkey = cshVal;
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
         if (s.TryGetValue("SpotlightListPosition", out var slpVal))
             SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
@@ -1044,6 +1110,11 @@ public partial class SettingsViewModel : ObservableObject
         s["LumaRepo"] = Services.LumaSource.NormalizeRepo(LumaRepo);
         s["LumaInstallsReShade"] = LumaInstallsReShade ? "true" : "false";
         s["LumaMenuKey"] = LumaMenuKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultShape"] = AntiDeadzoneDefaultShape is "circle" or "square" or "cross" ? AntiDeadzoneDefaultShape : "circle";
+        s["AntiDeadzoneDefaultLeft"] = Math.Clamp(AntiDeadzoneDefaultLeft, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultLeftBuffer"] = Math.Clamp(AntiDeadzoneDefaultLeftBuffer, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultRight"] = Math.Clamp(AntiDeadzoneDefaultRight, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        s["AntiDeadzoneDefaultRightBuffer"] = Math.Clamp(AntiDeadzoneDefaultRightBuffer, 0, 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         s["HsfFrameGenKey"] = HsfFrameGenKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfMfgKey"] = HsfMfgKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfOsdKey"] = HsfOsdKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1154,11 +1225,16 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureIndicatorCorner"] = Services.CaptureProtocol.NormalizeCorner(CaptureIndicatorCorner);
         s["CaptureSoundEnabled"] = CaptureSoundEnabled ? "true" : "false";
         s["CaptureSaveSnipToDisk"] = CaptureSaveSnipToDisk ? "true" : "false";
+        s["ScreenshotProvider"] = Services.CaptureProtocol.NormalizeScreenshotProvider(ScreenshotProvider);
+        s["CapturePicturesFolder"] = CapturePicturesFolder;
+        s["CapturePerGamePicturesFolders"] = CapturePerGamePicturesFolders ? "true" : "false";
         s["CaptureRecordHotkey"] = CaptureRecordHotkey;
         s["CaptureReplaySaveHotkey"] = CaptureReplaySaveHotkey;
+        s["CaptureToggleReplayHotkey"] = CaptureToggleReplayHotkey;
         s["CaptureOverlayHotkey"] = CaptureOverlayHotkey;
         s["CaptureRegionRecordHotkey"] = CaptureRegionRecordHotkey;
         s["CaptureSnipImageHotkey"] = CaptureSnipImageHotkey;
+        s["CaptureScreenshotHotkey"] = CaptureScreenshotHotkey;
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
         if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");

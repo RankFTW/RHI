@@ -324,13 +324,13 @@ public partial class DlssStreamlineService
 
     /// <summary>
     /// Folders that hold a mod's own DLSS / Streamline copies, which the game never loads:
-    /// HSF_streamline (HSF's Streamline 2.14 and DLSS-G). Counting them made a game without DLSS-G
-    /// look like it had it, and DLSS swaps would then have replaced the files HSF was built against.
+    /// HSF_streamline (HSF's Streamline 2.14 and DLSS-G) and HSF_anr (HSF 0.14's ANR FG nvngx_dlssg.dll).
+    /// Counting them made a game without DLSS-G look like it had it, and DLSS swaps would then have replaced the files HSF was built against.
     /// RTXMFG-Streamline is Universal MFG Unlocker's sl.interposer.dll for games without DLSS.
     /// NR-Nexus contains NR Nexus's own NR, SR and Streamline frame-generation runtimes.
     /// MFGUnlock-Helper64 and MFGUnlock-Streamline contain MFG Unlock's private 32-bit helper and hosted Streamline/DLSS files.
     /// </summary>
-    internal static readonly string[] ModOwnedFolderNames = { HsfService.StreamlineFolder, Rtx40MfgService.StreamlineFolderName, NrNexusService.CompanionFolder, MfgUnlockService.Helper32Folder, MfgUnlockService.StreamlineFolderName };
+    internal static readonly string[] ModOwnedFolderNames = { HsfService.StreamlineFolder, HsfService.AnrFolder, Rtx40MfgService.StreamlineFolderName, NrNexusService.CompanionFolder, MfgUnlockService.Helper32Folder, MfgUnlockService.StreamlineFolderName };
 
     internal static bool IsModOwnedFolder(string directory) =>
         ModOwnedFolderNames.Contains(Path.GetFileName(directory.TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);

@@ -105,6 +105,9 @@ public partial class SettingsHandler
         new SettingsPageDef("TunePresets", L("MODS"),
             L("Tune Presets"),
             L("One-click game setup presets combining components, DLSS, NVIDIA settings and Extras.")),
+        new SettingsPageDef("Misc", L("MODS"),
+            L("Miscellaneous"),
+            L("Default Anti-Deadzone stick settings and other per-game mod defaults.")),
 
         // SYSTEM
         new SettingsPageDef("Accounts", L("SYSTEM"),
@@ -209,6 +212,10 @@ public partial class SettingsHandler
             if (def.Key == HomePageKey)
             {
                 BuildQuickSettingsHomeContent(pagePanel);
+            }
+            else if (def.Key == "Misc")
+            {
+                BuildMiscSettingsContent(pagePanel);
             }
             else
             {
@@ -671,6 +678,8 @@ public partial class SettingsHandler
 
         if (target.Key == HomePageKey)
             RefreshQuickSettingsHome();
+        else if (target.Key == "Misc")
+            RefreshMiscSettingsCard();
 
         if (saveAsLast)
         {
@@ -852,6 +861,7 @@ public partial class SettingsHandler
             ("ReShade", L("ReShade & Luma"), L("Default channel, shaders, add-ons, hotkeys & Luma")),
             ("Components", L("ReLimiter & OptiScaler"), L("Frame limiter template, pacing, OptiScaler & HSF keys")),
             ("TunePresets", L("Tune Presets"), L("One-click game setup presets")),
+            ("Misc", L("Miscellaneous"), L("Default Anti-Deadzone stick settings & mod defaults")),
             ("Accounts", L("Accounts & Artwork"), L("GitHub, Nexus Mods & SteamGridDB API keys")),
             ("Tools", L("Backup, Data & Tools"), L("Backups, data folder, caches, RHI.Cli & diagnostics")),
         };

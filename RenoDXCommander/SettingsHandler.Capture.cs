@@ -35,13 +35,19 @@ public partial class SettingsHandler
     private ComboBox? _captureIndCornerCombo;
     private ComboBox? _captureSoundCombo;
     private ComboBox? _captureSaveSnipCombo;
+    private ComboBox? _captureScreenshotProviderCombo;
+    private ComboBox? _capturePerGamePicturesCombo;
     private TextBox? _captureRecordHotkeyBox;
     private TextBox? _captureReplayHotkeyBox;
+    private TextBox? _captureToggleReplayHotkeyBox;
     private TextBox? _captureOverlayHotkeyBox;
     private TextBox? _captureRegionRecordHotkeyBox;
     private TextBox? _captureSnipImageHotkeyBox;
+    private TextBox? _captureScreenshotHotkeyBox;
     private TextBlock? _captureFolderText;
     private Button? _captureResetFolderBtn;
+    private TextBlock? _capturePicturesFolderText;
+    private Button? _captureResetPicturesFolderBtn;
     private TextBlock? _captureStatusText;
 
     private static readonly int[] CaptureReplayDurations = { 15, 30, 60, 120, 300 };
@@ -207,7 +213,7 @@ public partial class SettingsHandler
         durCell.Child = _captureReplayDurationCombo;
         left.Children.Add(durRow);
 
-        var snipDiskTip = L("When On, snipped images are saved to your Screenshots folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.");
+        var snipDiskTip = L("When On, snipped images are saved to your RHI Pictures folder and copied to the clipboard. When Off, snipped images go straight to the clipboard without saving a file to disk.");
         var snipDiskRow = AddTip(MakeSettingRow(L("Save snipped images to disk"), out var snipDiskCell), snipDiskTip);
         _captureSaveSnipCombo = MakeCombo(new[] { L("Off (clipboard only)"), L("On") }, st.CaptureSaveSnipToDisk ? 1 : 0, i =>
         {
@@ -216,6 +222,32 @@ public partial class SettingsHandler
         }, L("Save snipped images to disk"), snipDiskTip);
         snipDiskCell.Child = _captureSaveSnipCombo;
         left.Children.Add(snipDiskRow);
+
+        var shotProvTip = L("Choose whether ReShade or RHI is your main screenshot tool. Choosing RHI unbinds ReShade's screenshot key (KeyScreenshot=0,0,0,0) in non-locked games so you can bind Print Screen or any key to RHI without taking duplicate screenshots. Spotlight and the overlay merge RHI Pictures and ReShade screenshots newest-first.");
+        var shotProvRow = AddTip(MakeSettingRow(L("Main screenshot tool"), out var shotProvCell), shotProvTip);
+        _captureScreenshotProviderCombo = MakeCombo(
+            new[] { "ReShade", "RHI" },
+            string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            i =>
+            {
+                var next = i == 1 ? CaptureProtocol.ProviderRhi : CaptureProtocol.ProviderReShade;
+                if (string.Equals(st.ScreenshotProvider, next, StringComparison.OrdinalIgnoreCase)) return;
+                st.ScreenshotProvider = next;
+                ViewModel.SaveSettingsPublic();
+                SyncReShadeScreenshotProviderAsync(next).SafeFireAndForget("SettingsHandler.Capture.SyncScreenshotProvider");
+            }, L("Main screenshot tool"), shotProvTip);
+        shotProvCell.Child = _captureScreenshotProviderCombo;
+        left.Children.Add(shotProvRow);
+
+        var perGamePicTip = L("When On, RHI saves each game's screenshots and image snips in its own subfolder inside RHI Pictures (e.g. Pictures\\RHI Pictures\\Game Name\\).");
+        var perGamePicRow = AddTip(MakeSettingRow(L("Per-game picture folders"), out var perGamePicCell), perGamePicTip);
+        _capturePerGamePicturesCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CapturePerGamePicturesFolders ? 1 : 0, i =>
+        {
+            st.CapturePerGamePicturesFolders = i == 1;
+            ViewModel.SaveSettingsPublic();
+        }, L("Per-game picture folders"), perGamePicTip);
+        perGamePicCell.Child = _capturePerGamePicturesCombo;
+        left.Children.Add(perGamePicRow);
 
         AddGroupHeader(left, L("Video & Quality"));
 
@@ -408,7 +440,7 @@ public partial class SettingsHandler
         sepMicCell.Child = _captureSeparateMicCombo;
         right.Children.Add(sepMicRow);
 
-        var sndTip = L("Plays a short ding sound when a screenshot snip, snipped video, or Instant Replay finishes saving.");
+        var sndTip = L("Plays a short ding sound when a screenshot snip, snipped video, or Instant Replay finishes saving, and when Instant Replay is toggled on.");
         var sndRow = AddTip(MakeSettingRow(L("Snip / clip sound"), out var sndCell), sndTip);
         _captureSoundCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureSoundEnabled ? 1 : 0, i =>
         {
@@ -468,20 +500,43 @@ public partial class SettingsHandler
 
         AddGroupHeader(right, L("Hotkeys"));
 
-        TextBox MakeCaptureHotkeyBox(string initial, string name, string tip, Action<string> save)
+        static string FormatCaptureHotkey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+
+        TextBox MakeCaptureHotkeyBox(string initial, string defaultVal, string name, string tip, Action<string> save)
         {
             var box = new TextBox
             {
-                Text = HotkeyManager.FormatHotkeyDisplay(initial),
+                Text = FormatCaptureHotkey(initial),
                 IsReadOnly = true,
                 FontSize = 12,
                 MinWidth = 140,
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, name);
-            ToolTipService.SetToolTip(box, tip);
+            ToolTipService.SetToolTip(box, tip + " " + L("Press Esc to unbind (None), or Backspace to reset to default."));
             box.PreviewKeyDown += (s, e) =>
             {
                 var key = e.Key;
+                if (key == Windows.System.VirtualKey.Escape)
+                {
+                    e.Handled = true;
+                    save(ViewModels.SettingsViewModel.UnboundHotkey);
+                    box.Text = L("None");
+                    _window.ApplyCaptureSettings();
+                    UpdateCaptureStatus();
+                    return;
+                }
+                if (key == Windows.System.VirtualKey.Back)
+                {
+                    e.Handled = true;
+                    save(defaultVal);
+                    box.Text = FormatCaptureHotkey(defaultVal);
+                    _window.ApplyCaptureSettings();
+                    UpdateCaptureStatus();
+                    return;
+                }
                 if (IsModifierKey(key) || IsHotkeyBoxPassThroughKey(key)) return;
                 e.Handled = true;
                 bool shift = IsKeyDown(Windows.System.VirtualKey.Shift);
@@ -495,7 +550,7 @@ public partial class SettingsHandler
                 if (!ctrl && !alt && !(shift && vk >= 112 && vk <= 135) && !(standaloneAllowed && !shift)) return;
                 var val = HotkeyManager.BuildHotkeyString(vk, shift, ctrl, alt);
                 save(val);
-                box.Text = HotkeyManager.FormatHotkeyDisplay(val);
+                box.Text = FormatCaptureHotkey(val);
                 _window.ApplyCaptureSettings();
                 UpdateCaptureStatus();
             };
@@ -504,7 +559,7 @@ public partial class SettingsHandler
 
         var ovKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Opens the Recording & Instant Replay flyout directly over your game without opening the full RHI Overlay (default: Alt + Z).");
         var ovKeyRow = AddTip(MakeSettingRow(L("Recording menu hotkey"), out var ovKeyCell), ovKeyTip);
-        _captureOverlayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureOverlayHotkey, L("Recording menu hotkey"), ovKeyTip, v =>
+        _captureOverlayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureOverlayHotkey, ViewModels.SettingsViewModel.DefaultCaptureOverlayHotkey, L("Recording menu hotkey"), ovKeyTip, v =>
         {
             st.CaptureOverlayHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -514,7 +569,7 @@ public partial class SettingsHandler
 
         var recKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Starts or stops manual gameplay recording.");
         var recKeyRow = AddTip(MakeSettingRow(L("Record hotkey"), out var recKeyCell), recKeyTip);
-        _captureRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRecordHotkey, L("Record hotkey"), recKeyTip, v =>
+        _captureRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRecordHotkey, ViewModels.SettingsViewModel.DefaultCaptureRecordHotkey, L("Record hotkey"), recKeyTip, v =>
         {
             st.CaptureRecordHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -524,7 +579,7 @@ public partial class SettingsHandler
 
         var repKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Saves the rolling Instant Replay buffer to an MP4 clip.");
         var repKeyRow = AddTip(MakeSettingRow(L("Save replay hotkey"), out var repKeyCell), repKeyTip);
-        _captureReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureReplaySaveHotkey, L("Save replay hotkey"), repKeyTip, v =>
+        _captureReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureReplaySaveHotkey, ViewModels.SettingsViewModel.DefaultCaptureReplaySaveHotkey, L("Save replay hotkey"), repKeyTip, v =>
         {
             st.CaptureReplaySaveHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -532,9 +587,19 @@ public partial class SettingsHandler
         repKeyCell.Child = _captureReplayHotkeyBox;
         right.Children.Add(repKeyRow);
 
+        var togRepKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Arms or stops Instant Replay on the fly (chimes when toggled on if sound is enabled).");
+        var togRepKeyRow = AddTip(MakeSettingRow(L("Toggle replay hotkey"), out var togRepKeyCell), togRepKeyTip);
+        _captureToggleReplayHotkeyBox = MakeCaptureHotkeyBox(st.CaptureToggleReplayHotkey, ViewModels.SettingsViewModel.DefaultCaptureToggleReplayHotkey, L("Toggle replay hotkey"), togRepKeyTip, v =>
+        {
+            st.CaptureToggleReplayHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        togRepKeyCell.Child = _captureToggleReplayHotkeyBox;
+        right.Children.Add(togRepKeyRow);
+
         var regKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to record just that region; saves to your folder and copies to clipboard when stopped.");
         var regKeyRow = AddTip(MakeSettingRow(L("Record region hotkey"), out var regKeyCell), regKeyTip);
-        _captureRegionRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRegionRecordHotkey, L("Record region hotkey"), regKeyTip, v =>
+        _captureRegionRecordHotkeyBox = MakeCaptureHotkeyBox(st.CaptureRegionRecordHotkey, ViewModels.SettingsViewModel.DefaultCaptureRegionRecordHotkey, L("Record region hotkey"), regKeyTip, v =>
         {
             st.CaptureRegionRecordHotkey = v;
             ViewModel.SaveSettingsPublic();
@@ -544,13 +609,23 @@ public partial class SettingsHandler
 
         var snipKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Drag a box on the desktop or a game window to save an HDR PNG (or SDR PNG) and copy it straight to the clipboard.");
         var snipKeyRow = AddTip(MakeSettingRow(L("Snip image hotkey"), out var snipKeyCell), snipKeyTip);
-        _captureSnipImageHotkeyBox = MakeCaptureHotkeyBox(st.CaptureSnipImageHotkey, L("Snip image hotkey"), snipKeyTip, v =>
+        _captureSnipImageHotkeyBox = MakeCaptureHotkeyBox(st.CaptureSnipImageHotkey, ViewModels.SettingsViewModel.DefaultCaptureSnipImageHotkey, L("Snip image hotkey"), snipKeyTip, v =>
         {
             st.CaptureSnipImageHotkey = v;
             ViewModel.SaveSettingsPublic();
         });
         snipKeyCell.Child = _captureSnipImageHotkeyBox;
         right.Children.Add(snipKeyRow);
+
+        var shotKeyTip = L("Click here and press a key with Ctrl, Alt, or Shift+F-key. Instantly captures a full-window or full-monitor HDR PNG (or SDR PNG), saves it to your Screenshots folder, and copies it to the clipboard (default: Alt + F1).");
+        var shotKeyRow = AddTip(MakeSettingRow(L("Screenshot hotkey"), out var shotKeyCell), shotKeyTip);
+        _captureScreenshotHotkeyBox = MakeCaptureHotkeyBox(st.CaptureScreenshotHotkey, ViewModels.SettingsViewModel.DefaultCaptureScreenshotHotkey, L("Screenshot hotkey"), shotKeyTip, v =>
+        {
+            st.CaptureScreenshotHotkey = v;
+            ViewModel.SaveSettingsPublic();
+        });
+        shotKeyCell.Child = _captureScreenshotHotkeyBox;
+        right.Children.Add(shotKeyRow);
 
         body.Children.Add(columns);
 
@@ -607,6 +682,49 @@ public partial class SettingsHandler
 
         folderSection.Children.Add(folderBar);
         folderSection.Children.Add(_captureFolderText);
+
+        // Pictures folder bar (Pictures\RHI Pictures)
+        var picBar = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 6, Margin = new Thickness(0, 6, 0, 0) };
+        _capturePicturesFolderText = new TextBlock
+        {
+            Text = EffectiveCapturePicturesFolder(),
+            Style = FindStyle("SettingsHelpStyle"),
+            IsTextSelectionEnabled = true,
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        var choosePicBtn = new Button { Content = L("Choose pictures folder..."), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(choosePicBtn, L("Pick where RHI saves screenshots and image snips (default: Pictures\\RHI Pictures)."));
+        choosePicBtn.Click += (_, _) => ChooseCapturePicturesFolderAsync().SafeFireAndForget("SettingsHandler.Capture.ChoosePicturesFolder");
+        picBar.Children.Add(choosePicBtn);
+
+        _captureResetPicturesFolderBtn = new Button
+        {
+            Content = L("Use default"),
+            FontSize = 12,
+            Padding = new Thickness(10, 4, 10, 4),
+            Visibility = string.IsNullOrWhiteSpace(st.CapturePicturesFolder) ? Visibility.Collapsed : Visibility.Visible,
+        };
+        ToolTipService.SetToolTip(_captureResetPicturesFolderBtn, L("Reset back to the default Pictures\\RHI Pictures folder."));
+        _captureResetPicturesFolderBtn.Click += (_, _) => ApplyCapturePicturesFolderChangeAsync("").SafeFireAndForget("SettingsHandler.Capture.ResetPicturesFolder");
+        picBar.Children.Add(_captureResetPicturesFolderBtn);
+
+        var openPicBtn = new Button { Content = L("Open pictures folder"), FontSize = 12, Padding = new Thickness(10, 4, 10, 4) };
+        ToolTipService.SetToolTip(openPicBtn, L("Opens the folder where RHI saves screenshots and image snips."));
+        openPicBtn.Click += (_, _) =>
+        {
+            var dir = EffectiveCapturePicturesFolder();
+            try
+            {
+                Directory.CreateDirectory(dir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
+            }
+            catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Capture] Open pictures folder failed — {ex.Message}"); }
+        };
+        picBar.Children.Add(openPicBtn);
+
+        folderSection.Children.Add(picBar);
+        folderSection.Children.Add(_capturePicturesFolderText);
         body.Children.Add(folderSection);
 
         _captureStatusText = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
@@ -633,6 +751,162 @@ public partial class SettingsHandler
         string.IsNullOrWhiteSpace(ViewModel.Settings.CaptureOutputFolder)
             ? CaptureProtocol.DefaultOutputFolder()
             : ViewModel.Settings.CaptureOutputFolder;
+
+    private string EffectiveCapturePicturesFolder() =>
+        string.IsNullOrWhiteSpace(ViewModel.Settings.CapturePicturesFolder)
+            ? CaptureProtocol.DefaultPicturesFolder()
+            : ViewModel.Settings.CapturePicturesFolder;
+
+    private async Task SyncReShadeScreenshotProviderAsync(string provider)
+    {
+        var (written, skipped) = await ViewModel.SyncReShadeScreenshotHotkeyToAllAsync();
+        bool isRhi = string.Equals(provider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase);
+        var msg = isRhi
+            ? (written > 0
+                ? L("Main screenshot tool set to RHI. ReShade screenshot key unbound in {0} game(s).", written)
+                : L("Main screenshot tool set to RHI. Bind your preferred key to Screenshot hotkey below."))
+            : (written > 0
+                ? L("Main screenshot tool set to ReShade. Restored ReShade screenshot key in {0} game(s).", written)
+                : L("Main screenshot tool set to ReShade."));
+        if (skipped > 0) msg += " " + L("({0} skipped — running or locked)", skipped);
+        _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
+
+        if (!isRhi) return;
+        await OfferMoveReShadeScreenshotsAsync();
+    }
+
+    private async Task OfferMoveReShadeScreenshotsAsync()
+    {
+        var rsRoot = ViewModel.Settings.ScreenshotPath;
+        if (string.IsNullOrWhiteSpace(rsRoot) || !Directory.Exists(rsRoot)) return;
+
+        var oldDir = Path.GetFullPath(rsRoot).TrimEnd('\\', '/');
+        var newDir = Path.GetFullPath(EffectiveCapturePicturesFolder()).TrimEnd('\\', '/');
+        if (string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase)
+            || newDir.StartsWith(oldDir + "\\", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var existingFiles = await Task.Run(() =>
+        {
+            try
+            {
+                return Directory.EnumerateFiles(oldDir, "*.*", SearchOption.AllDirectories)
+                    .Where(f => ScreenshotLibraryService.Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture] Scan ReShade screenshots failed — {ex.Message}");
+                return Array.Empty<string>();
+            }
+        });
+        if (existingFiles.Length == 0 || _window.Content?.XamlRoot is not { } xamlRoot) return;
+
+        var dlg = new ContentDialog
+        {
+            Title = L("Move existing ReShade screenshots?"),
+            Content = new TextBlock
+            {
+                Text = L("Found {0} screenshot(s) in your ReShade folder:\n{1}\n\nMove them into RHI Pictures?\n{2}", existingFiles.Length, oldDir, newDir),
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 440,
+            },
+            PrimaryButtonText = L("Move files"),
+            SecondaryButtonText = L("Keep in ReShade folder"),
+            DefaultButton = ContentDialogButton.Secondary,
+            XamlRoot = xamlRoot,
+            RequestedTheme = ElementTheme.Dark,
+        };
+        if (await DialogService.ShowSafeAsync(dlg) != ContentDialogResult.Primary) return;
+
+        var (moved, failed) = await Task.Run(() => MoveCaptureFiles(oldDir, newDir, existingFiles));
+        CrashReporter.Log($"[SettingsHandler.Capture] Moved {moved} ReShade screenshot(s) from '{oldDir}' to '{newDir}' (failed={failed})");
+        var moveMsg = failed > 0
+            ? L("Moved {0} file(s) ({1} skipped — may be in use or already exist).", moved, failed)
+            : L("Moved {0} file(s) to {1}", moved, newDir);
+        _window.ShowStatusBarMessage(moveMsg, TimeSpan.FromSeconds(8));
+    }
+
+    private async Task ChooseCapturePicturesFolderAsync()
+    {
+        var current = EffectiveCapturePicturesFolder();
+        var picked = await _window.PickFolderAsync(Directory.Exists(current) ? current : null);
+        if (string.IsNullOrWhiteSpace(picked)) return;
+        await ApplyCapturePicturesFolderChangeAsync(picked);
+    }
+
+    private async Task ApplyCapturePicturesFolderChangeAsync(string newSettingValue)
+    {
+        var oldDir = Path.GetFullPath(EffectiveCapturePicturesFolder()).TrimEnd('\\', '/');
+        var newDir = Path.GetFullPath(string.IsNullOrWhiteSpace(newSettingValue)
+            ? CaptureProtocol.DefaultPicturesFolder()
+            : newSettingValue).TrimEnd('\\', '/');
+
+        if (string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase))
+        {
+            ViewModel.Settings.CapturePicturesFolder = newSettingValue;
+            ViewModel.SaveSettingsPublic();
+            RefreshCaptureCard();
+            return;
+        }
+
+        bool nested = newDir.StartsWith(oldDir + "\\", StringComparison.OrdinalIgnoreCase);
+        var existingFiles = nested ? Array.Empty<string>() : await Task.Run(() =>
+        {
+            try
+            {
+                if (!Directory.Exists(oldDir)) return Array.Empty<string>();
+                return Directory.EnumerateFiles(oldDir, "*.*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".jxr", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[SettingsHandler.Capture] Scan old pictures folder failed — {ex.Message}");
+                return Array.Empty<string>();
+            }
+        });
+
+        bool moveFiles = false;
+        if (existingFiles.Length > 0 && _window.Content?.XamlRoot is { } xamlRoot)
+        {
+            var dlg = new ContentDialog
+            {
+                Title = L("Move existing screenshots?"),
+                Content = new TextBlock
+                {
+                    Text = L("Found {0} file(s) in:\n{1}\n\nMove them to the new folder?\n{2}", existingFiles.Length, oldDir, newDir),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 440,
+                },
+                PrimaryButtonText = L("Move files"),
+                SecondaryButtonText = L("Keep in old folder"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = xamlRoot,
+                RequestedTheme = ElementTheme.Dark,
+            };
+            var res = await DialogService.ShowSafeAsync(dlg);
+            if (res == ContentDialogResult.None) return;
+            moveFiles = res == ContentDialogResult.Primary;
+        }
+
+        if (moveFiles)
+        {
+            var (moved, failed) = await Task.Run(() => MoveCaptureFiles(oldDir, newDir, existingFiles));
+            CrashReporter.Log($"[SettingsHandler.Capture] Moved {moved} picture(s) from '{oldDir}' to '{newDir}' (failed={failed})");
+            var msg = failed > 0
+                ? L("Moved {0} file(s) ({1} skipped — may be in use or already exist).", moved, failed)
+                : L("Moved {0} file(s) to {1}", moved, newDir);
+            _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
+        }
+
+        ViewModel.Settings.CapturePicturesFolder = newSettingValue;
+        ViewModel.SaveSettingsPublic();
+        RefreshCaptureCard();
+    }
 
     private async Task ChooseCaptureFolderAsync()
     {
@@ -770,11 +1044,21 @@ public partial class SettingsHandler
         if (_captureReplayOnlyInGameCombo != null) _captureReplayOnlyInGameCombo.SelectedIndex = st.CaptureReplayOnlyInGame ? 1 : 0;
         if (_captureFolderText != null) _captureFolderText.Text = EffectiveCaptureFolder();
         if (_captureResetFolderBtn != null) _captureResetFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CaptureOutputFolder) ? Visibility.Collapsed : Visibility.Visible;
-        if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey);
-        if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey);
-        if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey);
-        if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureRegionRecordHotkey);
-        if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(st.CaptureSnipImageHotkey);
+        if (_capturePicturesFolderText != null) _capturePicturesFolderText.Text = EffectiveCapturePicturesFolder();
+        if (_captureResetPicturesFolderBtn != null) _captureResetPicturesFolderBtn.Visibility = string.IsNullOrWhiteSpace(st.CapturePicturesFolder) ? Visibility.Collapsed : Visibility.Visible;
+        if (_captureScreenshotProviderCombo != null) _captureScreenshotProviderCombo.SelectedIndex = string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        if (_capturePerGamePicturesCombo != null) _capturePerGamePicturesCombo.SelectedIndex = st.CapturePerGamePicturesFolders ? 1 : 0;
+        static string FmtKey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+        if (_captureRecordHotkeyBox != null) _captureRecordHotkeyBox.Text = FmtKey(st.CaptureRecordHotkey);
+        if (_captureReplayHotkeyBox != null) _captureReplayHotkeyBox.Text = FmtKey(st.CaptureReplaySaveHotkey);
+        if (_captureToggleReplayHotkeyBox != null) _captureToggleReplayHotkeyBox.Text = FmtKey(st.CaptureToggleReplayHotkey);
+        if (_captureOverlayHotkeyBox != null) _captureOverlayHotkeyBox.Text = FmtKey(st.CaptureOverlayHotkey);
+        if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = FmtKey(st.CaptureRegionRecordHotkey);
+        if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = FmtKey(st.CaptureSnipImageHotkey);
+        if (_captureScreenshotHotkeyBox != null) _captureScreenshotHotkeyBox.Text = FmtKey(st.CaptureScreenshotHotkey);
         if (_captureTargetCombo != null) _captureTargetCombo.SelectedIndex = string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureReplayIndCombo != null) _captureReplayIndCombo.SelectedIndex = st.CaptureReplayIndicator ? 1 : 0;
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;
@@ -824,11 +1108,23 @@ public partial class SettingsHandler
             _captureStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             return;
         }
+        static string FmtStatusKey(string val) =>
+            string.IsNullOrWhiteSpace(val) || string.Equals(val, ViewModels.SettingsViewModel.UnboundHotkey, StringComparison.OrdinalIgnoreCase)
+                ? L("None")
+                : HotkeyManager.FormatHotkeyDisplay(val);
+        string capTrimNote = "";
+        if (st.CaptureMaxFileSizeMb > 0)
+        {
+            int maxSecAtBitrate = (int)Math.Floor(st.CaptureMaxFileSizeMb * 8.0 / Math.Max(1, st.CaptureBitrateMbps));
+            if (maxSecAtBitrate < st.CaptureReplaySeconds)
+                capTrimNote = " · " + L("Note: {0} MB cap trims {1}s replay to ~{2}s at {3} Mbps",
+                    st.CaptureMaxFileSizeMb, st.CaptureReplaySeconds, Math.Max(1, maxSecAtBitrate), st.CaptureBitrateMbps);
+        }
         _captureStatusText.Text = L("Ready. Menu: {0} · Record: {1} · Save replay: {2} · Estimated replay buffer: ~{3} MB RAM.",
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureOverlayHotkey),
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureRecordHotkey),
-            HotkeyManager.FormatHotkeyDisplay(st.CaptureReplaySaveHotkey),
-            ramMb) + capInfo;
+            FmtStatusKey(st.CaptureOverlayHotkey),
+            FmtStatusKey(st.CaptureRecordHotkey),
+            FmtStatusKey(st.CaptureReplaySaveHotkey),
+            ramMb) + capInfo + capTrimNote;
         _captureStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
     }
 }

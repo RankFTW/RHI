@@ -54,8 +54,12 @@ internal sealed partial class DetailLayoutHost
     private Task<GameShots> ReadShotsAsync(GameCardViewModel card)
     {
         var name = card.GameName;
+        var st = _window.ViewModel.Settings;
         var rhiFolder = _window.ViewModel.BuildScreenshotSavePath(name);
-        bool perGame = _window.ViewModel.Settings.PerGameScreenshotFolders;
+        bool perGame = st.PerGameScreenshotFolders;
+        var rhiPicturesFolder = _window.ViewModel.BuildRhiPicturesFolder(name);
+        bool rhiPicturesPerGame = st.CapturePerGamePicturesFolders;
+        bool preferRhi = string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase);
         var custom = _window.ViewModel.GetScreenshotFolder(name, card.Source ?? "");
         var installPath = card.InstallPath;
         return Task.Run(() =>
@@ -71,7 +75,9 @@ internal sealed partial class DetailLayoutHost
                 {
                     string? exe = custom != null || string.IsNullOrEmpty(installPath) ? null
                         : App.Services.GetRequiredService<IPeHeaderService>().FindGameExe(installPath);
-                    (folder, shots) = ScreenshotLibraryService.FindWithShots(installPath, rhiFolder, perGame, exe, custom);
+                    (folder, shots) = ScreenshotLibraryService.FindWithShots(
+                        installPath, rhiFolder, perGame, exe, custom,
+                        rhiPicturesFolder, rhiPicturesPerGame, name, preferRhi);
                 }
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.Screenshots] {name}: {ex.Message}"); }

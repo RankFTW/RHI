@@ -16,7 +16,7 @@ public partial class MainViewModel
         var store = card.Source ?? "";
         var selection = ResolveShaderSelection(name, card.ShaderModeOverride, store)?.ToArray();
         return DeployVulkanFilesAsync(card.InstallPath, name, GetKeepRsIniUpdated(name, store),
-            BuildScreenshotSavePath(name), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey,
+            BuildScreenshotSavePath(name), _settingsViewModel.OverlayHotkey, _settingsViewModel.EffectiveReShadeScreenshotHotkey,
             selection, _shaderPackService, InstallLifetime);
     }
 

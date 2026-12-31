@@ -29,7 +29,8 @@ internal static class ExtraIds
     public const string Dxvk = TuneExtraIds.Dxvk;
     public const string DgVoodoo = TuneExtraIds.DgVoodoo;
     public const string Gyro = "Gyro4All";
-    public const string AntiDeadzone = "AntiDeadzone";
+    public const string AntiDeadzone = TuneExtraIds.AntiDeadzone;
+    public const string AnrStandalone = TuneExtraIds.AnrStandalone;
     public const string CustomDlls = "CustomDlls";
 }
 

@@ -32,17 +32,40 @@ internal static class ScreenshotLibraryService
 
     /// <summary>
     /// Finds the game's screenshot folder and lists its pictures, newest first. When the user chose a
-    /// <paramref name="customFolder"/> that exists, it is used exclusively. Otherwise candidates are checked in
-    /// priority order (reshade.ini SavePath, RHI's configured folder, the game folder) and the first folder that
-    /// actually contains matching screenshots wins; if none do, the first existing folder is returned with an empty list.
+    /// <paramref name="customFolder"/> that exists, it is used exclusively. Otherwise merges pictures from
+    /// RHI Pictures (<paramref name="rhiPicturesFolder"/>) and ReShade candidates (reshade.ini SavePath,
+    /// RHI's configured ReShade folder, the game folder), sorted newest first.
     /// </summary>
     internal static (string? Folder, List<FileInfo> Shots) FindWithShots(
-        string? installPath, string? rhiFolder, bool perGame, string? exePath, string? customFolder = null)
+        string? installPath, string? rhiFolder, bool perGame, string? exePath, string? customFolder = null,
+        string? rhiPicturesFolder = null, bool rhiPicturesPerGame = true, string? gameName = null, bool preferRhiPictures = false)
     {
         if (FolderExists(customFolder))
         {
             var full = Path.GetFullPath(customFolder!);
             return (full, List(full, null, folderIsGamesOwn: true));
+        }
+
+        var merged = new List<FileInfo>();
+        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddShots(List<FileInfo> list)
+        {
+            foreach (var f in list)
+                if (seenFiles.Add(f.FullName))
+                    merged.Add(f);
+        }
+
+        string? rhiPicFull = null;
+        if (FolderExists(rhiPicturesFolder))
+        {
+            rhiPicFull = Path.GetFullPath(rhiPicturesFolder!);
+            seenDirs.Add(rhiPicFull.TrimEnd('\\'));
+            var picShots = rhiPicturesPerGame
+                ? List(rhiPicFull, null, folderIsGamesOwn: true)
+                : ListByPrefix(rhiPicFull, CaptureProtocol.SanitizeName(gameName));
+            AddShots(picShots);
         }
 
         var candidates = new List<string?>();
@@ -52,7 +75,7 @@ internal static class ScreenshotLibraryService
         candidates.Add(installPath);
 
         string? firstExisting = null;
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? firstReshadeWithShots = null;
         foreach (var c in candidates)
         {
             if (string.IsNullOrWhiteSpace(c)) continue;
@@ -67,16 +90,44 @@ internal static class ScreenshotLibraryService
                 continue;
             }
             var norm = full.TrimEnd('\\');
-            if (!seen.Add(norm)) continue;
+            if (!seenDirs.Add(norm)) continue;
             firstExisting ??= full;
 
             bool own = (perGame && SameFolder(full, rhiFolder)) || SameFolder(full, installPath);
             var shots = List(full, exePath, own);
             if (shots.Count > 0)
-                return (full, shots);
+            {
+                firstReshadeWithShots ??= full;
+                AddShots(shots);
+                break; // keep the first ReShade candidate that has shots (same as before)
+            }
         }
 
-        return (firstExisting, new List<FileInfo>());
+        merged.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+
+        string? primaryFolder = preferRhiPictures
+            ? (rhiPicFull ?? firstReshadeWithShots ?? firstExisting)
+            : (firstReshadeWithShots ?? rhiPicFull ?? firstExisting);
+
+        return (primaryFolder, merged);
+    }
+
+    /// <summary>Lists screenshots in a shared RHI Pictures folder whose filename starts with <paramref name="prefix"/>.</summary>
+    private static List<FileInfo> ListByPrefix(string folder, string prefix)
+    {
+        var result = new List<FileInfo>();
+        try
+        {
+            foreach (var f in new DirectoryInfo(folder).EnumerateFiles())
+            {
+                if (!Extensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase)) continue;
+                if (!string.IsNullOrEmpty(prefix) && !f.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                result.Add(f);
+            }
+            result.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return result;
     }
 
     private static bool SameFolder(string? a, string? b)

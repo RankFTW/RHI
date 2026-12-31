@@ -46,7 +46,12 @@ internal sealed partial class OverlayWindow
         int seq = ++_shotLoadSeq, openCount = _openCount;
         var rhiFolder = _screenshotFolder(card.GameName);
         var custom = _customScreenshotFolder(card.GameName, card.Source ?? "");
-        bool perGame = _settings().PerGameScreenshotFolders;
+        var st = _settings();
+        bool perGame = st.PerGameScreenshotFolders;
+        var rhiPicturesFolder = CaptureProtocol.ResolvePicturesFolder(st.CapturePicturesFolder, card.GameName, st.CapturePerGamePicturesFolders);
+        bool rhiPicturesPerGame = st.CapturePerGamePicturesFolders;
+        bool preferRhi = string.Equals(st.ScreenshotProvider, CaptureProtocol.ProviderRhi, StringComparison.OrdinalIgnoreCase);
+        string gameName = card.GameName;
         string installPath = card.InstallPath;
         string? exePath = _game?.ExePath;
         _ = Task.Run(() =>
@@ -55,7 +60,9 @@ internal sealed partial class OverlayWindow
             List<FileInfo> shots = new();
             try
             {
-                (folder, shots) = ScreenshotLibraryService.FindWithShots(installPath, rhiFolder, perGame, exePath, custom);
+                (folder, shots) = ScreenshotLibraryService.FindWithShots(
+                    installPath, rhiFolder, perGame, exePath, custom,
+                    rhiPicturesFolder, rhiPicturesPerGame, gameName, preferRhi);
             }
             catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.BuildScreenshotsPanel] {ex.GetType().Name}: {ex.Message}"); }
             DispatcherQueue.TryEnqueue(() =>

@@ -1265,6 +1265,17 @@ public sealed partial class MainWindow
             ["globalDxvkAsNative"] = globalDxvkAsNative,
             ["quickSwitchHotkey"] = HotkeyManager.FormatHotkeyDisplay(s.EffectiveQuickSwitchHotkey),
             ["quickSwitchVramAddon"] = s.QuickSwitchVramAddon,
+            ["screenshotProvider"] = s.ScreenshotProvider,
+            ["picturesFolder"] = string.IsNullOrWhiteSpace(s.CapturePicturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : s.CapturePicturesFolder,
+            ["perGamePicturesFolders"] = s.CapturePerGamePicturesFolders,
+            ["antiDeadzoneDefaults"] = new JsonObject
+            {
+                ["shape"] = s.AntiDeadzoneDefaultShape,
+                ["left"] = s.AntiDeadzoneDefaultLeft,
+                ["leftBuffer"] = s.AntiDeadzoneDefaultLeftBuffer,
+                ["right"] = s.AntiDeadzoneDefaultRight,
+                ["rightBuffer"] = s.AntiDeadzoneDefaultRightBuffer,
+            },
         });
     }
 
@@ -1320,6 +1331,54 @@ public sealed partial class MainWindow
             else
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --luma-repo '{lumaRepoRaw}'. Use official or izueh.");
         }
+
+        string? adShape = null;
+        double? adLeft = null, adLeftBuf = null, adRight = null, adRightBuf = null;
+        if (opts.TryGetValue("ad-shape", out var adShapeRaw))
+        {
+            var sh = adShapeRaw.Trim().ToLowerInvariant();
+            if (sh is not ("circle" or "square" or "cross"))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-shape '{adShapeRaw}'. Use circle, square, or cross.");
+            adShape = sh;
+        }
+        static bool TryParseAdPercent(string raw, out double val)
+            => double.TryParse(raw.Trim().TrimEnd('%'), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out val) && double.IsFinite(val) && val is >= 0 and <= 100;
+        if (opts.TryGetValue("ad-left", out var adLeftRaw))
+        {
+            if (!TryParseAdPercent(adLeftRaw, out var v))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-left '{adLeftRaw}'. Use a number from 0 to 100.");
+            adLeft = v;
+        }
+        if (opts.TryGetValue("ad-left-buffer", out var adLeftBufRaw))
+        {
+            if (!TryParseAdPercent(adLeftBufRaw, out var v))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-left-buffer '{adLeftBufRaw}'. Use a number from 0 to 100.");
+            adLeftBuf = v;
+        }
+        if (opts.TryGetValue("ad-right", out var adRightRaw))
+        {
+            if (!TryParseAdPercent(adRightRaw, out var v))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-right '{adRightRaw}'. Use a number from 0 to 100.");
+            adRight = v;
+        }
+        if (opts.TryGetValue("ad-right-buffer", out var adRightBufRaw))
+        {
+            if (!TryParseAdPercent(adRightBufRaw, out var v))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --ad-right-buffer '{adRightBufRaw}'. Use a number from 0 to 100.");
+            adRightBuf = v;
+        }
+        string? screenshotProvider = null;
+        if (opts.TryGetValue("screenshot-provider", out var spRaw))
+        {
+            var t = spRaw.Trim();
+            if (t.Equals("rhi", StringComparison.OrdinalIgnoreCase)) screenshotProvider = CaptureProtocol.ProviderRhi;
+            else if (t.Equals("reshade", StringComparison.OrdinalIgnoreCase)) screenshotProvider = CaptureProtocol.ProviderReShade;
+            else return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --screenshot-provider '{spRaw}'. Use rhi or reshade.");
+        }
+        string? picturesFolder = null;
+        if (opts.TryGetValue("pictures-folder", out var pfRaw))
+            picturesFolder = pfRaw.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? "" : pfRaw.Trim();
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
         {
@@ -1472,6 +1531,42 @@ public sealed partial class MainWindow
             Services.LumaSource.SetConfiguredRepo(lumaRepo);
             updated["lumaRepo"] = lumaRepo;
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] LumaRepo → {lumaRepo}");
+        }
+        if (adShape != null || adLeft != null || adLeftBuf != null || adRight != null || adRightBuf != null)
+        {
+            var cur = s.GetDefaultAntiDeadzoneSettings();
+            var next = cur with
+            {
+                Shape = adShape ?? cur.Shape,
+                Left = adLeft ?? cur.Left,
+                LeftBuffer = adLeftBuf ?? cur.LeftBuffer,
+                Right = adRight ?? cur.Right,
+                RightBuffer = adRightBuf ?? cur.RightBuffer,
+            };
+            s.SetDefaultAntiDeadzoneSettings(next);
+            _settingsHandler.RefreshMiscSettingsCard();
+            updated["antiDeadzoneDefaults"] = new JsonObject
+            {
+                ["shape"] = next.Shape,
+                ["left"] = next.Left,
+                ["leftBuffer"] = next.LeftBuffer,
+                ["right"] = next.Right,
+                ["rightBuffer"] = next.RightBuffer,
+            };
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] AntiDeadzoneDefaults → shape={next.Shape}, L={next.Left}/{next.LeftBuffer}, R={next.Right}/{next.RightBuffer}");
+        }
+        if (screenshotProvider != null)
+        {
+            s.ScreenshotProvider = screenshotProvider;
+            updated["screenshotProvider"] = screenshotProvider;
+            await ViewModel.SyncReShadeScreenshotHotkeyToAllAsync();
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] ScreenshotProvider → {screenshotProvider}");
+        }
+        if (picturesFolder != null)
+        {
+            s.CapturePicturesFolder = picturesFolder;
+            updated["picturesFolder"] = string.IsNullOrWhiteSpace(picturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : picturesFolder;
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePicturesFolder → {(picturesFolder.Length == 0 ? "(default)" : picturesFolder)}");
         }
         if (quickSwitchVramAddon is { } qsvaOn)
         {

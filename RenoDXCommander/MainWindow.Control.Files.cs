@@ -150,7 +150,7 @@ public sealed partial class MainWindow
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
         TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.UnityBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
-        TuneExtraIds.MfgUnlock, NrNexusTarget.AppId,
+        TuneExtraIds.MfgUnlock, TuneExtraIds.AnrStandalone, NrNexusTarget.AppId,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
@@ -166,6 +166,7 @@ public sealed partial class MainWindow
         if (id == TuneExtraIds.UnityBridge) return UnityBridgeService.IniPathOf(dir);
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
         if (id == TuneExtraIds.MfgUnlock) return MfgUnlockService.GetIniPath(dir, card.Is32Bit);
+        if (id == TuneExtraIds.AnrStandalone) return AnrStandaloneService.GetIniPath(dir);
         if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);
     }
@@ -426,8 +427,8 @@ public sealed partial class MainWindow
                 if (id == NrNexusTarget.AppId)
                     return (ReadNexusEntries(dir), null, null);
                 var read = ControlCommands.ReadIni(File.ReadAllLines(path));
-                // hdrbridge.cfg has no sections: its lines are listed as "cfg.<Name>" so --set cfg.Enabled=0 works
-                if (id == TuneExtraIds.HdrBridge)
+                // hdrbridge.cfg and anr.ini have no sections: their lines are listed as "cfg.<Name>" so --set cfg.sr=1 works
+                if (id is TuneExtraIds.HdrBridge or TuneExtraIds.AnrStandalone)
                     read = read.Select(e => e.Section.Length == 0 ? e with { Section = HdrBridgeCfgSection } : e).ToList();
                 return (read, id == BackupComponents.OptiScaler ? OsIniEditor.Load(dir) : null, null);
             }
@@ -491,6 +492,12 @@ public sealed partial class MainWindow
                     if (!section.Equals(HdrBridgeCfgSection, StringComparison.OrdinalIgnoreCase))
                         return $"HDR Bridge's file has no sections: use {HdrBridgeCfgSection}.<Name>, for example {HdrBridgeCfgSection}.Enabled=0.";
                     HdrBridgeService.SetCfg(path, key, value);
+                }
+                else if (id == TuneExtraIds.AnrStandalone)
+                {
+                    if (!section.Equals(HdrBridgeCfgSection, StringComparison.OrdinalIgnoreCase))
+                        return $"ANR's anr.ini has no sections: use {HdrBridgeCfgSection}.<Name>, for example {HdrBridgeCfgSection}.fg=0.";
+                    AnrStandaloneService.SetIniKey(path, key, value);
                 }
                 else Dlssg20_30Service.WriteIniValue(path, section, key, value);
                 CrashReporter.Log($"[MainWindow.Control.WriteControlConfig] [{section}] {key}={value} in '{path}'");
