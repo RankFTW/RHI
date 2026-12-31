@@ -404,11 +404,18 @@ public partial class ShaderPackService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { return ShaderSyncResult.Failed($"Extra files lookup failed: {ex.Message}"); }
 
-        // Null/empty selection → remove managed shaders and restore originals (unless a component needs some)
-        if ((selectedPackIds == null || !selectedPackIds.Any()) && extras.Count == 0)
+        // Null/empty selection → Shaders are Off.
+        if (selectedPackIds == null || !selectedPackIds.Any())
         {
-            CrashReporter.Log($"[ShaderPackService.SyncGameFolder] No packs selected → removing managed shaders for {gameDir}");
-            return TurnShadersOff(gameDir, finishInstall);
+            if (extras.Count == 0)
+            {
+                CrashReporter.Log($"[ShaderPackService.SyncGameFolder] No packs selected → removing managed shaders for {gameDir}");
+                return TurnShadersOff(gameDir, finishInstall);
+            }
+            // A component (e.g. GITC Uplift / HSF / URTI) still needs its own shader files, but the user has
+            // Shaders set to Off — never move or wipe their unmanaged reshade-shaders folder. If the folder was
+            // previously RHI-managed, restore their original folder first, then overlay only the component files.
+            return SyncExtrasIntoUnmanagedFolder(gameDir, extras, finishInstall);
         }
 
         var rsDir = Path.Combine(gameDir, GameReShadeShaders);
@@ -442,6 +449,66 @@ public partial class ShaderPackService
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Deploys component-required extra shaders (e.g. GITC Uplift / HSF / URTI) when the user has
+    /// Shaders set to Off, without moving aside or wiping an unmanaged reshade-shaders folder.
+    /// </summary>
+    private ShaderSyncResult SyncExtrasIntoUnmanagedFolder(
+        string gameDir,
+        IReadOnlyList<(string Rel, string Source)> extras,
+        Action? finishInstall)
+    {
+        if (IsManagedByRdxc(gameDir))
+        {
+            var offResult = TurnShadersOff(gameDir, finishInstall: null);
+            if (!offResult.Completed) return offResult;
+        }
+
+        var rsDir = Path.Combine(gameDir, GameReShadeShaders);
+        var failed = new List<string>();
+        int copied = 0;
+
+        foreach (var (rel, source) in extras)
+        {
+            if (string.IsNullOrWhiteSpace(rel) || string.IsNullOrWhiteSpace(source) || !File.Exists(source))
+                continue;
+            var dest = FileHelper.SafeCombine(rsDir, rel);
+            if (dest == null)
+            {
+                CrashReporter.Log($"[ShaderPackService.SyncExtrasIntoUnmanagedFolder] Skipped '{rel}' — path leaves reshade-shaders");
+                continue;
+            }
+            // Don't overwrite an existing shared header (e.g. ReShade.fxh) in the user's own unmanaged shader folder
+            if (rel.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase) && File.Exists(dest))
+                continue;
+            try
+            {
+                if (File.Exists(dest) && !IsFileStale(source, dest))
+                    continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                File.Copy(source, dest, overwrite: true);
+                copied++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[ShaderPackService.SyncExtrasIntoUnmanagedFolder] Copy failed '{rel}' — {ex.Message}");
+                failed.Add(rel);
+            }
+        }
+
+        if (copied > 0)
+            CrashReporter.Log($"[ShaderPackService.SyncExtrasIntoUnmanagedFolder] '{gameDir}': {copied} component shader(s) updated in unmanaged reshade-shaders (user shaders preserved)");
+
+        if (failed.Count == 0)
+            finishInstall?.Invoke();
+
+        return new ShaderSyncResult
+        {
+            FailedCopies = failed,
+            Attempts = 1,
+        };
     }
 
     private ShaderSyncResult SyncPlan(string gameDir, string rsDir, IEnumerable<string>? selectedPackIds,

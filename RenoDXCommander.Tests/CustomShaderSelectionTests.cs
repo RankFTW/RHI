@@ -371,4 +371,45 @@ public class CustomShaderSelectionTests : IDisposable
         var allCustomFiles = _svc.GetPackShaderFiles([ShaderPackService.CustomFilePackId]);
         Assert.Equal(["EffectA.fx", "ExtraEffect.fx", "RootEffect.fx"], allCustomFiles);
     }
+
+    [Fact]
+    public void SyncGameFolder_ShadersOffWithExtraComponentFiles_PreservesUnmanagedUserShaders()
+    {
+        // User has their own unmanaged reshade-shaders folder (no RHI marker)
+        var userShader = Path.Combine(GameShadersDir, "MyUserShader.fx");
+        var userHeader = Path.Combine(GameShadersDir, "ReShade.fxh");
+        Directory.CreateDirectory(GameShadersDir);
+        File.WriteAllText(userShader, "// user shader");
+        File.WriteAllText(userHeader, "// user header");
+
+        // Component (e.g. GITC Uplift / URTI) supplies extra files
+        var stagingDir = Path.Combine(_gameDir, "_comp_staging");
+        Directory.CreateDirectory(stagingDir);
+        var compShader = Path.Combine(stagingDir, "Uplift.fx");
+        var compHeader = Path.Combine(stagingDir, "ReShade.fxh");
+        File.WriteAllText(compShader, "// uplift shader");
+        File.WriteAllText(compHeader, "// component header");
+
+        var prevExtras = ShaderPackService.ExtraGameFiles;
+        ShaderPackService.ExtraGameFiles = _ => new[]
+        {
+            (@"Shaders\Uplift.fx", compShader),
+            (@"Shaders\ReShade.fxh", compHeader),
+        };
+        try
+        {
+            var result = _svc.SyncGameFolderWithResult(_gameDir, selectedPackIds: null);
+
+            Assert.True(result.Completed);
+            Assert.False(Directory.Exists(Path.Combine(_gameDir, ShaderPackService.GameReShadeOriginal)));
+            Assert.False(_svc.IsManagedByRdxc(_gameDir));
+            Assert.Equal("// user shader", File.ReadAllText(userShader));
+            Assert.Equal("// user header", File.ReadAllText(userHeader));
+            Assert.Equal("// uplift shader", File.ReadAllText(Path.Combine(GameShadersDir, "Uplift.fx")));
+        }
+        finally
+        {
+            ShaderPackService.ExtraGameFiles = prevExtras;
+        }
+    }
 }

@@ -5,6 +5,12 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.10 Beta
+
+### Bug Fixes
+
+- **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.
+
 ## v2.9.7.9
 
 ### New
