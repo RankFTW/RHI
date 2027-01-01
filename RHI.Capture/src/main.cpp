@@ -190,6 +190,8 @@ int cli(int argc, wchar_t **argv) {
             name = value();
         else if (arg == L"--parent-pid")
             pid = parse(value());
+        else if (arg == L"--capture-method")
+            put(r, L"captureMethod", value());
         else if (arg == L"--codec")
             put(r, L"codec", value());
         else if (arg == L"--hdr")
@@ -208,7 +210,7 @@ int cli(int argc, wchar_t **argv) {
     Session s(options(r, false), false, seconds);
     s.worker.join();
     s.verify();
-    cout << line(summary(s.o.path, s.summary, s.fmt.hdr, s.dropped.load()));
+    cout << line(withPerformance(summary(s.o.path, s.summary, s.fmt.hdr, s.dropped.load()), s));
     return 0;
 }
 } // namespace cap

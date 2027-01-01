@@ -141,7 +141,7 @@ public sealed class CaptureService : ICaptureService
             ActiveCodec = reply["activeCodec"]?.GetValue<string>() ?? options.Codec,
         };
         UpdateStatus(st);
-        CrashReporter.Log($"[CaptureService.StartRecording] Recording → '{st.RecordingPath}' (codec={st.ActiveCodec}, hdr={st.HdrActive})");
+        CrashReporter.Log($"[CaptureService.StartRecording] Recording → '{st.RecordingPath}' (codec={st.ActiveCodec}, hdr={st.HdrActive}, requested={options.CaptureMethod}, actual={reply["captureMethod"]?.GetValue<string>() ?? "unknown"})");
         return new CaptureSaveResult(true, st.RecordingPath, 0, 0, st.HdrActive, 0, null, null);
     }
 
@@ -154,7 +154,7 @@ public sealed class CaptureService : ICaptureService
 
         var res = ParseSaveResult(reply);
         UpdateStatus(LastStatus with { Recording = false, RecordingPath = null, RecordingSeconds = 0 });
-        CrashReporter.Log($"[CaptureService.StopRecording] Saved '{res.OutputPath}' ({res.DurationSec:F1}s, {res.SizeBytes / (1024.0 * 1024.0):F1} MB, hdr={res.Hdr})");
+        CrashReporter.Log($"[CaptureService.StopRecording] Saved '{res.OutputPath}' ({res.DurationSec:F1}s, {res.SizeBytes / (1024.0 * 1024.0):F1} MB, hdr={res.Hdr}){FormatPerformance(res)}");
         return res;
     }
 
@@ -185,7 +185,7 @@ public sealed class CaptureService : ICaptureService
             ActiveCodec = reply["activeCodec"]?.GetValue<string>() ?? options.Codec,
         };
         UpdateStatus(st);
-        CrashReporter.Log($"[CaptureService.StartReplay] Instant Replay armed ({options.ReplaySeconds}s, codec={st.ActiveCodec}, hdr={st.HdrActive})");
+        CrashReporter.Log($"[CaptureService.StartReplay] Instant Replay armed ({options.ReplaySeconds}s, codec={st.ActiveCodec}, hdr={st.HdrActive}, requested={options.CaptureMethod}, actual={reply["captureMethod"]?.GetValue<string>() ?? "unknown"})");
         return new CaptureSaveResult(true, null, 0, 0, st.HdrActive, 0, null, null);
     }
 
@@ -197,8 +197,9 @@ public sealed class CaptureService : ICaptureService
         if (!IsOk(reply)) return FailFromReply(reply);
 
         UpdateStatus(LastStatus with { ReplayArmed = false, ReplayBufferedSeconds = 0, ReplayMemoryBytes = 0 });
-        CrashReporter.Log("[CaptureService.StopReplay] Instant Replay stopped");
-        return new CaptureSaveResult(true, null, 0, 0, false, 0, null, null);
+        var res = ParseSaveResult(reply);
+        CrashReporter.Log($"[CaptureService.StopReplay] Instant Replay stopped{FormatPerformance(res)}");
+        return res;
     }
 
     public async Task<CaptureSaveResult> SaveReplayAsync(string outputPath, CancellationToken ct = default)
@@ -228,7 +229,7 @@ public sealed class CaptureService : ICaptureService
         }
 
         var res = ParseSaveResult(reply);
-        CrashReporter.Log($"[CaptureService.SaveReplay] Saved '{res.OutputPath}' ({res.DurationSec:F1}s, {res.SizeBytes / (1024.0 * 1024.0):F1} MB, hdr={res.Hdr})");
+        CrashReporter.Log($"[CaptureService.SaveReplay] Saved '{res.OutputPath}' ({res.DurationSec:F1}s, {res.SizeBytes / (1024.0 * 1024.0):F1} MB, hdr={res.Hdr}){FormatPerformance(res)}");
         return res;
     }
 
@@ -461,11 +462,12 @@ public sealed class CaptureService : ICaptureService
         return false;
     }
 
-    private static void WriteStartOptions(JsonObject obj, CaptureStartOptions o)
+    internal static void WriteStartOptions(JsonObject obj, CaptureStartOptions o)
     {
         obj["hwnd"] = o.Hwnd;
         obj["monitorIndex"] = o.MonitorIndex;
         obj["codec"] = CaptureProtocol.NormalizeCodec(o.Codec);
+        obj["captureMethod"] = CaptureProtocol.NormalizeMethod(o.CaptureMethod);
         obj["hdrMode"] = CaptureProtocol.NormalizeHdrMode(o.HdrMode);
         obj["fullRange"] = o.FullRange;
         obj["fps"] = o.Fps;
@@ -503,7 +505,33 @@ public sealed class CaptureService : ICaptureService
         Fps: reply["fps"]?.GetValue<double>() ?? 0,
         DroppedFrames: reply["droppedFrames"]?.GetValue<long>() ?? 0);
 
-    private static CaptureSaveResult ParseSaveResult(JsonObject reply) => new(
+    // Older helpers omit diagnostics. Only include known capture methods and numeric session counters in logs and control replies.
+    private static JsonObject? ParsePerformance(JsonObject reply)
+    {
+        if (reply["performance"] is not JsonObject stats) return null;
+
+        string[] fields = ["sourceFps", "dxgiCombinedFrames", "wgcBatchedFrames", "wgcEqualTimestamps", "wgcRejectedFrames",
+                           "wgcSupersededFrames", "wgcRetryHits", "wgcRetries", "wgcLongIntervals", "wgcMaxIntervalMs",
+                           "captureFps", "encodedFps", "missedFrames", "repeatedFrames",
+                           "encoderStalls", "maxWriteMs", "queuePeakPercent", "worstFrameMs",
+                           "maxArrivalGapMs", "maxPumpGapMs", "maxEncoderWaitMs", "longestHoldMs", "holdStartSec",
+                           "holdPumpGapMs", "holdEncoderWaitMs"];
+        var metrics = new JsonObject();
+        if (stats["captureMethod"] is JsonValue backend && backend.TryGetValue<string>(out var method)
+            && method is CaptureProtocol.MethodWgc or CaptureProtocol.MethodDxgi)
+            metrics["captureMethod"] = method;
+        foreach (var field in fields)
+        {
+            if (stats[field] is JsonValue value && value.GetValueKind() == JsonValueKind.Number)
+                metrics[field] = value.DeepClone();
+        }
+        return metrics.Count == 0 ? null : metrics;
+    }
+
+    internal static string FormatPerformance(CaptureSaveResult result) =>
+        result.Performance is { } metrics ? $" (session {metrics.ToJsonString()})" : string.Empty;
+
+    internal static CaptureSaveResult ParseSaveResult(JsonObject reply) => new(
         Ok: true,
         OutputPath: reply["outputPath"]?.GetValue<string>(),
         DurationSec: reply["durationSec"]?.GetValue<double>() ?? 0,
@@ -511,7 +539,10 @@ public sealed class CaptureService : ICaptureService
         Hdr: reply["hdr"]?.GetValue<bool>() ?? false,
         DroppedFrames: reply["droppedFrames"]?.GetValue<long>() ?? 0,
         ErrorCode: null,
-        Error: null);
+        Error: null)
+    {
+        Performance = ParsePerformance(reply),
+    };
 
     private static CaptureSaveResult Fail(string code, string message) =>
         new(false, null, 0, 0, false, 0, code, message);

@@ -386,6 +386,10 @@ internal sealed partial class OverlayWindow
             string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
             i => st.CaptureTarget = i == 1 ? CaptureProtocol.TargetDesktop : CaptureProtocol.TargetAuto);
 
+        AddOpt(L("Capture method"), SettingsHandler.CaptureMethodTip,
+            SettingsHandler.CaptureMethodLabels, CaptureProtocol.MethodIndex(st.CaptureMethod),
+            i => st.CaptureMethod = CaptureProtocol.Methods[i]);
+
         int codecIdx = st.CaptureCodec switch { CaptureProtocol.CodecAv1 => 1, CaptureProtocol.CodecH264 => 2, _ => 0 };
         AddOpt(L("Video codec"),
             L("HEVC (H.265) for 10-bit HDR10, AV1 for smaller files on supported GPUs, H.264 for SDR."),

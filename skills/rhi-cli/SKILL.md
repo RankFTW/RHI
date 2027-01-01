@@ -165,6 +165,8 @@ RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma)
 RHI.Cli settings set --luma-repo izueh      # switch Luma repo between official (Filoppi/Luma-Framework) and izueh (Izueh/Luma-Framework, experimental)
 RHI.Cli settings set --ad-shape circle --ad-left 10 --ad-right 10 # default Anti-Deadzone stick settings for new installs (also --ad-left-buffer, --ad-right-buffer)
 RHI.Cli settings set --screenshot-provider rhi --pictures-folder default # use RHI as main screenshot tool (unbinds ReShade's KeyScreenshot) and save in Pictures\RHI Pictures
+RHI.Cli settings set --capture-method dxgi                            # auto (default), wgc or dxgi for recording and replay
+# DXGI Desktop Duplication uses Windows Graphics Capture for windows, cursor capture and unsupported HDR formats.
 RHI.Cli settings set --capture-audio-channels surround                  # keep native 5.1 (AAC/FLAC) or 7.1 (FLAC) surround audio in recordings & replays
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
@@ -178,6 +180,11 @@ RHI.Cli zerohook [status|open|update|remove]
 RHI.Cli ultraplus-manager [status|open|install]
 RHI.Cli starlit-observatory [status|open|update|remove]
 RHI.Cli capture [status|capabilities|record-start|record-stop|replay-start|replay-stop|replay-save]
+# record-stop, replay-stop and replay-save include session performance when supported by the capture helper.
+# WGC reports accepted timestamp ties (wgcEqualTimestamps), backwards timestamps (wgcRejectedFrames),
+# batched and superseded frames, late frame checks (wgcRetries and wgcRetryHits),
+# long source intervals and the longest interval in ms.
+# dxgiCombinedFrames counts extra desktop updates combined before DXGI acquisition. WGC contributes zero.
 RHI.Cli mcp [--start]                        # run as a native stdio MCP server for AI clients
 ```
 

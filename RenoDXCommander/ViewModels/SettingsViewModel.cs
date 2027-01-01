@@ -275,6 +275,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _captureMaxHeight;
     [ObservableProperty] private int _captureBitrateMbps = 40;
     [ObservableProperty] private int _captureMaxFileSizeMb;
+    [ObservableProperty] private string _captureMethod = Services.CaptureProtocol.MethodAuto;
     [ObservableProperty] private string _captureTarget = Services.CaptureProtocol.TargetAuto;
     [ObservableProperty] private string _captureOutputFolder = "";
     [ObservableProperty] private bool _captureIncludeCursor;
@@ -875,6 +876,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
         if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
         if (s.TryGetValue("CaptureMaxFileSizeMb", out var cmfsVal) && int.TryParse(cmfsVal, out var cmfs)) CaptureMaxFileSizeMb = Math.Clamp(cmfs, 0, 102400);
+        if (s.TryGetValue("CaptureMethod", out var methodVal)) CaptureMethod = Services.CaptureProtocol.NormalizeMethod(methodVal);
         if (s.TryGetValue("CaptureTarget", out var capTgtVal)) CaptureTarget = Services.CaptureProtocol.NormalizeTarget(capTgtVal);
         if (s.TryGetValue("CaptureOutputFolder", out var cofVal)) CaptureOutputFolder = cofVal ?? "";
         if (s.TryGetValue("CaptureIncludeCursor", out var cicVal)) CaptureIncludeCursor = cicVal == "true";
@@ -1217,6 +1219,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureMaxFileSizeMb"] = CaptureMaxFileSizeMb.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CaptureMethod"] = Services.CaptureProtocol.NormalizeMethod(CaptureMethod);
         s["CaptureTarget"] = Services.CaptureProtocol.NormalizeTarget(CaptureTarget);
         s["CaptureOutputFolder"] = CaptureOutputFolder ?? "";
         s["CaptureIncludeCursor"] = CaptureIncludeCursor ? "true" : "false";

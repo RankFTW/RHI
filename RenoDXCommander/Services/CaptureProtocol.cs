@@ -24,6 +24,11 @@ public static class CaptureProtocol
     public const string TargetAuto    = "auto";
     public const string TargetDesktop = "desktop";
 
+    public const string MethodAuto = "auto";
+    public const string MethodWgc = "wgc";
+    public const string MethodDxgi = "dxgi";
+    internal static IReadOnlyList<string> Methods { get; } = [MethodAuto, MethodWgc, MethodDxgi];
+
     public const string CornerTopLeft     = "TopLeft";
     public const string CornerTopRight    = "TopRight";
     public const string CornerBottomLeft  = "BottomLeft";
@@ -275,6 +280,22 @@ public static class CaptureProtocol
         return (moved, skipped);
     }
 
+    // A zero window handle selects full-monitor capture independently of the output folder.
+    internal static (string GameName, long Hwnd) ResolveTarget(string? target, string? gameName, long gameHwnd) =>
+        string.IsNullOrWhiteSpace(gameName)
+            ? ("Desktop", 0L)
+            : (gameName, NormalizeTarget(target) == TargetDesktop ? 0L : gameHwnd);
+
+    public static string NormalizeMethod(string? method) =>
+        Methods.FirstOrDefault(m => m.Equals(method?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? MethodAuto;
+
+    internal static int MethodIndex(string? method) => NormalizeMethod(method) switch
+    {
+        MethodWgc => 1,
+        MethodDxgi => 2,
+        _ => 0,
+    };
+
     public static string NormalizeTarget(string? target) =>
         string.Equals((target ?? "").Trim(), TargetDesktop, StringComparison.OrdinalIgnoreCase)
             ? TargetDesktop
@@ -396,7 +417,8 @@ public sealed record CaptureStartOptions(
     int CropX = 0,
     int CropY = 0,
     int CropW = 0,
-    int CropH = 0);
+    int CropH = 0,
+    string CaptureMethod = CaptureProtocol.MethodAuto);
 
 public sealed record CaptureScreenshotResult(
     bool Ok,
@@ -416,4 +438,8 @@ public sealed record CaptureSaveResult(
     bool Hdr,
     long DroppedFrames,
     string? ErrorCode,
-    string? Error);
+    string? Error)
+{
+    /// <summary>Optional session diagnostics. Replay metrics cover the entire session, including earlier clips.</summary>
+    public JsonObject? Performance { get; init; }
+}

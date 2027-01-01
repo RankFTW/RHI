@@ -7,6 +7,12 @@ namespace RenoDXCommander.Services;
 
 public static partial class ControlCommands
 {
+    public static bool TryParseCaptureMethod(string? raw, out string method)
+    {
+        method = CaptureProtocol.NormalizeMethod(raw);
+        return method.Equals(raw?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>An option's value, trimmed; null when it's missing or blank.</summary>
     public static string? OptValue(IReadOnlyDictionary<string, string>? options, string key)
         => options != null && options.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;

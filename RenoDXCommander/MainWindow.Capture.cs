@@ -42,6 +42,7 @@ public sealed partial class MainWindow
             Hwnd: region != null ? 0 : hwnd,
             MonitorIndex: region?.MonitorIndex ?? 0,
             Codec: st.CaptureCodec,
+            CaptureMethod: st.CaptureMethod,
             HdrMode: st.CaptureHdrMode,
             FullRange: string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase),
             Fps: st.CaptureFps,
@@ -183,14 +184,18 @@ public sealed partial class MainWindow
                 _activeRecordingIsRegion = false;
                 DismissRegionBorder();
                 var stopped = await svc.StopRecordingAsync();
+                bool copiedRegion = false;
                 if (stopped.Ok && wasRegion && !string.IsNullOrEmpty(stopped.OutputPath))
                 {
-                    CaptureClipboardHelper.CopyFileToClipboard(stopped.OutputPath);
-                    if (ViewModel.Settings.CaptureSoundEnabled)
+                    copiedRegion = await CaptureClipboardHelper.CopyFileToClipboardAsync(
+                        WinRT.Interop.WindowNative.GetWindowHandle(this), stopped.OutputPath);
+                    if (copiedRegion && ViewModel.Settings.CaptureSoundEnabled)
                         CaptureSoundHelper.PlayDing();
                 }
+                if (stopped.Ok && !wasRegion && ViewModel.Settings.CaptureSoundEnabled)
+                    CaptureSoundHelper.PlayRecordingStopped();
                 ViewModel.StatusText = stopped.Ok
-                    ? (wasRegion
+                    ? (copiedRegion
                         ? L("Saved snipped video ({0:0.0}s) & copied to clipboard → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? ""))
                         : L("Saved recording ({0:0.0}s) → {1}", stopped.DurationSec, Path.GetFileName(stopped.OutputPath ?? "")))
                     : stopped.Error ?? L("Couldn't stop recording.");
@@ -203,6 +208,8 @@ public sealed partial class MainWindow
             var (gameName, hwnd) = ResolveCaptureTarget();
             var outPath = CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, gameName, isReplay: false);
             var started = await svc.StartRecordingAsync(outPath, BuildCaptureStartOptions(hwnd));
+            if (started.Ok && ViewModel.Settings.CaptureSoundEnabled)
+                CaptureSoundHelper.PlayRecordingStarted();
             ViewModel.StatusText = started.Ok
                 ? L("Recording {0}...", gameName)
                 : started.Error ?? L("Couldn't start recording.");
@@ -274,7 +281,7 @@ public sealed partial class MainWindow
                 await Task.Delay(35);
             }
 
-            var (gameName, _) = ResolveCaptureTarget();
+            var (gameName, _) = ResolveCaptureTarget(screenshot: true);
 
             // Freeze all monitors in RHI.Capture BEFORE showing the selector so transient popups/tooltips are preserved
             frozen = await svc.FreezeScreenAsync(ViewModel.Settings.CaptureIncludeCursor);
@@ -302,11 +309,21 @@ public sealed partial class MainWindow
             }
             if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
             {
-                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: saveToDisk);
+                bool copied = await CaptureClipboardHelper.CopyFileToClipboardAsync(
+                    WinRT.Interop.WindowNative.GetWindowHandle(this), res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: saveToDisk);
                 if (!saveToDisk)
                 {
                     try { File.Delete(res.OutputPath); }
-                    catch (IOException) { }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        CrashReporter.Log($"[MainWindow.Capture] Temporary snip cleanup failed — {ex.Message}");
+                    }
+                }
+                if (!copied)
+                {
+                    if (saveToDisk) _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
+                    ViewModel.StatusText = L("Couldn't copy the screenshot");
+                    return res with { Ok = false, ErrorCode = "clipboard_failed", Error = ViewModel.StatusText };
                 }
                 if (ViewModel.Settings.CaptureSoundEnabled)
                     CaptureSoundHelper.PlayDing();
@@ -340,12 +357,18 @@ public sealed partial class MainWindow
         _captureBusy = true;
         try
         {
-            var (gameName, hwnd) = ResolveCaptureTarget();
+            var (gameName, hwnd) = ResolveCaptureTarget(screenshot: true);
             var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CapturePicturesFolder, gameName, ViewModel.Settings.CapturePerGamePicturesFolders, isSnip: false);
             var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(hwnd));
             if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
             {
-                CaptureClipboardHelper.CopyFileToClipboard(res.OutputPath, alsoCopyPngBytes: true, includeFileDrop: true);
+                if (!await CaptureClipboardHelper.CopyFileToClipboardAsync(
+                    WinRT.Interop.WindowNative.GetWindowHandle(this), res.OutputPath, alsoCopyPngBytes: true))
+                {
+                    _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
+                    ViewModel.StatusText = L("Couldn't copy the screenshot");
+                    return res with { Ok = false, ErrorCode = "clipboard_failed", Error = ViewModel.StatusText };
+                }
                 if (ViewModel.Settings.CaptureSoundEnabled)
                     CaptureSoundHelper.PlayDing();
                 _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
@@ -415,15 +438,23 @@ public sealed partial class MainWindow
         finally { _captureBusy = false; }
     }
 
-    private (string GameName, long Hwnd) ResolveCaptureTarget()
+    private (string GameName, long Hwnd) ResolveCaptureTarget(bool screenshot = false)
     {
-        if (string.Equals(ViewModel.Settings.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase))
+        var target = ViewModel.Settings.CaptureTarget;
+        if (screenshot && CaptureProtocol.NormalizeTarget(target) == CaptureProtocol.TargetDesktop)
             return ("Desktop", 0);
+
         var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
-        if (fg?.Card != null) return (fg.Card.GameName, fg.Hwnd.ToInt64());
-        if (ViewModel.SelectedGame is { IsRunning: true } running)
-            return (running.GameName, 0);
-        return ("Desktop", 0);
+        var game = fg?.Card?.GameName;
+        if (game == null && ViewModel.SelectedGame is { IsRunning: true, IsSuspended: false } selected)
+            game = selected.GameName;
+        if (game == null && !screenshot)
+        {
+            // The capture flyout can take focus. Only infer a game when unambiguous.
+            var running = ViewModel.AllCards.Where(c => c.IsRunning && !c.IsSuspended).Take(2).ToArray();
+            if (running.Length == 1) game = running[0].GameName;
+        }
+        return CaptureProtocol.ResolveTarget(target, game, fg?.Card != null ? fg.Hwnd.ToInt64() : 0);
     }
 
     private void UpdateCaptureAutoArmTimer()

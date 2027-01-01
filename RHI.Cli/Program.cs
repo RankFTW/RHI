@@ -96,7 +96,7 @@ public static class Program
           driver-settings <game> --reset [--force]
                                                 Reset a game's NVIDIA profile to defaults (needs Admin Mode)
           settings                              Show RHI's current global settings snapshot
-          settings set [--language en|ar|de|es|fr|mt|pl|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--global-present-method auto|native|dxgi] [--global-dxvk-as-native off|standard|alternative] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--luma-repo official|izueh] [--ad-shape circle|square|cross] [--ad-left 0..100] [--ad-left-buffer 0..100] [--ad-right 0..100] [--ad-right-buffer 0..100] [--screenshot-provider rhi|reshade] [--pictures-folder <path>|default] [--capture-audio-channels stereo|surround] [--restart]
+          settings set [--language en|ar|de|es|fr|mt|pl|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--global-present-method auto|native|dxgi] [--global-dxvk-as-native off|standard|alternative] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--luma-repo official|izueh] [--ad-shape circle|square|cross] [--ad-left 0..100] [--ad-left-buffer 0..100] [--ad-right 0..100] [--ad-right-buffer 0..100] [--screenshot-provider rhi|reshade] [--pictures-folder <path>|default] [--capture-method auto|wgc|dxgi] [--capture-audio-channels stereo|surround] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
           game mods-back <game>                 End safe mode by hand (they come back on their own when the game closes)
@@ -156,6 +156,7 @@ public static class Program
                                                 The top bar's ZeroHook, Ultra+ Mod Manager and Starlit Observatory
           capture [status|capabilities|record-start|record-stop|replay-start|replay-stop|replay-save]
                                                 Built-in zero-copy gameplay recorder and Instant Replay (RHI.Capture)
+                                                Stop and replay-save return session performance statistics
           mcp [--start]                         Run as a native stdio MCP server for AI clients
           skill [--install|--uninstall] [--dir <dir>]
                                                 Print or install/remove the agent skill

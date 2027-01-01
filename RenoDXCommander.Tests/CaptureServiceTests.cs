@@ -13,6 +13,41 @@ namespace RenoDXCommander.Tests;
 public class CaptureServiceTests
 {
     [Fact]
+    public async Task ClipboardOnlySnip_CreatesBottomUpWindowsBitmap()
+    {
+        // Two red pixels above two blue pixels, with no backing file.
+        var png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8AARAxg8j8AG/ID/fPnS7EAAAAASUVORK5CYII=");
+        var dib = await CaptureClipboardHelper.BuildDibAsync(png);
+        Assert.Equal(56, dib.Length);
+        Assert.Equal(40, BitConverter.ToInt32(dib, 0));
+        Assert.Equal(2, BitConverter.ToInt32(dib, 4));
+        Assert.Equal(2, BitConverter.ToInt32(dib, 8));
+        Assert.Equal(32, BitConverter.ToInt16(dib, 14));
+        Assert.Equal(new byte[] { 255, 0, 0, 255 }, dib[40..44]);
+        Assert.Equal(new byte[] { 0, 0, 255, 255 }, dib[48..52]);
+    }
+
+    [Theory]
+    [InlineData("desktop", "Borderlands® 4", 42, "Borderlands® 4", 0)]
+    [InlineData("desktop", "Borderlands® 4", 0, "Borderlands® 4", 0)]
+    [InlineData("auto", "Borderlands® 4", 42, "Borderlands® 4", 42)]
+    [InlineData("desktop", null, 0, "Desktop", 0)]
+    [InlineData("auto", null, 0, "Desktop", 0)]
+    public void CaptureTarget_SeparatesOutputFolderFromWindow(string target, string? game, long hwnd,
+        string folder, long expectedHwnd)
+    {
+        var resolved = CaptureProtocol.ResolveTarget(target, game, hwnd);
+        Assert.Equal(expectedHwnd, resolved.Hwnd);
+        var root = Path.Combine(Path.GetTempPath(), "rhi-cap-root");
+        foreach (bool replay in new[] { false, true })
+        {
+            var path = CaptureProtocol.BuildOutputPath(root, resolved.GameName, replay);
+            Assert.Equal(Path.Combine(root, folder), Path.GetDirectoryName(path));
+        }
+    }
+
+    [Fact]
     public void CaptureProtocol_SanitizeAndOutputPath()
     {
         Assert.Equal("Desktop", CaptureProtocol.SanitizeName(null));
@@ -70,6 +105,7 @@ public class CaptureServiceTests
             CaptureMaxHeight = 1440,
             CaptureBitrateMbps = 80,
             CaptureMaxFileSizeMb = 99,
+            CaptureMethod = CaptureProtocol.MethodDxgi,
             CaptureTarget = CaptureProtocol.TargetDesktop,
             CaptureReplayIndicator = false,
             CaptureRecordIndicator = false,
@@ -105,6 +141,7 @@ public class CaptureServiceTests
         Assert.Equal(1440, loaded.CaptureMaxHeight);
         Assert.Equal(80, loaded.CaptureBitrateMbps);
         Assert.Equal(99, loaded.CaptureMaxFileSizeMb);
+        Assert.Equal(CaptureProtocol.MethodDxgi, loaded.CaptureMethod);
         Assert.Equal(CaptureProtocol.TargetDesktop, loaded.CaptureTarget);
         Assert.False(loaded.CaptureReplayIndicator);
         Assert.False(loaded.CaptureRecordIndicator);
@@ -124,6 +161,54 @@ public class CaptureServiceTests
         Assert.Equal("88,0,0,1", loaded.CaptureOverlayHotkey);
         Assert.Equal("119,1,0,1", loaded.CaptureRegionRecordHotkey);
         Assert.Equal("82,1,0,1", loaded.CaptureSnipImageHotkey);
+    }
+
+    [Theory]
+    [InlineData("auto", "auto")]
+    [InlineData("WGC", "wgc")]
+    [InlineData(" dxgi ", "dxgi")]
+    [InlineData("unknown", "auto")]
+    public void CaptureMethod_NormalizesSavedValuesAndRecordingRequests(string value, string expected)
+    {
+        var settings = new SettingsViewModel();
+        Assert.Equal("auto", settings.CaptureMethod);
+        settings.LoadSettingsFromDict(new Dictionary<string, string> { ["CaptureMethod"] = value });
+        Assert.Equal(expected, settings.CaptureMethod);
+        Assert.Equal(expected, CaptureProtocol.Methods[CaptureProtocol.MethodIndex(value)]);
+        var request = new JsonObject();
+        CaptureService.WriteStartOptions(request, new CaptureStartOptions(CaptureMethod: value));
+        Assert.Equal(expected, request["captureMethod"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void CaptureService_ParsesSessionPerformanceForLogsAndControlReplies()
+    {
+        var reply = JsonNode.Parse("""
+            {"ok":true,"droppedFrames":2,
+             "performance":{"captureMethod":"dxgi","sourceFps":175,"dxgiCombinedFrames":9,
+                            "wgcBatchedFrames":0,"wgcEqualTimestamps":0,"wgcRejectedFrames":0,"wgcSupersededFrames":0,
+                            "wgcRetryHits":0,"wgcRetries":0,"wgcLongIntervals":0,"wgcMaxIntervalMs":0,"captureFps":57.5,"encodedFps":60,"missedFrames":2,"repeatedFrames":12,
+                            "encoderStalls":0,"maxWriteMs":10.25,"queuePeakPercent":42,"worstFrameMs":33.3,
+                            "maxArrivalGapMs":80,"maxPumpGapMs":7,"maxEncoderWaitMs":0,"longestHoldMs":83.3,"holdStartSec":5.5,
+                            "holdPumpGapMs":3,"holdEncoderWaitMs":0}}
+            """)!.AsObject();
+
+        var result = CaptureService.ParseSaveResult(reply);
+        Assert.Equal(2, result.DroppedFrames);
+        Assert.True(JsonNode.DeepEquals(reply["performance"], result.Performance));
+        Assert.Equal($" (session {reply["performance"]!.ToJsonString()})", CaptureService.FormatPerformance(result));
+    }
+
+    [Theory]
+    [InlineData("""{"ok":true}""")]
+    [InlineData("""{"ok":true,"performance":false}""")]
+    [InlineData("""{"ok":true,"performance":{"missedFrames":"bad","extra":42}}""")]
+    public void CaptureService_PerformanceIsOptional(string json)
+    {
+        var result = CaptureService.ParseSaveResult(JsonNode.Parse(json)!.AsObject());
+        Assert.True(result.Ok);
+        Assert.Null(result.Performance);
+        Assert.Empty(CaptureService.FormatPerformance(result));
     }
 
     [Fact]

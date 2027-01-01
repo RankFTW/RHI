@@ -3,6 +3,7 @@
 
 using System.Runtime.InteropServices;
 using System.Text;
+using Windows.Graphics.Imaging;
 
 namespace RenoDXCommander.Services;
 
@@ -10,74 +11,58 @@ internal static class CaptureClipboardHelper
 {
     private const uint CF_HDROP = 15;
     private const uint GMEM_MOVEABLE = 0x0002;
-    private const uint GMEM_ZEROINIT = 0x0040;
+    private const uint CF_DIB = 8;
 
-    /// <summary>
-    /// Copies <paramref name="filePath"/> to the Windows clipboard as CF_HDROP (file drop).
-    /// When <paramref name="alsoCopyPngBytes"/> is true, also places the raw PNG bytes under the
-    /// registered "PNG" clipboard format so image-paste targets preserve 16-bit HDR PNG cICP metadata.
-    /// </summary>
-    public static bool CopyFileToClipboard(string filePath, bool alsoCopyPngBytes = false, bool includeFileDrop = true)
+    public static async Task<bool> CopyFileToClipboardAsync(IntPtr owner, string filePath,
+        bool alsoCopyPngBytes = false, bool includeFileDrop = true)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
+        if (owner == IntPtr.Zero || string.IsNullOrWhiteSpace(filePath)) return false;
         try
         {
-            byte[]? pngBytes = alsoCopyPngBytes ? File.ReadAllBytes(filePath) : null;
-            for (int attempt = 0; attempt < 5; attempt++)
+            byte[]? png = null, dib = null;
+            if (alsoCopyPngBytes)
             {
-                if (OpenClipboard(IntPtr.Zero)) break;
-                Thread.Sleep(25);
-                if (attempt == 4) return false;
+                png = await File.ReadAllBytesAsync(filePath);
+                // File-backed snips already offer a pasteable file. Clipboard-only snips
+                // must also work in apps that only request a standard Windows bitmap.
+                if (!includeFileDrop)
+                    dib = await Task.Run(() => BuildDibAsync(png));
+            }
+            if (!includeFileDrop && dib == null) return false;
+
+            byte[]? drop = null;
+            if (includeFileDrop)
+            {
+                if (!File.Exists(filePath)) return false;
+                // DROPFILES header followed by a double-null-terminated Unicode path.
+                drop = new byte[checked(20 + (filePath.Length + 2) * 2)];
+                drop[0] = 20;
+                drop[16] = 1;
+                Encoding.Unicode.GetBytes(filePath, drop.AsSpan(20));
+            }
+
+            for (int attempt = 0; !OpenClipboard(owner); attempt++)
+            {
+                if (attempt == 9)
+                {
+                    CrashReporter.Log($"[CaptureClipboardHelper] Clipboard busy ({Marshal.GetLastWin32Error()})");
+                    return false;
+                }
+                await Task.Delay(25);
             }
             try
             {
-                EmptyClipboard();
-
-                // 1. CF_HDROP: DROPFILES (20 bytes) + UTF-16LE path + double null terminator
-                if (includeFileDrop)
+                if (!EmptyClipboard())
                 {
-                    byte[] pathBytes = Encoding.Unicode.GetBytes(filePath + "\0\0");
-                    int dropSize = 20 + pathBytes.Length;
-                    IntPtr hDrop = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, (UIntPtr)dropSize);
-                    if (hDrop != IntPtr.Zero)
-                    {
-                        IntPtr ptr = GlobalLock(hDrop);
-                        if (ptr != IntPtr.Zero)
-                        {
-                            try
-                            {
-                                Marshal.WriteInt32(ptr, 0, 20);  // pFiles offset
-                                Marshal.WriteInt32(ptr, 16, 1);  // fWide = TRUE (UTF-16)
-                                Marshal.Copy(pathBytes, 0, ptr + 20, pathBytes.Length);
-                            }
-                            finally { GlobalUnlock(hDrop); }
-                        }
-                        if (SetClipboardData(CF_HDROP, hDrop) == IntPtr.Zero)
-                            GlobalFree(hDrop);
-                    }
+                    CrashReporter.Log($"[CaptureClipboardHelper] EmptyClipboard failed ({Marshal.GetLastWin32Error()})");
+                    return false;
                 }
-
-                // 2. Registered "PNG" format with exact file bytes (preserves HDR cICP chunk)
-                if (pngBytes is { Length: > 0 })
-                {
-                    uint pngFmt = RegisterClipboardFormatW("PNG");
-                    if (pngFmt != 0)
-                    {
-                        IntPtr hPng = GlobalAlloc(GMEM_MOVEABLE, (UIntPtr)pngBytes.Length);
-                        if (hPng != IntPtr.Zero)
-                        {
-                            IntPtr ptr = GlobalLock(hPng);
-                            if (ptr != IntPtr.Zero)
-                            {
-                                try { Marshal.Copy(pngBytes, 0, ptr, pngBytes.Length); }
-                                finally { GlobalUnlock(hPng); }
-                            }
-                            if (SetClipboardData(pngFmt, hPng) == IntPtr.Zero)
-                                GlobalFree(hPng);
-                        }
-                    }
-                }
-                return true;
+                bool copied = drop != null && Publish(CF_HDROP, drop);
+                if (png != null)
+                    copied |= Publish(RegisterClipboardFormatW("PNG"), png);
+                if (dib != null)
+                    return Publish(CF_DIB, dib);
+                return copied;
             }
             finally { CloseClipboard(); }
         }
@@ -85,6 +70,57 @@ internal static class CaptureClipboardHelper
         {
             CrashReporter.Log($"[CaptureClipboardHelper] Failed to copy '{filePath}' — {ex.Message}");
             return false;
+        }
+    }
+
+    internal static async Task<byte[]> BuildDibAsync(byte[] png)
+    {
+        using var stream = new MemoryStream(png, writable: false).AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(BitmapDecoder.PngDecoderId, stream);
+        var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight,
+            new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        var pixels = data.DetachPixelData();
+        int width = checked((int)decoder.PixelWidth), height = checked((int)decoder.PixelHeight);
+        int stride = checked(width * 4);
+        if (pixels.Length != checked(stride * height))
+            throw new InvalidDataException("Unexpected snip bitmap size.");
+
+        // CF_DIB starts with BITMAPINFOHEADER (no BMP file header). Positive height
+        // denotes bottom-up scanlines, with each 32-bit pixel already DWORD aligned.
+        var dib = new byte[checked(40 + pixels.Length)];
+        BitConverter.TryWriteBytes(dib.AsSpan(), 40);
+        BitConverter.TryWriteBytes(dib.AsSpan(4), width);
+        BitConverter.TryWriteBytes(dib.AsSpan(8), height);
+        BitConverter.TryWriteBytes(dib.AsSpan(12), (ushort)1);
+        BitConverter.TryWriteBytes(dib.AsSpan(14), (ushort)32);
+        BitConverter.TryWriteBytes(dib.AsSpan(20), pixels.Length);
+        for (int row = 0; row < height; row++)
+            Buffer.BlockCopy(pixels, row * stride, dib, 40 + (height - row - 1) * stride, stride);
+        return dib;
+    }
+
+    private static bool Publish(uint format, byte[] data)
+    {
+        if (format == 0 || data.Length == 0) return false;
+        IntPtr handle = GlobalAlloc(GMEM_MOVEABLE, (UIntPtr)data.Length);
+        try
+        {
+            if (handle == IntPtr.Zero) return false;
+            IntPtr ptr = GlobalLock(handle);
+            if (ptr == IntPtr.Zero) return false;
+            try { Marshal.Copy(data, 0, ptr, data.Length); }
+            finally { GlobalUnlock(handle); }
+            if (SetClipboardData(format, handle) == IntPtr.Zero) return false;
+            handle = IntPtr.Zero; // Ownership transferred to Windows.
+            return true;
+        }
+        finally
+        {
+            if (handle != IntPtr.Zero)
+            {
+                CrashReporter.Log($"[CaptureClipboardHelper] Clipboard format {format} failed ({Marshal.GetLastWin32Error()})");
+                GlobalFree(handle);
+            }
         }
     }
 

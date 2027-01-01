@@ -206,6 +206,26 @@ def test():
         return base / (h.name[-6:] + "-" + label + ".mp4")
 
     def fields(obj, keys):
+        if "performance" in keys.split():
+            perf = obj["performance"]
+            assert set(perf) == {
+                "captureMethod", "sourceFps", "dxgiCombinedFrames", "wgcBatchedFrames", "wgcEqualTimestamps", "wgcRejectedFrames",
+                "wgcSupersededFrames", "wgcRetryHits", "wgcRetries", "wgcLongIntervals", "wgcMaxIntervalMs",
+                "captureFps", "encodedFps", "missedFrames", "repeatedFrames",
+                "encoderStalls", "maxWriteMs", "queuePeakPercent", "worstFrameMs",
+                "maxArrivalGapMs", "maxPumpGapMs", "maxEncoderWaitMs", "longestHoldMs", "holdStartSec",
+                "holdPumpGapMs", "holdEncoderWaitMs",
+            }, perf
+            assert perf["captureMethod"] in ("wgc", "dxgi")
+            assert all(isinstance(n, (float, int)) and n >= 0
+                       for k, n in perf.items() if k != "captureMethod")
+            assert perf["encodedFps"] > 0 and perf["worstFrameMs"] > 0
+            assert perf["holdPumpGapMs"] <= perf["maxPumpGapMs"]
+            assert perf["wgcRetryHits"] <= perf["wgcRetries"]
+            assert perf["queuePeakPercent"] <= 100
+            if "droppedFrames" in obj:
+                assert perf["missedFrames"] == obj["droppedFrames"]
+                assert perf["queuePeakPercent"] > 0
         assert set(obj) == {"ok", "v", *keys.split()}, obj
         return obj
 
@@ -256,7 +276,7 @@ def test():
                 bitrateMbps=12,
                 hwnd=1,
             ),
-            "replayArmed hdrActive activeCodec",
+            "replayArmed hdrActive activeCodec captureMethod",
         )
         assert replay["replayArmed"]
         h.send("start-replay", error="busy")
@@ -279,7 +299,7 @@ def test():
                 hwnd=0,
                 includeCursor=False,
             ),
-            "recording outputPath hdrActive activeCodec width height",
+            "recording outputPath hdrActive activeCodec width height captureMethod",
         )
         print(start)
         assert start["height"] <= 1080 and start["width"] % 2 == 0
@@ -298,16 +318,16 @@ def test():
         saved = path("replay")
         result = fields(
             h.send("save-replay", outputPath=str(saved)),
-            "outputPath durationSec sizeBytes hdr",
+            "outputPath durationSec sizeBytes hdr performance",
         )
         print(result)
         assert saved.stat().st_size == result["sizeBytes"]
         result = fields(
-            h.send("stop-record"), "outputPath durationSec sizeBytes hdr droppedFrames"
+            h.send("stop-record"), "outputPath durationSec sizeBytes hdr droppedFrames performance"
         )
         print(result)
         assert rec.stat().st_size == result["sizeBytes"]
-        assert not fields(h.send("stop-replay"), "replayArmed")["replayArmed"]
+        assert not fields(h.send("stop-replay"), "replayArmed performance")["replayArmed"]
         inspect(rec, 2 if mic else 1)
         inspect(saved, 1, "h264")
         h.send("start-record", outputPath=str(rec), error="io_error", hdrMode="sdr")
@@ -349,6 +369,59 @@ def test():
     print("All pipe checks passed.")
 
 
+def methods():
+    import tempfile
+
+    h = Helper()
+    try:
+        h.send("start-replay", captureMethod="invalid", error="bad_request")
+        opts = dict(captureAudio=False, fps=120, hdrMode="sdr", codec="hevc")
+        for method, cursor in [("auto", False), ("wgc", False), ("dxgi", True)]:
+            result = h.send("start-replay", captureMethod=method, includeCursor=cursor, **opts)
+            assert result["captureMethod"] == "wgc", result
+            h.send("stop-replay")
+        with tempfile.TemporaryDirectory() as directory:
+            rec = pathlib.Path(directory) / "record.mp4"
+            clip = pathlib.Path(directory) / "replay.mp4"
+            result = h.send("start-replay", captureMethod="dxgi", **opts)
+            assert result["captureMethod"] == "dxgi", result
+            result = h.send("start-record", captureMethod="dxgi", outputPath=str(rec),
+                            cropW=640, cropH=352, **opts)
+            assert result["captureMethod"] == "dxgi", result
+            time.sleep(2.5)
+            saved = h.send("save-replay", outputPath=str(clip))
+            stopped = h.send("stop-record")
+            for r in [saved, stopped, h.send("stop-replay")]:
+                print(r["performance"])
+                assert r["performance"]["captureMethod"] == "dxgi", r
+                assert all(v == 0 for k, v in r["performance"].items() if k.startswith("wgc")), r
+                assert r["performance"]["sourceFps"] > 0, r
+            video = inspect(rec, 0)
+            assert (video["width"], video["height"]) == (640, 352)
+            inspect(clip, 0)
+    finally:
+        h.close()
+
+
+def capped():
+    # Exercise delayed AAC output at the limit, including the final fragment.
+    h = Helper()
+    path = base / (h.name[-6:] + "-cap.mp4")
+    try:
+        h.send("start-record", outputPath=str(path), codec="h264", fps=120,
+               hdrMode="sdr", maxFileSizeMb=1, captureAudio=True)
+        deadline = time.monotonic() + 75
+        while h.send("status")["recording"]:
+            if time.monotonic() > deadline:
+                raise TimeoutError("Recording did not stop at the size cap")
+            time.sleep(0.1)
+        result = h.send("stop-record")
+        assert 0 < path.stat().st_size == result["sizeBytes"] <= 1048576, result
+        inspect(path, 1, "h264")
+    finally:
+        h.close()
+
+
 def clips():
     # HDR must already be active on the primary output.
     directory = base / ("clips-" + uuid.uuid4().hex[:6])
@@ -374,6 +447,10 @@ def clips():
 if __name__ == "__main__":
     if "--long" in sys.argv:
         long_test()
+    elif "--methods" in sys.argv:
+        methods()
+    elif "--cap" in sys.argv:
+        capped()
     elif "--clips" in sys.argv:
         clips()
     else:

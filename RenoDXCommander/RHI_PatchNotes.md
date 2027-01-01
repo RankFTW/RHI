@@ -7,13 +7,21 @@
 
 ## v2.9.7.10 Beta
 
+### New
+
+- **Choose a capture method for recording and Instant Replay.** In Settings → Capture & Replay or the recording flyout, try DXGI Desktop Duplication for full-monitor or region capture. Turn off cursor capture to use DXGI. Auto uses Windows Graphics Capture, which also handles window capture and unsupported display formats. The session log shows the active method and incoming frame rate.
+
 ### Changes
 
+- **Distinct Alt+F9 recording sounds.** Two rising notes confirm recording has started. Two falling notes confirm the clip has been saved. Turn off **Snip / clip sound** in Capture & Replay to mute them.
+- **Smoother recording and Instant Replay.** RHI prepares the first frame buffer and waits for the hardware encoder to be ready before recording starts. It collects frames while the encoder is busy and writes recordings to disk in the background. Windows Graphics Capture keeps frames that share a timestamp in arrival order and briefly checks for a late frame before repeating the last picture. RHI also avoids unnecessary GPU copies and color conversions. The session log, RHI.Cli and MCP report frame rates, missed and repeated frames, capture timing, encoder stalls and disk write timing.
 - **Shorter Display Commander release notes.** **Info** on Display Commander now shows its short release notes, written for users, instead of its full changelog.
 - **One-time warning when selecting Full colour range in Capture.** Selecting **Full** under **Settings → Capture & Replay → Colour range** now shows a one-time warning explaining that **Limited (standard)** is the official SDR/HDR10 spec and that hardware encoders can tag Full streams as Limited (crushing dark greys in most players).
 
 ### Bug Fixes
 
+- **Clipboard-only snips paste into more apps.** With saving to disk turned off, RHI now copies both the original PNG and a standard Windows bitmap. A failed copy no longer plays the success chime.
+- **Full-monitor recordings and replays now save in the game's folder.** With Desktop selected, RHI still records the full monitor and uses the Desktop folder when it can't identify a game.
 - **No more duplicate shader packs when importing a ReShade preset.** Applying a ReShade preset now picks the minimal set of shader packs needed instead of installing every pack that shares a shader name (for example, `XenonBloom.fx` in both `ZenteonFX` and `ZenteonPlus`), preventing duplicate effects from loading twice in ReShade.
 - **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.
 

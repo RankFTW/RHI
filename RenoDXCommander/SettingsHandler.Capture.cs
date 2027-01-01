@@ -13,6 +13,7 @@ public partial class SettingsHandler
 {
     private ComboBox? _captureEnabledCombo;
     private ComboBox? _captureTargetCombo;
+    private ComboBox? _captureMethodCombo;
     private ComboBox? _captureReplayCombo;
     private ComboBox? _captureReplayOnlyInGameCombo;
     private ComboBox? _captureReplayDurationCombo;
@@ -50,6 +51,9 @@ public partial class SettingsHandler
     private TextBlock? _capturePicturesFolderText;
     private Button? _captureResetPicturesFolderBtn;
     private TextBlock? _captureStatusText;
+
+    internal static string[] CaptureMethodLabels => [L("Auto"), "Windows Graphics Capture", "DXGI Desktop Duplication"];
+    internal static string CaptureMethodTip => L("Auto uses Windows Graphics Capture. DXGI Desktop Duplication records a full monitor or region. RHI switches to Windows Graphics Capture for windows, cursor capture or unsupported HDR formats.");
 
     private static readonly int[] CaptureReplayDurations = { 15, 30, 60, 120, 300 };
     private static readonly int[] CaptureFpsChoices = { 30, 60, 120 };
@@ -146,7 +150,7 @@ public partial class SettingsHandler
         // ── Left column: General & Instant Replay + Video & Quality ──────────────
         AddGroupHeader(left, L("General & Instant Replay"), isFirst: true);
 
-        var enabledTip = L("Turns on RHI's built-in hardware recorder and global capture hotkeys. Uses Windows Graphics Capture with zero DLL injection (anti-cheat safe) and needs no NVIDIA App.");
+        var enabledTip = L("Turns on RHI's built-in hardware recorder and global capture hotkeys. Both capture methods work without DLL injection or the NVIDIA App.");
         var enabledRow = AddTip(MakeSettingRow(L("Gameplay capture"), out var enabledCell), enabledTip);
         _captureEnabledCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureEnabled ? 1 : 0, i =>
         {
@@ -172,6 +176,19 @@ public partial class SettingsHandler
             }, L("Capture target"), targetTip);
         targetCell.Child = _captureTargetCombo;
         left.Children.Add(targetRow);
+
+        var methodRow = AddTip(MakeSettingRow(L("Capture method"), out var methodCell), CaptureMethodTip);
+        _captureMethodCombo = MakeCombo(CaptureMethodLabels, CaptureProtocol.MethodIndex(st.CaptureMethod),
+            i =>
+            {
+                var method = CaptureProtocol.Methods[i];
+                if (st.CaptureMethod == method) return;
+                st.CaptureMethod = method;
+                ViewModel.SaveSettingsPublic();
+                _window.ScheduleCaptureReplayRestart();
+            }, L("Capture method"), CaptureMethodTip);
+        methodCell.Child = _captureMethodCombo;
+        left.Children.Add(methodRow);
 
         var replayTip = L("Continuously keeps the last N seconds of gameplay in a rolling RAM buffer so you can press the Save replay hotkey at any time to save a clip without disk thrashing.");
         var replayRow = AddTip(MakeSettingRow(L("Instant Replay"), out var replayCell), replayTip);
@@ -1128,6 +1145,7 @@ public partial class SettingsHandler
         if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = FmtKey(st.CaptureRegionRecordHotkey);
         if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = FmtKey(st.CaptureSnipImageHotkey);
         if (_captureScreenshotHotkeyBox != null) _captureScreenshotHotkeyBox.Text = FmtKey(st.CaptureScreenshotHotkey);
+        if (_captureMethodCombo != null) _captureMethodCombo.SelectedIndex = CaptureProtocol.MethodIndex(st.CaptureMethod);
         if (_captureTargetCombo != null) _captureTargetCombo.SelectedIndex = string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureReplayIndCombo != null) _captureReplayIndCombo.SelectedIndex = st.CaptureReplayIndicator ? 1 : 0;
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;

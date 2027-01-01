@@ -1268,6 +1268,7 @@ public sealed partial class MainWindow
             ["screenshotProvider"] = s.ScreenshotProvider,
             ["picturesFolder"] = string.IsNullOrWhiteSpace(s.CapturePicturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : s.CapturePicturesFolder,
             ["perGamePicturesFolders"] = s.CapturePerGamePicturesFolders,
+            ["captureMethod"] = CaptureProtocol.NormalizeMethod(s.CaptureMethod),
             ["captureAudioChannels"] = CaptureProtocol.NormalizeAudioChannels(s.CaptureAudioChannels),
             ["antiDeadzoneDefaults"] = new JsonObject
             {
@@ -1380,6 +1381,12 @@ public sealed partial class MainWindow
         string? picturesFolder = null;
         if (opts.TryGetValue("pictures-folder", out var pfRaw))
             picturesFolder = pfRaw.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? "" : pfRaw.Trim();
+        string? captureMethod = null;
+        if (opts.TryGetValue("capture-method", out var methodRaw))
+        {
+            if (!ControlCommands.TryParseCaptureMethod(methodRaw, out captureMethod))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --capture-method '{methodRaw}'. Use auto, wgc or dxgi.");
+        }
         string? captureAudioChannels = null;
         if (opts.TryGetValue("capture-audio-channels", out var cacRaw))
         {
@@ -1576,6 +1583,16 @@ public sealed partial class MainWindow
             s.CapturePicturesFolder = picturesFolder;
             updated["picturesFolder"] = string.IsNullOrWhiteSpace(picturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : picturesFolder;
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePicturesFolder → {(picturesFolder.Length == 0 ? "(default)" : picturesFolder)}");
+        }
+        if (captureMethod != null)
+        {
+            updated["captureMethod"] = captureMethod;
+            if (s.CaptureMethod != captureMethod)
+            {
+                s.CaptureMethod = captureMethod;
+                ScheduleCaptureReplayRestart();
+                CrashReporter.Log($"[MainWindow.Control.SettingsSet] CaptureMethod → {captureMethod}");
+            }
         }
         if (captureAudioChannels != null)
         {

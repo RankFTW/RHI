@@ -8,6 +8,8 @@ struct GPU {
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> ctx;
     com_ptr<IMFDXGIDeviceManager> manager;
+    com_ptr<IDXGIOutput5> output;
+    shared_ptr<mutex> dispatch = make_shared<mutex>();
     DXGI_ADAPTER_DESC1 adapter{};
     DXGI_OUTPUT_DESC1 display{};
     HMONITOR monitor{};
@@ -49,6 +51,7 @@ struct GPU {
                 if (desc.Monitor != monitor)
                     continue;
                 chosen = ad;
+                output = out.try_as<IDXGIOutput5>();
                 if (auto v = out.try_as<IDXGIOutput6>())
                     v->GetDesc1(&display);
                 hdr = display.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
@@ -80,6 +83,197 @@ struct GPU {
         }
     }
 };
+// Sample one short interval behind the clock so a pair can bracket the
+// target. Pick the closest unused timestamp, breaking ties towards freshness.
+constexpr bool useEarlier(Tick older, Tick newer, Tick used, Tick deadline, Tick period) {
+    Tick window = min(period, second / 120);
+    Tick target = deadline - window;
+    return older > used && older >= target - window / 2 && target - older < newer - target;
+}
+static_assert(useEarlier(92, 99, 85, 100, 10));
+static_assert(!useEarlier(86, 91, 85, 100, 10));
+static_assert(!useEarlier(88, 92, 85, 100, 10));
+static_assert(!useEarlier(92, 99, 92, 100, 10));
+static_assert(!useEarlier(70, 99, 60, 100, 10));
+static_assert(!useEarlier(80, 88, 70, 100, 10));
+
+// Windows permits a single duplication per process and output. Recording
+// and replay share acquisition, but keep separate encoders and timelines.
+class DesktopFeed {
+    com_ptr<IDXGIOutputDuplication> duplication;
+    com_ptr<ID3D11Device> device;
+    com_ptr<ID3D11DeviceContext> ctx;
+    shared_ptr<mutex> dispatch;
+    struct Sample {
+        com_ptr<ID3D11Texture2D> image;
+        com_ptr<ID3D11ShaderResourceView> view;
+        Tick stamp = -1;
+    };
+    Sample older, newest;
+    bool acquire(UINT timeout) {
+        DXGI_OUTDUPL_FRAME_INFO info{};
+        com_ptr<IDXGIResource> resource;
+        auto hr = duplication->AcquireNextFrame(timeout, &info, resource.put());
+        if (hr == DXGI_ERROR_WAIT_TIMEOUT)
+            return false;
+        check(hr, L"DXGI acquire");
+        struct Release {
+            IDXGIOutputDuplication *source;
+            ~Release() { source->ReleaseFrame(); }
+        } release{duplication.get()};
+        // A separate hardware pointer can move without a new desktop frame.
+        Tick stamp = fromQpc(info.LastPresentTime.QuadPart);
+        if (stamp <= newest.stamp || (!stamp && newest.image))
+            return false;
+        auto src = resource.as<ID3D11Texture2D>();
+        // Never wait on the desktop while holding the conversion lock.
+        lock_guard lock(*dispatch);
+        swap(older, newest);
+        if (!newest.image) {
+            D3D11_TEXTURE2D_DESC d{};
+            src->GetDesc(&d);
+            linear = d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT;
+            if (!linear && (hdr || d.Format != DXGI_FORMAT_B8G8R8A8_UNORM))
+                fail(L"capture_failed", L"Unsupported DXGI texture format " + to_wstring(d.Format));
+            size = {int(d.Width), int(d.Height)};
+            d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            d.MiscFlags = 0;
+            d.Usage = D3D11_USAGE_DEFAULT;
+            d.CPUAccessFlags = 0;
+            for (Sample *slot : {&older, &newest}) {
+                check(device->CreateTexture2D(&d, nullptr, slot->image.put()), L"DXGI texture");
+                check(device->CreateShaderResourceView(slot->image.get(), nullptr, slot->view.put()), L"DXGI view");
+            }
+        }
+        ctx->CopyResource(newest.image.get(), src.get());
+        newest.stamp = stamp;
+        if (info.AccumulatedFrames > 1)
+            combined += info.AccumulatedFrames - 1;
+        ++received;
+        return true;
+    }
+    explicit DesktopFeed(GPU &g) : device(g.device), ctx(g.ctx), dispatch(g.dispatch), hdr(g.hdr) {
+        if (!g.output)
+            fail(L"capture_failed", L"DXGI output duplication unavailable");
+        DXGI_FORMAT formats[] = {DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM};
+        check(g.output->DuplicateOutput1(device.get(), 0, 2, formats,
+                                         duplication.put()), L"DXGI duplication");
+        DXGI_OUTDUPL_DESC desc{};
+        duplication->GetDesc(&desc);
+        if (desc.Rotation != DXGI_MODE_ROTATION_IDENTITY && desc.Rotation != DXGI_MODE_ROTATION_UNSPECIFIED)
+            fail(L"capture_failed", L"Rotated DXGI display requires WGC");
+        if (!acquire(750))
+            fail(L"capture_failed", L"DXGI did not deliver a frame");
+        reader = jthread([this](stop_token stop) {
+            try {
+                Apartment apartment;
+                // A blocking AcquireNextFrame can hold the driver's device
+                // lock even when no desktop updates arrive. Wait off-device.
+                Handle timer{CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                                    TIMER_ALL_ACCESS)};
+                LARGE_INTEGER delay;
+                Tick activeUntil = 0;
+                while (!stop.stop_requested()) {
+                    // Include the cost of acquisition in the interval. Ease
+                    // off after a quiet stretch on a static desktop.
+                    Tick q = now();
+                    delay.QuadPart = q < activeUntil ? -second / 2000 : -second / 500;
+                    bool armed = timer.h && SetWaitableTimer(timer, &delay, 0, nullptr, nullptr, FALSE);
+                    if (acquire(0))
+                        activeUntil = q + second / 10;
+                    if (armed)
+                        WaitForSingleObject(timer.h, 10);
+                    else
+                        Sleep(1);
+                }
+            } catch (...) {
+                logError(caught());
+                lost = true;
+            }
+        });
+    }
+  public:
+    bool hdr, linear = false;
+    atomic<bool> lost{false};
+    atomic<Tick> received{0}, combined{0};
+    winrt::Windows::Graphics::SizeInt32 size{};
+    // Called under the device dispatch lock. Each recording/replay has its
+    // own last-used timestamp and can sample the pair at a different rate.
+    bool select(Tick deadline, Tick period, Tick &used, com_ptr<ID3D11ShaderResourceView> &view) const {
+        if (newest.stamp <= used)
+            return false;
+        const auto &sample = useEarlier(older.stamp, newest.stamp, used, deadline, period) ? older : newest;
+        view = sample.view;
+        used = sample.stamp;
+        return true;
+    }
+    static shared_ptr<DesktopFeed> attach(GPU &g) {
+        static mutex guard;
+        static map<HMONITOR, weak_ptr<DesktopFeed>> feeds;
+        lock_guard lock(guard);
+        auto &entry = feeds[g.monitor];
+        auto feed = entry.lock();
+        if (!feed) {
+            feed.reset(new DesktopFeed(g));
+            entry = feed;
+        } else {
+            if (feed->lost || feed->hdr != g.hdr)
+                fail(L"capture_failed", L"DXGI display changed");
+            g.device = feed->device;
+            g.ctx = feed->ctx;
+            g.dispatch = feed->dispatch;
+            UINT token;
+            g.manager = nullptr;
+            check_hresult(MFCreateDXGIDeviceManager(&token, g.manager.put()));
+            check_hresult(g.manager->ResetDevice(g.device.get(), token));
+        }
+        return feed;
+    }
+  private:
+    // Destroy first so the reader joins before releasing duplication or textures.
+    jthread reader;
+};
+
+// WGC can deliver different pictures with the same SystemRelativeTime.
+// Compare raw timestamps for regressions. Break ties by one 100 ns tick
+// only for selection, never for source statistics or MP4 timestamps.
+struct WgcTimeline {
+    Tick raw = -1, older = -1, newest = -1;
+    bool tied = false;
+
+    constexpr bool accept(Tick stamp) {
+        if (stamp < raw)
+            return false;
+        tied = stamp == raw;
+        raw = stamp;
+        older = newest;
+        newest = max(stamp, newest + 1);
+        return true;
+    }
+
+    constexpr bool preferOlder(Tick used, Tick deadline, Tick period) const {
+        if (!tied)
+            return useEarlier(older, newest, used, deadline, period);
+        // Keep a fresh pair in delivery order even if both arrived late.
+        Tick window = min(period, second / 120);
+        return older > used && older >= deadline - window - window / 2;
+    }
+};
+
+static_assert([] {
+    WgcTimeline t;
+    return t.accept(90) && t.accept(90) && t.newest == 91 && t.preferOlder(89, 100, 10) &&
+           !t.preferOlder(90, 100, 10) && !t.preferOlder(89, 106, 10) &&
+           !t.accept(89) && t.raw == 90 && t.newest == 91 &&
+           t.accept(90) && t.newest == 92 && t.accept(91) && !t.tied && t.newest == 93 &&
+           t.accept(110) && t.newest == 110;
+}());
+
+// Single writer under Screen::frames. The pipe reads live replay counters.
+struct WgcStats {
+    atomic<Tick> batched{0}, equalTimestamps{0}, rejected{0}, superseded{0}, longIntervals{0}, maxInterval{0};
+};
+
 class Screen {
     GraphicsCaptureItem item{nullptr};
     Direct3D11CaptureFramePool pool{nullptr};
@@ -90,7 +284,39 @@ class Screen {
     GPU &gpu;
     shared_ptr<atomic<bool>> closed = make_shared<atomic<bool>>(false);
     com_ptr<ID3D11Texture2D> image;
+    shared_ptr<DesktopFeed> feed;
+    Tick feedStart = 0, combinedStart = 0, priorCombined = 0;
+    atomic<Tick> wgcFrames{0};
+    WgcStats *stats = nullptr;
+    WgcTimeline timeline;
+    Tick previousStamp = -1, longInterval = 0;
+    mutex frames;
+    exception_ptr readerError;
+    jthread reader;
+    shared_ptr<Handle> arrived;
+    Direct3D11CaptureFrame before{nullptr}, after{nullptr}, selected{nullptr};
+    // Video can borrow one WGC texture instead of allocating a private copy.
+    // Leave two slots for selection and one for the next arrival.
+    int poolSize = 3;
+    bool direct = false;
+    void releaseSelected() {
+        if (selected) {
+            view = nullptr;
+            image = nullptr;
+            selected = nullptr;
+        }
+    }
+    Tick lastSource = -1;
     void close() {
+        if (reader.joinable()) {
+            reader.request_stop();
+            SetEvent(arrived->h);
+            reader.join();
+        }
+        releaseSelected();
+        before = after = nullptr;
+        timeline = {};
+        lastSource = -1;
         if (session)
             session.Close();
         if (pool)
@@ -111,7 +337,7 @@ class Screen {
         size = item.Size();
         if (size.Width < 2 || size.Height < 2)
             fail(L"capture_failed", L"Empty capture target");
-        pool = Direct3D11CaptureFramePool::CreateFreeThreaded(wrapped, pixel, 3, size);
+        pool = Direct3D11CaptureFramePool::CreateFreeThreaded(wrapped, pixel, poolSize, size);
         session = pool.CreateCaptureSession(item);
         if (property(L"IsCursorCaptureEnabled"))
             session.IsCursorCaptureEnabled(o.cursor);
@@ -122,6 +348,17 @@ class Screen {
                 cerr << "Border opt-out unavailable: " << winrt::to_string(e.message()) << endl;
             }
         }
+        if (property(L"MinUpdateInterval")) {
+            try {
+                session.MinUpdateInterval(winrt::Windows::Foundation::TimeSpan{10000}); // 1 ms
+            } catch (const winrt::hresult_error &e) {
+                cerr << "WGC update interval unavailable: " << winrt::to_string(e.message()) << endl;
+            }
+        }
+        arrived = make_shared<Handle>(CreateEventW(nullptr, FALSE, FALSE, nullptr));
+        // The event callback can outlive Screen. Only capture its signal.
+        if (arrived->h)
+            pool.FrameArrived([signal = arrived](auto &&, auto &&) { SetEvent(signal->h); });
         session.StartCapture();
         Tick end = now() + second * 2;
         while (!image && now() < end) {
@@ -133,19 +370,14 @@ class Screen {
             fail(L"capture_failed", L"WGC did not deliver a frame");
     }
 
-  public:
-    com_ptr<ID3D11ShaderResourceView> view;
-    ID3D11Texture2D *texture() const { return image.get(); }
-    winrt::Windows::Graphics::SizeInt32 sourceSize() const { return size; }
-    int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
-    float uvRect[4] = {0.f, 0.f, 1.f, 1.f};
-    Screen(GPU &g, const Options &o, Format &f) : gpu(g) {
+    void openWindows(const Options &o) {
+        auto &g = gpu;
         if (!GraphicsCaptureSession::IsSupported())
             fail(L"capture_failed", L"Windows Graphics Capture unavailable");
         com_ptr<IInspectable> inspect;
         check_hresult(CreateDirect3D11DeviceFromDXGIDevice(g.device.as<IDXGIDevice>().get(), inspect.put()));
         wrapped = inspect.as<Direct3D11::IDirect3DDevice>();
-        pixel = g.hdr ? DirectXPixelFormat::R16G16B16A16Float : DirectXPixelFormat::B8G8R8A8UIntNormalized;
+        pixel = linearInput ? DirectXPixelFormat::R16G16B16A16Float : DirectXPixelFormat::B8G8R8A8UIntNormalized;
         try {
             open(IsWindow(o.hwnd) ? o.hwnd : nullptr, o);
         } catch (...) {
@@ -159,6 +391,32 @@ class Screen {
             view = nullptr;
             open(nullptr, o);
         }
+    }
+
+  public:
+    com_ptr<ID3D11ShaderResourceView> view;
+    ID3D11Texture2D *texture() const { return image.get(); }
+    winrt::Windows::Graphics::SizeInt32 sourceSize() const { return size; }
+    bool linearInput = false;
+    int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
+    float uvRect[4] = {0.f, 0.f, 1.f, 1.f};
+    Screen(GPU &g, const Options &o, Format &f, bool video = false)
+        : gpu(g), poolSize(video ? 4 : 3), direct(video) {
+        linearInput = g.hdr;
+        if (o.captureMethod == L"dxgi" && !o.hwnd && !o.cursor) {
+            try {
+                feed = DesktopFeed::attach(g);
+                linearInput = feed->linear;
+                size = feed->size;
+                // Select the texture under the dispatch lock on the first frame.
+                feedStart = feed->received.load() - 1;
+                combinedStart = feed->combined.load();
+            } catch (...) {
+                logError(caught());
+            }
+        }
+        if (!feed)
+            openWindows(o);
         int sx = 0, sy = 0, sw = size.Width, sh = size.Height;
         bool isRegion = o.cropW > 0 && o.cropH > 0;
         if (isRegion) {
@@ -206,29 +464,147 @@ class Screen {
         }
     }
     bool ended() const { return closed->load(); }
-    void update() {
-        auto frame = pool.TryGetNextFrame();
-        if (!frame)
-            return; // Repeat the last texture on a static desktop.
-        for (int i = 0; i < 2; i++) {
+    bool dxgi() const { return bool(feed); }
+    Tick incoming() const { return wgcFrames.load() + (feed ? feed->received.load() - feedStart : 0); }
+    Tick combined() const { return feed ? feed->combined.load() - combinedStart : priorCombined; }
+    Tick beginMeasurement(WgcStats &counters, int fps) {
+        lock_guard lock(frames);
+        // Exclude encoder setup. Carry one current frame into the first slot.
+        before = nullptr;
+        stats = &counters;
+        longInterval = 3 * second / (2 * fps);
+        return incoming() - 1;
+    }
+    void endMeasurement() {
+        lock_guard lock(frames);
+        stats = nullptr;
+    }
+    void startReader() {
+        if (feed || !arrived->h)
+            return;
+        reader = jthread([this](stop_token stop) {
+            try {
+                Apartment apartment;
+                while (!stop.stop_requested()) {
+                    check_hresult(WaitForSingleObject(arrived->h, INFINITE) == WAIT_OBJECT_0 ? S_OK : E_FAIL);
+                    if (stop.stop_requested())
+                        break;
+                    lock_guard lock(frames);
+                    drain();
+                }
+            } catch (...) {
+                lock_guard lock(frames);
+                readerError = current_exception();
+            }
+        });
+    }
+    void pump(const Options &o) {
+        if (feed && feed->lost) {
+            // A mode switch can invalidate duplication. Keep the output timeline
+            // and encoder alive and reacquire the same monitor through WGC.
+            wgcFrames = incoming();
+            priorCombined = combined();
+            feed.reset();
+            view = nullptr;
+            lastSource = -1;
+            openWindows(o);
+            startReader();
+        }
+    }
+    // Keep only the newest two unused samples, including late arrivals.
+    void drain() {
+        for (int i = 0; i < poolSize; ++i) {
             auto next = pool.TryGetNextFrame();
             if (!next)
                 break;
-            frame = next;
+            Tick stamp = next.SystemRelativeTime().count();
+            if (!timeline.accept(stamp)) {
+                if (stats)
+                    ++stats->rejected;
+                continue;
+            }
+            if (stats) {
+                if (timeline.tied)
+                    ++stats->equalTimestamps;
+                if (i)
+                    ++stats->batched;
+                if (before)
+                    ++stats->superseded;
+                if (previousStamp >= 0) {
+                    Tick interval = stamp - previousStamp;
+                    if (interval > longInterval)
+                        ++stats->longIntervals;
+                    if (interval > stats->maxInterval.load())
+                        stats->maxInterval = interval;
+                }
+                previousStamp = stamp;
+            }
+            ++wgcFrames;
+            before = move(after);
+            after = move(next);
         }
+    }
+    bool update(Tick deadline = 0, Tick period = 0) {
+        if (feed)
+            return feed->select(deadline, period, lastSource, view);
+        // Serialize pool recreation with the reader. Collect any arrival
+        // that raced the deadline before comparing the two timestamps.
+        unique_lock lock(frames);
+        if (readerError)
+            rethrow_exception(readerError);
+        drain();
+        if (!after)
+            return false;
+        bool keep = period && before && timeline.preferOlder(lastSource, deadline, period);
+        if (stats && before && !keep)
+            ++stats->superseded;
+        auto frame = keep ? exchange(before, nullptr) : exchange(after, nullptr);
+        before = nullptr;
+        Tick chosen = keep ? timeline.older : timeline.newest;
         auto s = frame.ContentSize();
         if (s.Width < 2 || s.Height < 2)
-            return;
+            return false;
         if (s.Width != size.Width || s.Height != size.Height) {
+            after = nullptr;
             frame.Close();
             size = s;
-            pool.Recreate(wrapped, pixel, 3, size);
-            return;
+            // Release every borrowed frame before recreating the pool.
+            // Preserve the previous picture until the resized one arrives.
+            if (selected) {
+                auto previous = move(image);
+                view = nullptr;
+                copyImage(previous.get());
+                previous = nullptr;
+                selected = nullptr;
+            }
+            pool.Recreate(wrapped, pixel, poolSize, size);
+            return false;
         }
+        // The local frame keeps the texture alive during setup. Publish its
+        // timestamp before letting the reader collect the next pair.
+        lastSource = chosen;
+        lock.unlock();
+        releaseSelected();
         com_ptr<ID3D11Texture2D> src;
         check_hresult(frame.Surface()
                           .as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>()
                           ->GetInterface(IID_PPV_ARGS(src.put())));
+        if (direct) {
+            com_ptr<ID3D11ShaderResourceView> srv;
+            if (SUCCEEDED(gpu.device->CreateShaderResourceView(src.get(), nullptr, srv.put()))) {
+                selected = move(frame);
+                image = move(src);
+                view = move(srv);
+                return true;
+            }
+            // Some capture surfaces cannot be bound as shader inputs.
+            direct = false;
+        }
+        copyImage(src.get());
+        return true;
+    }
+  private:
+    void copyImage(ID3D11Texture2D *src) {
         D3D11_TEXTURE2D_DESC d{}, prev{};
         src->GetDesc(&d);
         if (image)
@@ -241,7 +617,7 @@ class Screen {
             check_hresult(gpu.device->CreateTexture2D(&d, nullptr, image.put()));
             check_hresult(gpu.device->CreateShaderResourceView(image.get(), nullptr, view.put()));
         }
-        gpu.ctx->CopyResource(image.get(), src.get());
+        gpu.ctx->CopyResource(image.get(), src);
     }
 };
 struct Surface {
@@ -294,7 +670,7 @@ struct Converter {
         check(gpu.device->CreateUnorderedAccessView(t.tex.get(), &v, t.uv.put()), L"UV plane");
         return t;
     }
-    com_ptr<IMFSample> run(Surface &t, Screen &screen, Tick pts, Tick dur) {
+    void convert(Surface &t, Screen &screen) {
         auto c = gpu.ctx.get();
         auto srv = screen.view.get();
         auto samp = sampler.get();
@@ -310,6 +686,8 @@ struct Converter {
         srv = nullptr;
         c->CSSetUnorderedAccessViews(0, 2, views, nullptr);
         c->CSSetShaderResources(0, 1, &srv);
+    }
+    com_ptr<IMFSample> wrap(Surface &t, Tick pts, Tick dur) {
         auto s = sample();
         com_ptr<IMFMediaBuffer> b;
         check_hresult(MFCreateDXGISurfaceBuffer(__uuidof(ID3D11Texture2D), t.tex.get(), 0, FALSE, b.put()));

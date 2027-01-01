@@ -125,6 +125,9 @@ wstring outputPath(JsonObject const &r, const wchar_t *ext = L".mp4", const wcha
 }
 Options options(JsonObject const &r, bool replay, bool isScreenshot = false) {
     Options o;
+    o.captureMethod = str(r, L"captureMethod", L"auto");
+    require(o.captureMethod == L"auto" || o.captureMethod == L"wgc" || o.captureMethod == L"dxgi",
+            L"Unknown capture method");
     o.codec = str(r, L"codec", L"hevc");
     o.hdrMode = str(r, L"hdrMode", L"auto");
     require(o.codec == L"hevc" || o.codec == L"av1" || o.codec == L"h264", L"Unknown codec");
@@ -167,6 +170,40 @@ JsonObject summary(const wstring &path, Summary s, bool hdr, Tick dropped = -1) 
     put(j, L"hdr", hdr);
     if (dropped >= 0)
         put(j, L"droppedFrames", dropped);
+    return j;
+}
+JsonObject withPerformance(JsonObject j, const Session &s) {
+    JsonObject p;
+    auto elapsed = max<Tick>(1, s.elapsed.load());
+    auto rate = [elapsed](Tick n) { return round(double(n) * second * 100 / elapsed) / 100; };
+    put(p, L"sourceFps", rate(s.incoming.load()));
+    put(p, L"dxgiCombinedFrames", s.combined.load());
+    put(p, L"wgcBatchedFrames", s.wgc.batched.load());
+    put(p, L"wgcEqualTimestamps", s.wgc.equalTimestamps.load());
+    put(p, L"wgcRejectedFrames", s.wgc.rejected.load());
+    put(p, L"wgcSupersededFrames", s.wgc.superseded.load());
+    put(p, L"wgcRetryHits", s.wgcRetryHits.load());
+    put(p, L"wgcRetries", s.wgcRetries.load());
+    put(p, L"wgcLongIntervals", s.wgc.longIntervals.load());
+    put(p, L"wgcMaxIntervalMs", s.wgc.maxInterval.load() / 10000.0);
+    put(p, L"captureMethod", s.usingDxgi.load() ? L"dxgi" : L"wgc");
+    put(p, L"captureFps", rate(s.captured.load()));
+    put(p, L"encodedFps", rate(s.encodedFrames.load()));
+    put(p, L"missedFrames", s.dropped.load());
+    put(p, L"repeatedFrames", s.repeats.load());
+    put(p, L"encoderStalls", s.stalls.load());
+    put(p, L"maxWriteMs", s.maxWrite.load() / 10000.0);
+    put(p, L"queuePeakPercent", s.peakPercent.load());
+    put(p, L"worstFrameMs", s.worstFrame.load() / 10000.0);
+    put(p, L"maxArrivalGapMs", s.maxArrivalGap.load() / 10000.0);
+    put(p, L"maxPumpGapMs", s.maxPumpGap.load() / 10000.0);
+    put(p, L"maxEncoderWaitMs", s.maxEncoderWait.load() / 10000.0);
+    auto hold = s.peakHold();
+    put(p, L"longestHoldMs", hold.duration / 10000.0);
+    put(p, L"holdStartSec", double(hold.start) / second);
+    put(p, L"holdPumpGapMs", hold.pumpGap / 10000.0);
+    put(p, L"holdEncoderWaitMs", hold.encoderWait / 10000.0);
+    j.Insert(L"performance", p);
     return j;
 }
 struct Commands {
@@ -235,7 +272,7 @@ struct Commands {
                  k == L"cropX" || k == L"cropY" || k == L"cropW" || k == L"cropH"))
                 continue;
             if (start &&
-                (k == L"codec" || k == L"fps" || k == L"maxHeight" || k == L"bitrateMbps" ||
+                (k == L"captureMethod" || k == L"codec" || k == L"fps" || k == L"maxHeight" || k == L"bitrateMbps" ||
                  k == L"captureAudio" || k == L"audioCodec" || k == L"audioBitrateKbps" ||
                  k == L"surround" || k == L"fullRange" ||
                  k == L"captureMic" || k == L"micDeviceId" ||
@@ -277,6 +314,7 @@ struct Commands {
             s = make_unique<Session>(options(r, ring), ring);
             put(j, L"hdrActive", s->fmt.hdr);
             put(j, L"activeCodec", s->fmt.codec);
+            put(j, L"captureMethod", s->usingDxgi.load() ? L"dxgi" : L"wgc");
             if (ring)
                 put(j, L"replayArmed", true);
             else {
@@ -293,8 +331,9 @@ struct Commands {
             s->stop();
             s->verify();
             if (!isReplay)
-                return summary(s->o.path, s->summary, s->fmt.hdr, s->dropped.load());
+                return withPerformance(summary(s->o.path, s->summary, s->fmt.hdr, s->dropped.load()), *s);
             put(j, L"replayArmed", false);
+            return withPerformance(j, *s);
         } else if (cmd == L"save-replay") {
             if (!replay)
                 fail(L"not_active", L"Replay is not armed");
@@ -303,7 +342,8 @@ struct Commands {
             auto result = async(launch::async, [snap = replay->snapshot(), path]() mutable {
                               return snap.save(path);
                           }).get();
-            return summary(path, result, replay->fmt.hdr);
+            replay->maxWrite = max(replay->maxWrite.load(), result.maxWrite);
+            return withPerformance(summary(path, result, replay->fmt.hdr), *replay);
         } else if (cmd == L"quit") {
             shutdown();
             quitting = true;

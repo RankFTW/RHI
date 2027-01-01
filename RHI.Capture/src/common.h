@@ -49,15 +49,18 @@ using namespace winrt::Windows::Foundation::Metadata;
 using Bytes = vector<uint8_t>;
 using Tick = int64_t;
 constexpr Tick second = 10000000;
-inline Tick now() {
+inline Tick fromQpc(Tick ticks) {
     static const auto freq = [] {
         LARGE_INTEGER f;
         QueryPerformanceFrequency(&f);
         return f.QuadPart;
     }();
+    return ticks / freq * second + (ticks % freq) * second / freq;
+}
+inline Tick now() {
     LARGE_INTEGER t;
     QueryPerformanceCounter(&t);
-    return t.QuadPart / freq * second + (t.QuadPart % freq) * second / freq;
+    return fromQpc(t.QuadPart);
 }
 struct Error {
     wstring code, message;
@@ -104,6 +107,7 @@ struct Handle {
     operator HANDLE() const { return h; }
 };
 struct Options {
+    wstring captureMethod = L"auto";
     wstring codec = L"hevc", hdrMode = L"auto", audioCodec = L"aac", mic, path;
     HWND hwnd = nullptr;
     int monitor = 0, fps = 60, height = 0, mbps = 40, audioBitrateKbps = 192, seconds = 60, memory = 1024, maxFileSizeMb = 0;

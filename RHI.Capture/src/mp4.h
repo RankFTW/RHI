@@ -1,9 +1,10 @@
 #pragma once
 #include "common.h"
+#include <condition_variable>
 
 namespace cap {
-// ISO BMFF with independent moof/mdat pairs. Only the fragment currently being
-// written can be lost on termination. No seek or final moov rewrite is needed.
+// ISO BMFF with independent moof/mdat pairs. Completed fragments survive
+// abrupt termination. Unwritten queued packets may be lost. No seek or final moov rewrite is needed.
 struct Boxes : Bytes {
     void u8(uint64_t x) { push_back(uint8_t(x)); }
     void u16(uint64_t x) {
@@ -450,7 +451,8 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
 struct Movie {
     Handle file;
     Tick origin = -1, end = 0;
-    uint64_t bytes = 0;
+    uint64_t bytes = 0, pendingBytes = 0;
+    Tick maxWrite = 0;
     unsigned sequence = 0;
     vector<Packet> pending;
     Format fmt;
@@ -468,9 +470,11 @@ struct Movie {
         }
     }
     void write(const Bytes &b) {
+        Tick start = now();
         DWORD n = 0;
         if (!WriteFile(file, b.data(), DWORD(b.size()), &n, nullptr) || n != b.size())
             fail(L"io_error", L"Cannot write MP4 fragment");
+        maxWrite = max(maxWrite, now() - start);
         bytes += n;
     }
     void init(const Config &config) {
@@ -566,6 +570,7 @@ struct Movie {
                 if (p.track == t)
                     write(*p.data);
         pending.clear();
+        pendingBytes = 0;
     }
     void push(const Packet &p, const Config &c) {
         if (origin < 0) {
@@ -587,6 +592,7 @@ struct Movie {
             end = p.time + p.duration;
         }
         pending.push_back(p);
+        pendingBytes += p.data->size() + 12; // trun entry and payload
     }
     void finish() {
         if (origin < 0)

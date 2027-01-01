@@ -295,8 +295,22 @@ public class CliExpandedTests
         Assert.False(ControlCommands.TryParseBackgroundFps("fast", allowGlobal: true, out _));
     }
 
+    [Theory]
+    [InlineData("auto", "auto")]
+    [InlineData("WGC", "wgc")]
+    [InlineData("dxgi", "dxgi")]
+    public void CaptureMethod_CliPassesSupportedValuesAndControlRejectsInvalidOnes(string value, string expected)
+    {
+        var set = PipeCommand.Parse(["settings", "set", "--capture-method", value]);
+        Assert.Null(set.Error);
+        Assert.Equal("settings-set", set.Request!.Command);
+        Assert.True(ControlCommands.TryParseCaptureMethod(set.Request.Options?["capture-method"], out var method));
+        Assert.Equal(expected, method);
+        Assert.False(ControlCommands.TryParseCaptureMethod("desktop", out _));
+    }
+
     [Fact]
-    public async Task BackgroundFps_Mcp_PassesOptionsThrough()
+    public async Task BackgroundFpsAndCaptureMethod_Mcp_PassOptionsThrough()
     {
         cli::RenoDXCommander.Services.ControlRequest? captured = null;
         Task<cli::RenoDXCommander.Services.ControlReply?> Send(cli::RenoDXCommander.Services.ControlRequest r, TimeSpan _)
@@ -322,11 +336,12 @@ public class CliExpandedTests
             ["params"] = new JsonObject
             {
                 ["name"] = "rhi_settings_set",
-                ["arguments"] = new JsonObject { ["global-bg-fps"] = "20" },
+                ["arguments"] = new JsonObject { ["global-bg-fps"] = "20", ["capture-method"] = "dxgi" },
             },
         }, Send);
         Assert.Equal("settings-set", captured!.Command);
         Assert.Equal("20", captured.Options?["global-bg-fps"]);
+        Assert.Equal("dxgi", captured.Options?["capture-method"]);
     }
 
     [Fact]

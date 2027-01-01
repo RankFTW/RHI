@@ -486,11 +486,12 @@ public sealed partial class MainWindow
         if (!svc.IsHelperAvailable) return ControlErrors.Failed("RHI.Capture.exe isn't installed next to RHI.exe.");
         return await RunGatedControlChangeAsync($"capture {action}", async () =>
         {
+            var target = action == "record-start" ? ResolveCaptureTarget() : default;
             CaptureSaveResult res = action switch
             {
                 "record-start" => await svc.StartRecordingAsync(
-                    CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, ResolveCaptureTarget().GameName, isReplay: false),
-                    BuildCaptureStartOptions(ResolveCaptureTarget().Hwnd)),
+                    CaptureProtocol.BuildOutputPath(ViewModel.Settings.CaptureOutputFolder, target.GameName, isReplay: false),
+                    BuildCaptureStartOptions(target.Hwnd)),
                 "record-stop" => await svc.StopRecordingAsync(),
                 "replay-start" => await svc.StartReplayAsync(BuildCaptureStartOptions()),
                 "replay-stop" => await svc.StopReplayAsync(),
@@ -500,7 +501,7 @@ public sealed partial class MainWindow
             if (!res.Ok) return ControlErrors.Failed(res.Error ?? $"capture {action} failed.");
             if (action is "record-stop" or "replay-save")
                 _detailPanelBuilder.Layout.RefreshClipsCard();
-            return ControlReply.Success(new JsonObject
+            var result = new JsonObject
             {
                 ["action"] = action,
                 ["outputPath"] = res.OutputPath,
@@ -510,7 +511,10 @@ public sealed partial class MainWindow
                 ["droppedFrames"] = res.DroppedFrames,
                 ["recording"] = svc.LastStatus.Recording,
                 ["replayArmed"] = svc.LastStatus.ReplayArmed,
-            });
+            };
+            if (res.Performance is { } performance)
+                result["performance"] = performance.DeepClone();
+            return ControlReply.Success(result);
         });
     }
 }

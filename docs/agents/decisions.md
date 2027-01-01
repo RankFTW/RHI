@@ -4,6 +4,10 @@ Shared by Claude and Gemini (see `AGENTS.md`). Decisions RankFTW has made about 
 
 ## Policies
 
+- **2027-01-01 — Standalone recording.** Keep recording lightweight and independent of ReShade. Do not build a ReShade add-on for capture.
+
+- **2027-01-01 — Capture target and video folder are independent.** Desktop mode keeps full-monitor capture. Name recordings and saved replays after the detected game, falling back to Desktop when no game can be identified.
+
 - **Component removal (5 Dec 2026, v2.9.6.5)**: public wording "RHI reserves the right to remove any mod that is not actively supported, and gives priority to mods that are actively in development or have finished development." Rule of thumb: dropped by its developer, or no upstream release in 2+ months. Flag such components to the user as removal candidates instead of adding new work for them.
 - **ZeroHook (by GS) is endorsed** (3 Dec 2026, in the top bar since then): a separate app the user has backed from the start. In UI text, patch notes and docs present it as recommended by RHI; state side effects (whole-PC blocks, NVIDIA overlay / RTX HDR) as calm "good to know" facts, never amber warnings or "third-party" disclaimers ("let's not scare people away").
 - **GitHub: personal access token only** (3 Nov 2026, v2.9.0 Beta): the "Sign in with GitHub" device flow was removed (sessions expired silently). Old OAuth sessions still load ("Signed in as …" + Sign out). Don't re-add sign-in; present only the PAT in UI and docs.
