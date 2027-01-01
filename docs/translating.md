@@ -2,6 +2,8 @@
 
 Thank you for helping translate RHI. You don't need to be a programmer, install anything or build RHI: a translation is **one text file** per language, and you can do everything in your web browser on GitHub.
 
+Want to translate the Detailed Guide as well? See [Translating the Detailed Guide](#translating-the-detailed-guide).
+
 > **Good to know:** everything RHI writes itself can be translated: Settings, the game page, the ⚙ windows, dialogs, status messages, the top bar and game list, the controller hints and the RHI overlay. A few things always stay English (see [What isn't translated](#what-isnt-translated)). New text appears in the list automatically when RHI changes (see [Keeping your translation up to date](#keeping-your-translation-up-to-date)).
 
 ## Contents
@@ -14,9 +16,10 @@ Thank you for helping translate RHI. You don't need to be a programmer, install 
 6. [See your translation in RHI](#see-your-translation-in-rhi)
 7. [Keeping your translation up to date](#keeping-your-translation-up-to-date)
 8. [If the check on your pull request fails](#if-the-check-on-your-pull-request-fails)
-9. [What isn't translated](#what-isnt-translated)
-10. [For people who use git](#for-people-who-use-git)
-11. [Questions](#questions)
+9. [Translating the Detailed Guide](#translating-the-detailed-guide)
+10. [What isn't translated](#what-isnt-translated)
+11. [For people who use git](#for-people-who-use-git)
+12. [Questions](#questions)
 
 ## How it works
 
@@ -155,11 +158,105 @@ Open the failed check (**Details**) to see the messages. What they mean:
 | `keep "ReShade" as it is` | That name must appear in your translation exactly as written. |
 | `warning: ... isn't used by RHI any more` | Not an error: you can delete that line. |
 
+## Translating the Detailed Guide
+
+The [Detailed Guide](DETAILED_GUIDE.md) can be translated too. As with RHI's UI, you need no programming and no tools: one language is **one Markdown file**, and you can do everything in your web browser on GitHub. It's separate from the `.json` file: you can do one without the other.
+
+### Where the file goes
+
+Translated guides live in the [`docs/guide`](guide) folder, named after the language code, the same one as your `.json` file (see [Pick your language code](#pick-your-language-code)):
+
+| Language | File |
+|---|---|
+| French | `docs/guide/fr.md` |
+| German | `docs/guide/de.md` |
+| Spanish | `docs/guide/es.md` |
+| Italian | `docs/guide/it.md` |
+| Maltese | `docs/guide/mt.md` |
+| Portuguese (Brazil) / (Portugal) | `docs/guide/pt-BR.md` / `docs/guide/pt-PT.md` |
+| Russian | `docs/guide/ru.md` |
+| Polish | `docs/guide/pl.md` |
+| Turkish | `docs/guide/tr.md` |
+| Japanese | `docs/guide/ja.md` |
+| Korean | `docs/guide/ko.md` |
+| Chinese (Simplified) | `docs/guide/zh-CN.md` |
+| Chinese (Traditional) | `docs/guide/zh-TW.md` |
+
+If your language already has a file there, continue that one. To avoid two people doing the same work, say in [issue #68](https://github.com/RankFTW/RHI/issues/68) which guide you're translating.
+
+### Create your guide in the browser
+
+1. Open [`DETAILED_GUIDE.md`](DETAILED_GUIDE.md), click **Raw**, select all and copy.
+2. Go to the [`docs/guide`](guide) folder, click **Add file › Create new file** (accept the fork if GitHub offers one).
+3. Name the file with your language code (for example `de.md`) and paste the text.
+4. Translate. The guide is long: you can save your work and continue later.
+5. Use the **Preview** tab to check the layout.
+6. Click **Commit changes... › Propose changes › Create pull request**, with the language in the title.
+
+To continue an existing guide, open its file and click the pencil (**Edit**).
+
+### Only change your own file
+
+Your pull request contains **only `docs/guide/<code>.md`**. Don't edit `DETAILED_GUIDE.md`, the README, other languages or the images. The developer adds the links to your guide when merging it.
+
+### Rules for the guide
+
+1. **Same content, same structure.** Keep every part, heading (same level), paragraph, list item, table row, note and image, in the same order. Don't add, remove, merge or summarise anything. If you find a mistake in the English, report it in issue #68.
+2. **Follow the glossary.** Every name in [`glossary.txt`](../RenoDXCommander/Languages/glossary.txt) stays spelled exactly as it is. No automatic check does this for the guide, so check it yourself.
+3. **Never translate file names, folder names or paths**, such as `ReShade.ini`, `dinput8.dll`, `RHI.exe`, `%LOCALAPPDATA%\RHI\Languages` or `Pictures\RHI Pictures\<Game Name>\`.
+4. **Copy code as it is:** everything between backticks or in a code block, including commands, options and settings keys. Keep keyboard shortcuts such as `Alt + F9` unchanged.
+5. **Keep the Markdown:** `#`, `**`, `|`, list markers, backticks and `<...>` tags. Translate link text and image descriptions, not web addresses.
+6. **Keep the version number** at the top: it tells readers which English version you translated.
+
+Not finished? Leave the remaining parts in English, so the guide stays complete.
+
+### Make the links work
+
+Your file is one folder deeper than the English guide, so some links have to change:
+
+| In `DETAILED_GUIDE.md` | In `guide/<code>.md` |
+|---|---|
+| `(../README.md)` | `(../../README.md)` |
+| `(images/game_view.png)` | `(../images/game_view.png)` |
+| `(translating.md)` | `(../translating.md)` |
+| `(rhi-cli-commands.md)` | `(../rhi-cli-commands.md)` |
+
+Replace the line near the top that links to other languages (`Also available in ...`) with a link back to English, translating the words around the link: `Also available in [English](../DETAILED_GUIDE.md).`
+
+Web links (`https://...`) don't change.
+
+**Links to a section** (`(#...)`) must be updated, because GitHub builds them from the heading, which you've translated. To get the new link:
+
+- write the heading in lowercase (accents and non-Latin letters stay);
+- remove punctuation and symbols, such as `:` `(` `)` `.` `'` `’` `&` `/` `⚙`, but keep `-` and `_`;
+- replace each space with `-`;
+- if two headings give the same result, the second one ends in `-1`, the third in `-2`.
+
+| Heading | Link |
+|---|---|
+| `## Game settings ⚙` | `(#game-settings-)` |
+| `## Suspend & Resume (Quick Switch)` | `(#suspend--resume-quick-switch)` |
+| `# Partie 1 : Premiers pas` | `(#partie-1--premiers-pas)` |
+
+The easiest way: in the preview, hover over a heading, click the link icon next to it and copy what follows `#` in the address bar. Update both the **Contents** list and the links inside the text.
+
+### Check before you send
+
+- Click every link in the Contents and in the text: each one must reach the right place. Check that the image shows.
+- Compare with the English guide: same headings, same order, same number of table rows.
+- Search for a few glossary names and file names to make sure none was translated.
+
+### Keeping your guide up to date
+
+When the English guide changes, open the **History** of `DETAILED_GUIDE.md` on GitHub to see what changed since your translation, make the same changes in your file and update the version number.
+
+> **In the app:** **Help → Guide** currently opens the French guide when RHI is in French, and the English guide otherwise. A guide in another language can be read on GitHub; opening it from RHI needs a change by the developer.
+
 ## What isn't translated
 
 - Names of games, mods, components and stores.
 - Text that comes from online data: install warnings and game notes, mod information from the RenoDX wiki, the message of the day, patch notes, PCGamingWiki information, OptiScaler presets, Ultra+ settings.
-- The FAQ and help pages (English for now).
+- The FAQ and help pages (English for now). The Detailed Guide is the exception: see [Translating the Detailed Guide](#translating-the-detailed-guide).
 - RHI's logs and Copy Report: they stay English so problems can be read by anyone.
 - Version and build names (Stable, Nightly, DLSS NR...), file names, key combinations RHI writes for ReShade, and the replies of the `--display-mode` command line (scripts read them).
 - ReShade's own menu and add-on menus inside games.
