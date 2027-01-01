@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56417,
-  "generated": "2027-01-01T00:46:59Z",
+  "game_count": 56419,
+  "generated": "2027-01-01T06:37:51Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -10925,6 +10925,7 @@
       "steam_appid": 1355680,
       "dx11": true
     },
+    "Are We There Yet?": {},
     "Are You Afraid of the Dark? The Tale of Orpheo's Curse": {},
     "Are You Alone?": {
       "steam_appid": 805370
@@ -13930,10 +13931,10 @@
     },
     "Avatar: The Last Airbender": {},
     "Avatar: The Last Airbender - Quest for Balance": {
-      "steam_appid": 1620030,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Ala\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1620030,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Ala\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Avatarika": {
       "steam_appid": 583740
@@ -53956,8 +53957,8 @@
       "steam_appid": 1137220
     },
     "Elite Warriors: Vietnam": {
-      "steam_appid": 514140,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 514140
     },
     "Elite vs. Freedom": {
       "steam_appid": 420670
@@ -61560,8 +61561,8 @@
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Square Soft, Inc\\FINAL FANTASY VIII\\1.00"
     },
     "Final Fantasy VIII (2013)": {
-      "steam_appid": 39150,
       "dx9": true,
+      "steam_appid": 39150,
       "config_path": "%USERPROFILE%\\Documents\\Square Enix\\FINAL FANTASY VIII Steam\\"
     },
     "Final Fantasy VIII Remastered": {
@@ -80402,8 +80403,8 @@
       "steam_appid": 818990
     },
     "Hotel Transylvania 3: Monsters Overboard": {
-      "steam_appid": 757600,
       "dx11": true,
+      "steam_appid": 757600,
       "engine": "Unity"
     },
     "Hotel Transylvania Popstic": {
@@ -92500,6 +92501,11 @@
     "Laika 2.0": {
       "steam_appid": 675140
     },
+    "Laika: Aged Through Blood": {
+      "dx11": true,
+      "steam_appid": 1796220,
+      "engine": "Unity"
+    },
     "Laika: Aged through Blood": {
       "steam_appid": 1796220,
       "engine": "Unity"
@@ -103336,8 +103342,8 @@
       "engine": "Unity"
     },
     "Melbourne Cup Challenge": {
-      "config_path": "<path-to-game>\\mc.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\mc.dat"
     },
     "Meld": {
       "steam_appid": 449180
@@ -122301,10 +122307,10 @@
       "engine": "Diesel"
     },
     "Payday 3": {
-      "steam_appid": 1272080,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1272080,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini, %LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\Input.ini"
     },
     "Payday: Aces High": {
       "steam_appid": 3456660,
@@ -158298,8 +158304,8 @@
       "engine": "Unreal Engine 4"
     },
     "Street Outlaws: The List": {
-      "steam_appid": 987330,
       "dx11": true,
+      "steam_appid": 987330,
       "engine": "Unity"
     },
     "Street Posse Showdown": {
@@ -165343,9 +165349,9 @@
     },
     "Terminull Brigade": {
       "steam_appid": 3104410,
-      "config_path": "%LOCALAPPDATA%\\Rouge\\Saved\\Config\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\Rouge\\Saved\\Config\\<user-id>WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path_xbox": "%LOCALAPPDATA%\\Rouge\\Saved\\Config\\<user-id>WinGDK",
+      "config_path": "%LOCALAPPDATA%\\Rouge\\Saved\\Config"
     },
     "Terminus": {},
     "Terminus: Survival": {
@@ -169197,7 +169203,7 @@
       "dx12": true,
       "steam_appid": 2073850,
       "engine": "Unreal Engine 5",
-      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\"
+      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\"
     },
     "The Finnish Virtual Art Gallery": {
       "steam_appid": 745450
