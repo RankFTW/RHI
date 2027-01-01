@@ -680,10 +680,10 @@
       "renodx": "Disable the in-game HDR."
     },
     "Gothic II: Gold Classic": {
-      "renodx": "⚠ This RenoDX mod requires the GD3D11 (DirectX 11 Renderer) mod for Gothic II. It will not work with the stock DirectX 7 renderer."
+      "renodx": "⚠ This RenoDX mod requires the GD3D11 (DirectX 11 Renderer) mod for Gothic II. It will not work with the stock DirectX 7 renderer. https://github.com/kirides/GD3D11/releases"
     },
     "The Chronicles of Myrtana: Archolos": {
-      "renodx": "⚠ This RenoDX mod requires the GD3D11 (DirectX 11 Renderer) mod for Gothic II / Archolos. It will not work with the stock DirectX 7 renderer."
+      "renodx": "⚠ This RenoDX mod requires the GD3D11 (DirectX 11 Renderer) mod for Gothic II / Archolos. It will not work with the stock DirectX 7 renderer. https://github.com/kirides/GD3D11/releases"
     }
   },
   "forceExternalOnly": {
