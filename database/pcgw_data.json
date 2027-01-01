@@ -122011,7 +122011,7 @@
     "Payday 3": {
       "steam_appid": 1272080,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini, %LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\Input.ini",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\Windows",
       "engine": "Unreal Engine 4"
     },
     "Payday: Aces High": {
