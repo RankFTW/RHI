@@ -9,6 +9,7 @@
 
 ### Changes
 
+- **Shorter Display Commander release notes.** **Info** on Display Commander now shows its short release notes, written for users, instead of its full changelog.
 - **One-time warning when selecting Full colour range in Capture.** Selecting **Full** under **Settings → Capture & Replay → Colour range** now shows a one-time warning explaining that **Limited (standard)** is the official SDR/HDR10 spec and that hardware encoders can tag Full streams as Limited (crushing dark greys in most players).
 
 ### Bug Fixes

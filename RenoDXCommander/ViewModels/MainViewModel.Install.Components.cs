@@ -1098,10 +1098,10 @@ public partial class MainViewModel
     }
 
     private const string DcChangelogUrl =
-        "https://raw.githubusercontent.com/pmnoxx/display-commander/main/CHANGELOG.md";
+        "https://raw.githubusercontent.com/pmnoxx/display-commander/main/RELEASE_NOTES.md";
 
     /// <summary>
-    /// Fetches the Display Commander CHANGELOG.md from GitHub and extracts the
+    /// Fetches the Display Commander RELEASE_NOTES.md (its short user-facing notes) from GitHub and extracts the
     /// entries for the installed version and the 2 previous versions (3 total).
     /// The installed version is matched by the first 4 version numbers.
     /// </summary>
@@ -1112,7 +1112,7 @@ public partial class MainViewModel
             using var response = await _http.GetAsync(DcChangelogUrl).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                _crashReporter.Log($"[EnsureDcReleaseBodyAsync] HTTP {(int)response.StatusCode} fetching CHANGELOG.md");
+                _crashReporter.Log($"[EnsureDcReleaseBodyAsync] HTTP {(int)response.StatusCode} fetching RELEASE_NOTES.md");
                 return;
             }
 
