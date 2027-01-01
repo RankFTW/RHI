@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56416,
-  "generated": "2026-12-31T18:30:02Z",
+  "game_count": 56417,
+  "generated": "2027-01-01T00:46:59Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -7001,10 +7001,10 @@
       "steam_appid": 523160
     },
     "Alice: Madness Returns": {
-      "steam_appid": 19680,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Alice Madness Returns\\AliceGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 19680,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Alice Madness Returns\\AliceGame\\Config\\"
     },
     "Alicemare": {
       "steam_appid": 524850,
@@ -7812,10 +7812,10 @@
       "engine": "Enforce"
     },
     "Alpha Protocol": {
-      "steam_appid": 34010,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Alpha Protocol\\APGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 34010,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\Alpha Protocol\\APGame\\Config\\"
     },
     "Alpha Response": {
       "steam_appid": 2089250,
@@ -19586,10 +19586,10 @@
       "engine": "Diesel"
     },
     "Bionic Commando Rearmed": {
-      "steam_appid": 21680,
       "dx9": true,
-      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml",
-      "engine": "Diesel"
+      "steam_appid": 21680,
+      "engine": "Diesel",
+      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml"
     },
     "Bionic Dues": {
       "steam_appid": 238910,
@@ -26739,11 +26739,11 @@
       "engine": "id Tech 3"
     },
     "Call of Duty 2": {
-      "steam_appid": 2630,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\main\\players\\<user-id>\\*.cfg",
-      "engine": "IW engine"
+      "steam_appid": 2630,
+      "engine": "IW engine",
+      "config_path": "<path-to-game>\\main\\players\\<user-id>\\*.cfg"
     },
     "Call of Duty 4: Modern Warfare": {
       "steam_appid": 7940,
@@ -74486,10 +74486,10 @@
       "engine": "Phoenix (Ensemble Studios)"
     },
     "Halo Wars: Definitive Edition": {
-      "steam_appid": 459220,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Halo Wars\\GameConfig.dat",
-      "engine": "Phoenix (Ensemble Studios)"
+      "steam_appid": 459220,
+      "engine": "Phoenix (Ensemble Studios)",
+      "config_path": "%LOCALAPPDATA%\\Halo Wars\\GameConfig.dat"
     },
     "Halo: Campaign Evolved": {
       "dx12": true,
@@ -112439,8 +112439,8 @@
     },
     "Need for Speed: Most Wanted": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Most Wanted\\",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Most Wanted\\"
     },
     "Need for Speed: Most Wanted (2012)": {
       "steam_appid": 1262560,
@@ -122049,10 +122049,10 @@
       "config_path": "<path-to-game>\\data"
     },
     "Pathologic 2": {
-      "steam_appid": 505230,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 2\\Settings\\, HKEY_CURRENT_USER\\Software\\Ice-pick Lodge\\Pathologic 2\\",
-      "engine": "Unity"
+      "steam_appid": 505230,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 2\\Settings\\, HKEY_CURRENT_USER\\Software\\Ice-pick Lodge\\Pathologic 2\\"
     },
     "Pathologic 3": {
       "steam_appid": 3199650,
@@ -129352,8 +129352,8 @@
     },
     "Pummel Party": {
       "steam_appid": 880940,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Rebuilt Games\\Pummel Party",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Rebuilt Games\\Pummel Party"
     },
     "Pump-Action Captain": {
       "steam_appid": 378280
@@ -146970,11 +146970,11 @@
       "engine": "Source"
     },
     "SiN Reloaded": {
-      "steam_appid": 632950,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SiN Reloaded\\",
-      "engine": "Kex Engine"
+      "steam_appid": 632950,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SiN Reloaded\\"
     },
     "SiNKR": {
       "steam_appid": 676420
@@ -153994,8 +153994,8 @@
     },
     "Spider-Man: Web of Shadows": {
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\Activision\\Spider-Man Web of Shadows\\Config.xml",
-      "engine": "Treyarch NGL"
+      "engine": "Treyarch NGL",
+      "config_path": "%LOCALAPPDATA%\\Activision\\Spider-Man Web of Shadows\\Config.xml"
     },
     "Spider: Rite of the Shrouded Moon": {
       "steam_appid": 278420,
@@ -164580,12 +164580,12 @@
       "engine": "Quake engine"
     },
     "Team Fortress 2": {
-      "steam_appid": 440,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\tf\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 440,
+      "engine": "Source",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Valve\\Source\\tf\\Settings\\"
     },
     "Team Fortress 2 Classified": {
       "steam_appid": 3545060,
@@ -169194,10 +169194,10 @@
       "steam_appid": 400510
     },
     "The Finals": {
-      "steam_appid": 2073850,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2073850,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\"
     },
     "The Finnish Virtual Art Gallery": {
       "steam_appid": 745450
@@ -192533,8 +192533,8 @@
       "engine": "Unity"
     },
     "Werewolf: The Apocalypse - Purgatory": {
-      "steam_appid": 2463980,
       "dx11": true,
+      "steam_appid": 2463980,
       "engine": "Unity"
     },
     "Werewolf: The Apocalypse - Rageborn": {
@@ -199265,6 +199265,11 @@
       "steam_appid": 3330,
       "opengl": true,
       "engine": "PopCap Games Framework"
+    },
+    "Zuma Girls": {
+      "steam_appid": 1808780,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\ZuMaGirl_Data\\Config.sav"
     },
     "Zuma Legend VR": {
       "steam_appid": 935960
