@@ -157,6 +157,16 @@ No programming, no tools and no building: a language is one text file, and you c
 
 Partial translations are welcome: anything not translated yet shows in English, so nothing breaks. When RHI adds new text, it appears in `en.json` and STATUS.md shows what's left for your language. Translators are credited on RHI's About page.
 
+**Translate the Detailed Guide**
+
+The [Detailed Guide](docs/DETAILED_GUIDE.md) can be translated too: one Markdown file per language, in your web browser.
+
+1. Read **[Translating the Detailed Guide](docs/translating.md#translating-the-detailed-guide)**.
+2. Copy [`DETAILED_GUIDE.md`](docs/DETAILED_GUIDE.md) to [`docs/guide/`](docs/guide), named after your language code (`de.md`, `zh-CN.md`, `pt-BR.md`...), or open your language's file if it already exists.
+3. Translate it, keeping the same structure and content. Names in the [glossary](RenoDXCommander/Languages/glossary.txt), file names, paths and code stay as they are.
+4. Update the links and check that each one works.
+5. Send it as a pull request with only your `docs/guide/<code>.md` file.
+
 Questions, or want to claim a language so two people don't do the same one? Say so in [issue #68](https://github.com/RankFTW/RHI/issues/68).
 
 ---
