@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56417,
-  "generated": "2027-01-01T12:32:58Z",
+  "game_count": 56436,
+  "generated": "2027-01-01T18:30:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -2951,10 +2951,10 @@
       "steam_appid": 1145480
     },
     "A.W.O.L.": {
-      "steam_appid": 1740150,
       "opengl": true,
-      "config_path": "<path-to-game>\\*.cfg",
-      "engine": "EDuke32"
+      "steam_appid": 1740150,
+      "engine": "EDuke32",
+      "config_path": "<path-to-game>\\*.cfg"
     },
     "A2 Racer": {
       "config_path": "<path-to-game>\\OPTIE.A2R<br><path-to-game>\\BEDIEN.A2R"
@@ -7420,6 +7420,10 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\CasperCroes\\Alisa",
       "engine": "Unity"
     },
+    "Alisa Quest": {
+      "steam_appid": 1148360,
+      "engine": "RPG Maker"
+    },
     "Alisa: The Parting": {
       "steam_appid": 3547910
     },
@@ -8037,6 +8041,11 @@
     },
     "Amairo Chocolate": {
       "steam_appid": 1238680
+    },
+    "Amairo Chocolate 2": {
+      "steam_appid": 2022290,
+      "engine": "BGI/Ethornell",
+      "config_path": "<path-to-game>\\BGI.gdb"
     },
     "Amalgam": {
       "steam_appid": 1389950,
@@ -12485,10 +12494,10 @@
       "config_path": "%USERPROFILE%\\Saved Games\\ACE\\"
     },
     "Assetto Corsa Rally": {
-      "steam_appid": 3917090,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\AppData\\Local\\acr\\Saved\\Config\\Windows\\GameUserSettings.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3917090,
+      "engine": "Unreal Engine 5",
+      "config_path": "%USERPROFILE%\\AppData\\Local\\acr\\Saved\\Config\\Windows\\GameUserSettings.ini"
     },
     "Astalon: Tears of the Earth": {
       "steam_appid": 1046400,
@@ -24042,6 +24051,11 @@
     "Breakout (2000)": {
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Atari\\Breakout\\Setup"
     },
+    "Breakout 13": {
+      "steam_appid": 2095300,
+      "engine": "NW.js",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\2095300\\remote\\setting.sav"
+    },
     "Breakout Beyond": {
       "steam_appid": 3041770
     },
@@ -30400,6 +30414,11 @@
     "Child of the Wind": {
       "steam_appid": 490040
     },
+    "Childhood Friends": {
+      "steam_appid": 1549160,
+      "engine": "KiriKiri",
+      "config_path": "%USERPROFILE%\\Documents\\orcsoft\\cfriends\\datasc.ksd"
+    },
     "Children of Apollo": {
       "steam_appid": 652040
     },
@@ -32416,10 +32435,10 @@
       "steam_appid": 1094720
     },
     "Clive Barker's Hellraiser: Revival": {
-      "steam_appid": 1551980,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Hellraiser\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 1551980,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Hellraiser\\Saved\\Config\\Windows\\"
     },
     "Clive Barker's Jericho": {
       "steam_appid": 11420,
@@ -42373,10 +42392,10 @@
       "steam_appid": 951570
     },
     "Deadpool": {
-      "steam_appid": 224060,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Activision\\DeadPool, <path-to-game>\\TransGame\\Config\\PC\\Cooked",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 224060,
+      "engine": "Unreal Engine 3",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Activision\\DeadPool, <path-to-game>\\TransGame\\Config\\PC\\Cooked"
     },
     "Deadside": {
       "steam_appid": 895400,
@@ -45752,6 +45771,12 @@
       "config_path": "%USERPROFILE%\\AppData\\Local\\DigDog\\UserDefault.xml"
     },
     "Dig Dug Deeper": {},
+    "Dig Island": {
+      "dx11": true,
+      "dx12": true,
+      "steam_appid": 3919360,
+      "engine": "Unreal Engine 5"
+    },
     "Dig It! - A Digger Simulator": {
       "steam_appid": 311910
     },
@@ -46447,7 +46472,8 @@
     },
     "Discounty": {
       "steam_appid": 2274620,
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Crinkle Cut Games\\Discounty\\"
     },
     "Discouraged Workers": {
       "steam_appid": 371120,
@@ -48933,6 +48959,7 @@
       "engine": "Unreal Engine 5"
     },
     "Dragon Ball: The Breakers": {
+      "dx11": true,
       "steam_appid": 1276760
     },
     "Dragon Battle": {
@@ -63085,10 +63112,10 @@
       "steam_appid": 925440
     },
     "Florence": {
-      "steam_appid": 1102130,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Mountains\\Florence\\",
-      "engine": "Unity"
+      "steam_appid": 1102130,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Mountains\\Florence\\"
     },
     "Florensia": {
       "steam_appid": 384030
@@ -65643,10 +65670,10 @@
       "steam_appid": 920860
     },
     "Frostbite: Deadly Climate": {
-      "steam_appid": 890880,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Frostbite_AlexO\\Saved\\Config\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 890880,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Frostbite_AlexO\\Saved\\Config"
     },
     "Frostford": {
       "steam_appid": 1213890
@@ -80445,6 +80472,10 @@
       "config_path": "%LOCALAPPDATA%\\Sumo Digital Ltd\\<user-id>\\Summit\\Config",
       "engine": "Sumo Engine"
     },
+    "Hot“Sento Girls”and love": {
+      "steam_appid": 1934180,
+      "engine": "Artemis Engine"
+    },
     "Houdini Redux": {
       "steam_appid": 1086900
     },
@@ -82872,6 +82903,11 @@
       "dx11": true,
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\BestoGameStudios\\Idol Showdown",
       "engine": "Unity"
+    },
+    "IdolDays": {
+      "steam_appid": 1576130,
+      "engine": "Artemis Engine",
+      "config_path": "<path-to-game>\\savedata\\system.dat, <path-to-game>\\savedata\\saveg.dat"
     },
     "Idols of Ash": {
       "steam_appid": 4450800,
@@ -94686,6 +94722,11 @@
     "Lessons learned": {
       "steam_appid": 918030
     },
+    "Lessons with Chii-chan": {
+      "steam_appid": 1217570,
+      "engine": "KiriKiri",
+      "config_path": "%USERPROFILE%\\Documents\\orcsoft\\lessons with chii-chan\\datasc.ksd"
+    },
     "Let Hawaii Happen VR": {
       "steam_appid": 534460
     },
@@ -98049,6 +98090,11 @@
     },
     "Loveless cat": {
       "steam_appid": 946190
+    },
+    "Lovelorn SanatoriumⅠ": {
+      "steam_appid": 2078780,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\DSGame\\Lovelorn Sanatorium Ⅰ"
     },
     "Lovely Crush": {
       "steam_appid": 2248580,
@@ -103339,8 +103385,8 @@
       "engine": "Unity"
     },
     "Melbourne Cup Challenge": {
-      "config_path": "<path-to-game>\\mc.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\mc.dat"
     },
     "Meld": {
       "steam_appid": 449180
@@ -105389,6 +105435,11 @@
     "Minako": {
       "steam_appid": 861010
     },
+    "Minako: Beloved Wife in the Countryside": {
+      "steam_appid": 2820940,
+      "engine": "RPG Maker VX Ace",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Enterbrain\\RGSS3\\"
+    },
     "Minami Lane": {
       "steam_appid": 2678990,
       "dx11": true,
@@ -107313,16 +107364,16 @@
       "engine": "Unreal Engine 5"
     },
     "Monster Jam Steel Titans": {
-      "steam_appid": 824280,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\MJST\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 824280,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\MJST\\Saved\\Config\\WindowsNoEditor"
     },
     "Monster Jam Steel Titans 2": {
-      "steam_appid": 1205480,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\MJST2\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1205480,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\MJST2\\Saved\\Config\\WindowsNoEditor"
     },
     "Monster Jam: Maximum Destruction": {},
     "Monster Jaunt": {
@@ -112435,10 +112486,10 @@
       "config_path": "%USERPROFILE%\\Documents\\EA Games\\Need For Speed Hot Pursuit 2\\"
     },
     "Need for Speed: Hot Pursuit Remastered": {
-      "steam_appid": 1328660,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit Remastered\\config.NFS11Save, %USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit Remastered\\Save\\Default\\MUD64.8.NFS11Save",
-      "engine": "Chameleon"
+      "steam_appid": 1328660,
+      "engine": "Chameleon",
+      "config_path": "%USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit Remastered\\config.NFS11Save, %USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit Remastered\\Save\\Default\\MUD64.8.NFS11Save"
     },
     "Need for Speed: Most Wanted": {
       "dx9": true,
@@ -116843,6 +116894,11 @@
     },
     "OfficeBots: Reality Bytes VR": {
       "steam_appid": 649730
+    },
+    "Officescape": {
+      "steam_appid": 1678960,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\b3boys\\OFFICESCAPE"
     },
     "Official Formula 1 Racing": {},
     "Offroad Mania": {
@@ -123361,6 +123417,7 @@
       "engine": "Clickteam Fusion"
     },
     "Pharaoh's Ascent": {},
+    "Pharaoh's Revenge": {},
     "Pharaoh's Tomb": {
       "steam_appid": 358330,
       "engine": "FAST"
@@ -139429,8 +139486,8 @@
       "engine": "RenderWare"
     },
     "Rugby League 2": {
-      "config_path": "<path-to-game>\\rl.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\rl.dat"
     },
     "Rugby League Live": {
       "dx9": true,
@@ -141421,6 +141478,21 @@
       "config_path": "<path-to-game>\\game\\saves\\persistent, %APPDATA%\\RenPy\\Sakura_Fantasy1499\\persistent",
       "engine": "Ren'Py"
     },
+    "Sakura Forest Girls": {
+      "steam_appid": 1524650,
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\SakuraForestGirls-1564659446\\persistent, <path-to-game>\\game\\saves\\persistent"
+    },
+    "Sakura Forest Girls 2": {
+      "steam_appid": 1630490,
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\SakuraForestGirls2-1564659446\\persistent, <path-to-game>\\game\\saves\\persistent"
+    },
+    "Sakura Forest Girls 3": {
+      "steam_appid": 1665210,
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\SakuraForestGirls3-1564659446\\persistent, <path-to-game>\\game\\saves\\persistent"
+    },
     "Sakura Fox Adventure": {
       "steam_appid": 1157640,
       "engine": "Ren'Py"
@@ -141436,6 +141508,11 @@
     "Sakura Gozen": {
       "steam_appid": 3800850,
       "engine": "RPG Maker"
+    },
+    "Sakura Gym Girls": {
+      "steam_appid": 2017640,
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\SakuraGymGirls-1564659446\\persistent, <path-to-game>\\game\\saves\\persistent"
     },
     "Sakura Knight": {
       "steam_appid": 1209330,
@@ -146071,10 +146148,10 @@
     },
     "Shin Koihime Musou: Otome Taisen Sangokushi Engi": {},
     "Shin Megami Tensei III Nocturne HD Remaster": {
-      "steam_appid": 1413480,
       "dx11": true,
-      "config_path": "%APPDATA%\\SEGA\\smt3hd\\<user-id>\\SMT3HDCONFIG",
-      "engine": "Unity"
+      "steam_appid": 1413480,
+      "engine": "Unity",
+      "config_path": "%APPDATA%\\SEGA\\smt3hd\\<user-id>\\SMT3HDCONFIG"
     },
     "Shin Megami Tensei V: Vengeance": {
       "steam_appid": 1875830,
@@ -151842,6 +151919,7 @@
       "engine": "BKEngine"
     },
     "Soulslinger: Envoy of Death": {
+      "dx12": true,
       "steam_appid": 2429240,
       "engine": "Unreal Engine 5"
     },
@@ -154633,8 +154711,8 @@
     },
     "Sprint Car Challenge": {},
     "Sprint Cars: Road to Knoxville": {
-      "steam_appid": 12590,
       "dx9": true,
+      "steam_appid": 12590,
       "config_path": "<path-to-game>\\save_data"
     },
     "Sprint Vector": {
@@ -164619,10 +164697,10 @@
       "steam_appid": 504460
     },
     "Team Sonic Racing": {
-      "steam_appid": 785260,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Sumo Digital Ltd\\<user-id>\\TSR\\Config\\",
-      "engine": "Sumo Engine"
+      "steam_appid": 785260,
+      "engine": "Sumo Engine",
+      "config_path": "%LOCALAPPDATA%\\Sumo Digital Ltd\\<user-id>\\TSR\\Config\\"
     },
     "Team Up VR (Beta)": {
       "steam_appid": 916390
@@ -169197,10 +169275,10 @@
       "steam_appid": 400510
     },
     "The Finals": {
-      "steam_appid": 2073850,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2073850,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\"
     },
     "The Finnish Virtual Art Gallery": {
       "steam_appid": 745450
@@ -172842,6 +172920,10 @@
     "The Neverhood": {
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\DreamWorks Interactive\\Neverhood\\MusicOn"
     },
+    "The New Adventures of Zak McKracken": {
+      "engine": "Adventure Game Studio",
+      "config_path": "<path-to-game>\\acsetup.cfg"
+    },
     "The New Adventures of the Time Machine": {
       "config_path": "<path-to-game>\\timequake.ini"
     },
@@ -175504,6 +175586,7 @@
     "The Thing: Space X": {
       "steam_appid": 709700
     },
+    "The Third Courier": {},
     "The Third Pig": {
       "steam_appid": 3316090,
       "engine": "Unreal Engine 5"
@@ -179398,12 +179481,12 @@
       "config_path": "<path-to-game>\\SETTINGS.DAT, <path-to-game>\\ATISET.DAT"
     },
     "Tomb Raider (2013)": {
-      "steam_appid": 203160,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider\\",
-      "engine": "Crystal Engine"
+      "steam_appid": 203160,
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider\\"
     },
     "Tomb Raider - The Final Hours Digital Book": {
       "steam_appid": 233410
@@ -180565,6 +180648,7 @@
       "config_path": "%LOCALAPPDATA%\\Tour de France 2026\\Saved\\Config\\Windows\\",
       "engine": "Unreal Engine 5"
     },
+    "Touring Car Champions": {},
     "Touring Karts": {
       "steam_appid": 1088950,
       "engine": "Unity"
