@@ -13,6 +13,7 @@
 
 ### Bug Fixes
 
+- **No more duplicate shader packs when importing a ReShade preset.** Applying a ReShade preset now picks the minimal set of shader packs needed instead of installing every pack that shares a shader name (for example, `XenonBloom.fx` in both `ZenteonFX` and `ZenteonPlus`), preventing duplicate effects from loading twice in ReShade.
 - **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.
 
 - **Ultra+ Manager can browse for games in Admin Mode.** RHI now opens the installed manager with normal user permissions so **Select Folder** and **Select Executable** work when adding a game manually.

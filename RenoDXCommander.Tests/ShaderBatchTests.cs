@@ -97,4 +97,24 @@ public class ShaderBatchTests : IDisposable
         Assert.True(VulkanFootprintService.Exists(_root.FullName));
         Assert.Equal("locked", File.ReadAllText(ini));
     }
+
+    [Fact]
+    public void ShaderResolver_AvoidsRedundantOverlappingPacks()
+    {
+        var packs = new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["ZenteonFX"] = new[] { @"Shaders\ZenteonFX\XenonBloom.fx", @"Shaders\ZenteonFX\Other.fx" },
+            ["ZenteonPlus"] = new[] { @"Shaders\ZenteonPlus\XenonBloom.fx", @"Shaders\ZenteonPlus\ZenteonPlusOnly.fx", @"Shaders\ZenteonPlus\Extra.fx" },
+        };
+
+        // Preset needs a ZenteonPlus-only shader + shared XenonBloom.fx → only ZenteonPlus should be selected
+        var (matched1, unresolved1) = ShaderResolver.Resolve(["XenonBloom.fx", "ZenteonPlusOnly.fx"], packs);
+        Assert.Empty(unresolved1);
+        Assert.Equal(["ZenteonPlus"], matched1.ToArray());
+
+        // Preset needs only shared XenonBloom.fx → only 1 pack should be selected (never both)
+        var (matched2, unresolved2) = ShaderResolver.Resolve(["XenonBloom.fx"], packs);
+        Assert.Empty(unresolved2);
+        Assert.Single(matched2);
+    }
 }
