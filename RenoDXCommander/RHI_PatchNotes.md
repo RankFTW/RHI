@@ -27,6 +27,7 @@
 
 ### Manifest Updates
 
+- **Atomfall.** Recommended Mods now links to starinite’s Atomfall DLAA - FSR on Nexus Mods, with setup instructions for the DirectX 12 version.
 - **The Chronicles of Myrtana: Archolos.** Recommended Mods now offers GD3D11 nightly builds, the DirectX 11 renderer required by RenoDX. RHI checks for newer nightlies and offers an Update button for managed installations.
 
 ## v2.9.7.10
