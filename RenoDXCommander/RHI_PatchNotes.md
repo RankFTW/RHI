@@ -5,7 +5,9 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.10 Beta
+## v2.9.7.10
+
+**Help improve RHI Recording — share your logs!** Recording has had a big overhaul in this update, and seeing real session logs from different GPUs (NVIDIA, AMD, Intel) and games makes a huge difference to tuning it further. After you make a recording or save an Instant Replay, please grab your latest `session_*.txt` from **Settings → Backup, Data & Tools → Open logs folder** and drop it in Discord or GitHub — even if everything worked great!
 
 ### Recording
 
