@@ -183,7 +183,15 @@ RHI.Cli zerohook [status|open|update|remove]
 RHI.Cli ultraplus-manager [status|open|install]
 RHI.Cli starlit-observatory [status|open|update|remove]
 RHI.Cli capture [status|capabilities|record-start|record-stop|replay-start|replay-stop|replay-save]
-# record-stop, replay-stop and replay-save include session performance when supported by the capture helper.
+# Start, stop and replay-save report performance.requestedTarget and performance.captureTarget when available.
+# Values are window, desktop or region. A window request can fall back to desktop.
+# Stop and replay-save include session timing and optional GPU percentages based on gpuSamples.
+# gpuBusyAvgPct / gpuBusyPeakPct measure the busiest engine on the capture adapter.
+# gpuEncodeAvgPct / gpuEncodePeakPct measure its busiest video encoder.
+# helperGpuAvgPct / helperGpuPeakPct cover the helper's busiest engine across recording and replay.
+# gpu3DAvgPct / gpu3DPeakPct and helper3DAvgPct / helper3DPeakPct isolate the 3D engine.
+# holdGpuBusyPct, holdGpuEncodePct, holdHelperGpuPct, holdGpu3DPct and holdHelper3DPct describe a sample overlapping
+# the longest held frame. Missing GPU measurements mean unavailable.
 # WGC reports accepted timestamp ties (wgcEqualTimestamps), backwards timestamps (wgcRejectedFrames),
 # batched and superseded frames, late frame checks (wgcRetries and wgcRetryHits),
 # long source intervals and the longest interval in ms.

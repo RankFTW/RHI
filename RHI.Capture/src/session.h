@@ -1,9 +1,18 @@
 #pragma once
 #include "video.h"
+#include "gpu_usage.h"
 #include "audio.h"
 #include "mp4.h"
 
 namespace cap {
+// Cover 25 ms of encoder backpressure at 120 fps. The third slot is
+// allocated on demand and still counts against the shared surface limit.
+constexpr size_t pendingLimit(int fps) {
+    return fps >= 120 ? 3u : 2u;
+}
+static_assert(pendingLimit(60) == 2 && pendingLimit(119) == 2 && pendingLimit(120) == 3 &&
+              pendingLimit(240) == 3);
+
 struct Summary {
     Tick duration = 0;
     uint64_t bytes = 0;
@@ -188,6 +197,8 @@ struct Session {
     atomic<Tick> elapsed{0}, dropped{0};
     // The pipe can sample these counters while a replay is still running.
     WgcStats wgc;
+    GpuUsage usage;
+    bool windowCapture = false;
     atomic<Tick> wgcRetries{0}, wgcRetryHits{0};
     atomic<bool> usingDxgi{false};
     atomic<Tick> combined{0}, incoming{0}, captured{0}, encodedFrames{0}, repeats{0}, stalls{0}, worstFrame{0};
@@ -247,6 +258,7 @@ struct Session {
     void run(stop_token stop, bool &running, int testSeconds) {
         GPU gpu(o);
         Screen screen(gpu, o, fmt, true);
+        windowCapture = screen.windowCapture;
         screen.startReader();
         // HDR capture always uses scRGB. Force-SDR clips to the reference range,
         // whereas explicit tonemapping rolls highlights into that range.
@@ -293,7 +305,7 @@ struct Session {
         }
         video.set(CODECAPI_AVEncVideoForceKeyFrame, 1);
         Tick frame = 0, nextKey = 2 * second;
-        // Prepare up to two samples while the asynchronous encoder is busy.
+        const size_t maxPending = pendingLimit(o.fps);
         // Pending and submitted samples share the same 16-surface budget.
         struct Prepared {
             com_ptr<IMFSample> sample;
@@ -312,6 +324,7 @@ struct Session {
             }
         };
         bool blocked = false, switched = false;
+        auto sampler = usage.start(gpu.adapter.AdapterLuid);
         Tick initialFrames = screen.beginMeasurement(wgc, o.fps);
         Tick epoch = now(), lastOutput = epoch;
         Tick previousPts = -1, selectedAt = -1, blockedAt = 0;
@@ -324,6 +337,7 @@ struct Session {
                 peak = end - selectedAt;
                 lock_guard lock(holdGuard);
                 longestHold = {peak, selectedAt, pumpGap, encoderWait};
+                usage.noteHold(epoch + selectedAt, epoch + end);
             }
         };
         Tick cutoff = testSeconds * second;
@@ -372,7 +386,7 @@ struct Session {
                 blockedAt = q;
                 blocked = true;
             }
-            if (delta >= pts(frame) && pending.size() < 2 && busy.size() + pending.size() < 16) {
+            if (delta >= pts(frame) && pending.size() < maxPending && busy.size() + pending.size() < 16) {
                 // Invert floor(n * second / fps) exactly at fractional boundaries.
                 Tick due = ((delta + 1) * o.fps - 1) / second;
                 if (due > frame) {
@@ -462,6 +476,7 @@ struct Session {
             maxEncoderWait = max(maxEncoderWait.load(), epoch + duration - blockedAt);
         }
         measureHold(duration);
+        sampler.request_stop();
         elapsed = duration;
         // Submit already timed frames before signalling end of stream.
         Tick flushUntil = now() + 3 * second;

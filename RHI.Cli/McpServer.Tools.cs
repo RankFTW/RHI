@@ -214,7 +214,7 @@ public static partial class McpServer
             ("action", "string", "status (default), open, update or remove", false),
             ("force", "boolean", "Confirm opening it for the first time, or removing it", false)));
 
-        yield return Tool("rhi_capture", "Built-in zero-copy gameplay recorder and Instant Replay (RHI.Capture): check status/GPU capabilities, start or stop recording, arm or disarm Instant Replay, or save a replay clip. Stop and replay-save return session performance statistics.", Schema(
+        yield return Tool("rhi_capture", "Built-in zero-copy gameplay recorder and Instant Replay (RHI.Capture): check status/GPU capabilities, start or stop recording, arm or disarm Instant Replay, or save a replay clip. Start reports requested and actual capture targets when available. Stop and replay-save also report session timing and sampled GPU load.", Schema(
             ("action", "string", "status (default), capabilities, record-start, record-stop, replay-start, replay-stop or replay-save", false)));
     }
 

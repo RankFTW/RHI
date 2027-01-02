@@ -17,7 +17,7 @@ try {
         ('"{0}" >nul' -f $vc)
         'fxc.exe /nologo /WX /O3 /T cs_5_0 /E main /Fh generated\color_convert_cs.h /Vn ConvertCS ..\src\color_convert.hlsl'
         "$compiler ..\audio_test.cpp /Fe:audio_test.exe $link"
-        'audio_test.exe'
+        '.\audio_test.exe'
         "$compiler ..\src\main.cpp /Fe:RHI.Capture.exe $link"
     )
     & cmd.exe /d /c ($commands -join ' && ')

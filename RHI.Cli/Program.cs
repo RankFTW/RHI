@@ -158,7 +158,8 @@ public static class Program
                                                 The top bar's ZeroHook, Ultra+ Mod Manager and Starlit Observatory
           capture [status|capabilities|record-start|record-stop|replay-start|replay-stop|replay-save]
                                                 Built-in zero-copy gameplay recorder and Instant Replay (RHI.Capture)
-                                                Stop and replay-save return session performance statistics
+                                                Start reports requested and actual capture targets when available
+                                                Stop and replay-save also report session timing and sampled GPU load
           mcp [--start]                         Run as a native stdio MCP server for AI clients
           skill [--install|--uninstall] [--dir <dir>]
                                                 Print or install/remove the agent skill

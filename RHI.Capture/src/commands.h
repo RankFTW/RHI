@@ -172,6 +172,11 @@ JsonObject summary(const wstring &path, Summary s, bool hdr, Tick dropped = -1) 
         put(j, L"droppedFrames", dropped);
     return j;
 }
+void putTargets(JsonObject j, const Session &s) {
+    bool region = s.o.cropW > 0 && s.o.cropH > 0;
+    put(j, L"requestedTarget", region ? L"region" : s.o.hwnd ? L"window" : L"desktop");
+    put(j, L"captureTarget", region ? L"region" : s.windowCapture ? L"window" : L"desktop");
+}
 JsonObject withPerformance(JsonObject j, const Session &s) {
     JsonObject p;
     auto elapsed = max<Tick>(1, s.elapsed.load());
@@ -203,6 +208,29 @@ JsonObject withPerformance(JsonObject j, const Session &s) {
     put(p, L"holdStartSec", double(hold.start) / second);
     put(p, L"holdPumpGapMs", hold.pumpGap / 10000.0);
     put(p, L"holdEncoderWaitMs", hold.encoderWait / 10000.0);
+    putTargets(p, s);
+    auto usage = s.usage.snapshot(hold.duration);
+    auto percent = [&](const wchar_t *key, double value) {
+        if (value >= 0)
+            put(p, key, round(value * 100) / 100);
+    };
+    auto metric = [&](const GpuUsage::Metric &m, const wchar_t *avg, const wchar_t *peak) {
+        if (m.samples) {
+            percent(avg, m.sum / m.samples);
+            percent(peak, m.peak);
+        }
+    };
+    put(p, L"gpuSamples", usage.busy.samples);
+    metric(usage.busy, L"gpuBusyAvgPct", L"gpuBusyPeakPct");
+    metric(usage.encode, L"gpuEncodeAvgPct", L"gpuEncodePeakPct");
+    metric(usage.helper, L"helperGpuAvgPct", L"helperGpuPeakPct");
+    metric(usage.render, L"gpu3DAvgPct", L"gpu3DPeakPct");
+    metric(usage.helperRender, L"helper3DAvgPct", L"helper3DPeakPct");
+    percent(L"holdGpu3DPct", usage.hold.render);
+    percent(L"holdHelper3DPct", usage.hold.helperRender);
+    percent(L"holdGpuBusyPct", usage.hold.busy);
+    percent(L"holdGpuEncodePct", usage.hold.encode);
+    percent(L"holdHelperGpuPct", usage.hold.helper);
     j.Insert(L"performance", p);
     return j;
 }
@@ -314,6 +342,7 @@ struct Commands {
             s = make_unique<Session>(options(r, ring), ring);
             put(j, L"hdrActive", s->fmt.hdr);
             put(j, L"activeCodec", s->fmt.codec);
+            putTargets(j, *s);
             put(j, L"captureMethod", s->usingDxgi.load() ? L"dxgi" : L"wgc");
             if (ring)
                 put(j, L"replayArmed", true);

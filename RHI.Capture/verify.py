@@ -208,7 +208,16 @@ def test():
     def fields(obj, keys):
         if "performance" in keys.split():
             perf = obj["performance"]
-            assert set(perf) == {
+            optional = {
+                "gpuBusyAvgPct", "gpuBusyPeakPct", "gpuEncodeAvgPct", "gpuEncodePeakPct",
+                "helperGpuAvgPct", "helperGpuPeakPct", "gpu3DAvgPct", "gpu3DPeakPct",
+                "helper3DAvgPct", "helper3DPeakPct", "holdGpu3DPct", "holdHelper3DPct",
+                "holdGpuBusyPct", "holdGpuEncodePct", "holdHelperGpuPct",
+            }
+            assert all(0 <= perf[k] <= 100 for k in optional & perf.keys())
+            assert bool(perf["gpuSamples"]) == ("gpuBusyAvgPct" in perf)
+            assert set(perf) - optional == {
+                "requestedTarget", "captureTarget", "gpuSamples",
                 "captureMethod", "sourceFps", "dxgiCombinedFrames", "wgcBatchedFrames", "wgcEqualTimestamps", "wgcRejectedFrames",
                 "wgcSupersededFrames", "wgcRetryHits", "wgcRetries", "wgcLongIntervals", "wgcMaxIntervalMs",
                 "captureFps", "encodedFps", "missedFrames", "repeatedFrames",
@@ -218,7 +227,7 @@ def test():
             }, perf
             assert perf["captureMethod"] in ("wgc", "dxgi")
             assert all(isinstance(n, (float, int)) and n >= 0
-                       for k, n in perf.items() if k != "captureMethod")
+                       for k, n in perf.items() if k not in ("captureMethod", "requestedTarget", "captureTarget"))
             assert perf["encodedFps"] > 0 and perf["worstFrameMs"] > 0
             assert perf["holdPumpGapMs"] <= perf["maxPumpGapMs"]
             assert perf["wgcRetryHits"] <= perf["wgcRetries"]
@@ -276,8 +285,9 @@ def test():
                 bitrateMbps=12,
                 hwnd=1,
             ),
-            "replayArmed hdrActive activeCodec captureMethod",
+            "replayArmed hdrActive activeCodec captureMethod requestedTarget captureTarget",
         )
+        assert replay["requestedTarget"] == "window" and replay["captureTarget"] == "desktop"
         assert replay["replayArmed"]
         h.send("start-replay", error="busy")
         rec = path("separate")
@@ -299,9 +309,10 @@ def test():
                 hwnd=0,
                 includeCursor=False,
             ),
-            "recording outputPath hdrActive activeCodec width height captureMethod",
+            "recording outputPath hdrActive activeCodec width height captureMethod requestedTarget captureTarget",
         )
         print(start)
+        assert start["requestedTarget"] == start["captureTarget"] == "desktop"
         assert start["height"] <= 1080 and start["width"] % 2 == 0
         h.send("start-record", error="busy")
         time.sleep(0.65)
@@ -391,6 +402,8 @@ def methods():
             time.sleep(2.5)
             saved = h.send("save-replay", outputPath=str(clip))
             stopped = h.send("stop-record")
+            assert stopped["performance"]["captureTarget"] == "region"
+            assert saved["performance"]["captureTarget"] == "desktop"
             for r in [saved, stopped, h.send("stop-replay")]:
                 print(r["performance"])
                 assert r["performance"]["captureMethod"] == "dxgi", r

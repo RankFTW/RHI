@@ -152,8 +152,12 @@ public sealed class CaptureService : ICaptureService
             ActiveCodec = reply["activeCodec"]?.GetValue<string>() ?? options.Codec,
         };
         UpdateStatus(st);
-        CrashReporter.Log($"[CaptureService.StartRecording] Recording → '{st.RecordingPath}' (codec={st.ActiveCodec}, hdr={st.HdrActive}, requested={options.CaptureMethod}, actual={reply["captureMethod"]?.GetValue<string>() ?? "unknown"})");
-        return new CaptureSaveResult(true, st.RecordingPath, 0, 0, st.HdrActive, 0, null, null);
+        var source = ParseCaptureSource(reply);
+        CrashReporter.Log($"[CaptureService.StartRecording] Recording → '{st.RecordingPath}' (codec={st.ActiveCodec}, hdr={st.HdrActive}, {FormatCaptureSource(options, source)})");
+        return new CaptureSaveResult(true, st.RecordingPath, 0, 0, st.HdrActive, 0, null, null)
+        {
+            Performance = source.Count == 0 ? null : source,
+        };
     }
 
     public async Task<CaptureSaveResult> StopRecordingAsync(CancellationToken ct = default)
@@ -197,8 +201,12 @@ public sealed class CaptureService : ICaptureService
             ActiveCodec = reply["activeCodec"]?.GetValue<string>() ?? options.Codec,
         };
         UpdateStatus(st);
-        CrashReporter.Log($"[CaptureService.StartReplay] Instant Replay armed ({options.ReplaySeconds}s, codec={st.ActiveCodec}, hdr={st.HdrActive}, requested={options.CaptureMethod}, actual={reply["captureMethod"]?.GetValue<string>() ?? "unknown"})");
-        return new CaptureSaveResult(true, null, 0, 0, st.HdrActive, 0, null, null);
+        var source = ParseCaptureSource(reply);
+        CrashReporter.Log($"[CaptureService.StartReplay] Instant Replay armed ({options.ReplaySeconds}s, codec={st.ActiveCodec}, hdr={st.HdrActive}, {FormatCaptureSource(options, source)})");
+        return new CaptureSaveResult(true, null, 0, 0, st.HdrActive, 0, null, null)
+        {
+            Performance = source.Count == 0 ? null : source,
+        };
     }
 
     public async Task<CaptureSaveResult> StopReplayAsync(CancellationToken ct = default)
@@ -517,7 +525,28 @@ public sealed class CaptureService : ICaptureService
         Fps: reply["fps"]?.GetValue<double>() ?? 0,
         DroppedFrames: reply["droppedFrames"]?.GetValue<long>() ?? 0);
 
-    // Older helpers omit diagnostics. Only include known capture methods and numeric session counters in logs and control replies.
+    private static string FormatCaptureSource(CaptureStartOptions options, JsonObject source) =>
+        $"requested={options.CaptureMethod}, actual={source["captureMethod"]?.GetValue<string>() ?? "unknown"}, " +
+        $"requestedTarget={source["requestedTarget"]?.GetValue<string>() ?? "unknown"}, " +
+        $"captureTarget={source["captureTarget"]?.GetValue<string>() ?? "unknown"}";
+
+    // Start replies report the source at the top level. Stop and save include it in performance.
+    internal static JsonObject ParseCaptureSource(JsonObject stats)
+    {
+        var source = new JsonObject();
+        if (stats["captureMethod"] is JsonValue backend && backend.TryGetValue<string>(out var method)
+            && method is CaptureProtocol.MethodWgc or CaptureProtocol.MethodDxgi)
+            source["captureMethod"] = method;
+        foreach (var key in new[] { "requestedTarget", "captureTarget" })
+        {
+            if (stats[key] is JsonValue value && value.TryGetValue<string>(out var target)
+                && target is "window" or CaptureProtocol.TargetDesktop or "region")
+                source[key] = target;
+        }
+        return source;
+    }
+
+    // Older helpers omit diagnostics. Only include known sources and numeric session counters.
     private static JsonObject? ParsePerformance(JsonObject reply)
     {
         if (reply["performance"] is not JsonObject stats) return null;
@@ -527,11 +556,11 @@ public sealed class CaptureService : ICaptureService
                            "captureFps", "encodedFps", "missedFrames", "repeatedFrames",
                            "encoderStalls", "maxWriteMs", "queuePeakPercent", "worstFrameMs",
                            "maxArrivalGapMs", "maxPumpGapMs", "maxEncoderWaitMs", "longestHoldMs", "holdStartSec",
-                           "holdPumpGapMs", "holdEncoderWaitMs"];
-        var metrics = new JsonObject();
-        if (stats["captureMethod"] is JsonValue backend && backend.TryGetValue<string>(out var method)
-            && method is CaptureProtocol.MethodWgc or CaptureProtocol.MethodDxgi)
-            metrics["captureMethod"] = method;
+                           "holdPumpGapMs", "holdEncoderWaitMs", "gpuSamples", "gpuBusyAvgPct", "gpuBusyPeakPct",
+                           "gpuEncodeAvgPct", "gpuEncodePeakPct", "helperGpuAvgPct", "helperGpuPeakPct",
+                           "gpu3DAvgPct", "gpu3DPeakPct", "helper3DAvgPct", "helper3DPeakPct", "holdGpu3DPct", "holdHelper3DPct",
+                           "holdGpuBusyPct", "holdGpuEncodePct", "holdHelperGpuPct"];
+        var metrics = ParseCaptureSource(stats);
         foreach (var field in fields)
         {
             if (stats[field] is JsonValue value && value.GetValueKind() == JsonValueKind.Number)

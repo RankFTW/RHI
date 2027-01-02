@@ -351,7 +351,7 @@ class Screen {
                 cerr << "Border opt-out unavailable: " << winrt::to_string(e.message()) << endl;
             }
         }
-        if (property(L"MinUpdateInterval")) {
+        if (updateInterval > 0 && property(L"MinUpdateInterval")) {
             try {
                 // Avoid asking WGC for hundreds of full-size GPU copies per
                 // second for a 30/60 fps recording. Leave more than two
@@ -366,6 +366,7 @@ class Screen {
         if (arrived->h)
             pool.FrameArrived([signal = arrived](auto &&, auto &&) { SetEvent(signal->h); });
         session.StartCapture();
+        windowCapture = hwnd != nullptr;
         Tick end = now() + second * 2;
         while (!image && now() < end) {
             update();
@@ -409,7 +410,7 @@ class Screen {
     Screen(GPU &g, const Options &o, Format &f, bool video = false)
         : gpu(g), updateInterval(video ? max<Tick>(10000, 2 * second / (5 * o.fps)) : 10000),
           retryReady(video ? CreateEventW(nullptr, FALSE, FALSE, nullptr) : nullptr),
-          poolSize(video ? 4 : 3), direct(video) {
+          poolSize(video ? (o.fps >= 120 ? 5 : 4) : 3), direct(video) {
         linearInput = g.hdr;
         if (o.captureMethod == L"dxgi" && !o.hwnd && !o.cursor) {
             try {
@@ -471,6 +472,7 @@ class Screen {
             logError(caught());
         }
     }
+    bool windowCapture = false;
     bool ended() const { return closed->load(); }
     bool dxgi() const { return bool(feed); }
     Tick incoming() const { return wgcFrames.load() + (feed ? feed->received.load() - feedStart : 0); }
@@ -542,7 +544,7 @@ class Screen {
     }
     // Keep only the newest two unused samples, including late arrivals.
     void drain() {
-        for (int i = 0; i < poolSize; ++i) {
+        for (int i = 0;; ++i) {
             auto next = pool.TryGetNextFrame();
             if (!next)
                 break;
@@ -609,11 +611,11 @@ class Screen {
             pool.Recreate(wrapped, pixel, poolSize, size);
             return false;
         }
-        // The local frame keeps the texture alive during setup. Publish its
-        // timestamp before letting the reader collect the next pair.
+        // The local frame keeps the texture alive during setup. Release the old
+        // borrowed frame and publish the timestamp before letting the reader run.
         lastSource = chosen;
-        lock.unlock();
         releaseSelected();
+        lock.unlock();
         com_ptr<ID3D11Texture2D> src;
         check_hresult(frame.Surface()
                           .as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>()

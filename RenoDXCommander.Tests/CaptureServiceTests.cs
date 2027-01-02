@@ -264,22 +264,44 @@ public class CaptureServiceTests
     {
         var reply = JsonNode.Parse("""
             {"ok":true,"droppedFrames":2,
-             "performance":{"captureMethod":"dxgi","sourceFps":175,"dxgiCombinedFrames":9,
+             "performance":{"captureMethod":"dxgi","requestedTarget":"region","captureTarget":"region",
+                            "sourceFps":175,"dxgiCombinedFrames":9,
                             "wgcBatchedFrames":0,"wgcEqualTimestamps":0,"wgcRejectedFrames":0,"wgcSupersededFrames":0,
                             "wgcRetryHits":0,"wgcRetries":0,"wgcLongIntervals":0,"wgcMaxIntervalMs":0,"captureFps":57.5,"encodedFps":60,"missedFrames":2,"repeatedFrames":12,
                             "encoderStalls":0,"maxWriteMs":10.25,"queuePeakPercent":42,"worstFrameMs":33.3,
                             "maxArrivalGapMs":80,"maxPumpGapMs":7,"maxEncoderWaitMs":0,"longestHoldMs":83.3,"holdStartSec":5.5,
-                            "holdPumpGapMs":3,"holdEncoderWaitMs":0}}
+                            "holdPumpGapMs":3,"holdEncoderWaitMs":0,"gpuSamples":45,
+                            "gpuBusyAvgPct":91.2,"gpuBusyPeakPct":100,"gpuEncodeAvgPct":14.6,"gpuEncodePeakPct":35,
+                            "gpu3DAvgPct":77,"gpu3DPeakPct":98,"helper3DAvgPct":2,"helper3DPeakPct":4,"holdGpu3DPct":96,"holdHelper3DPct":3,
+                            "helperGpuAvgPct":8,"helperGpuPeakPct":23,"holdGpuBusyPct":99.5,"holdGpuEncodePct":20,"holdHelperGpuPct":15}}
             """)!.AsObject();
 
         var result = CaptureService.ParseSaveResult(reply);
         Assert.Equal(2, result.DroppedFrames);
         Assert.True(JsonNode.DeepEquals(reply["performance"], result.Performance));
-        Assert.Equal($" (session {reply["performance"]!.ToJsonString()})", CaptureService.FormatPerformance(result));
+        Assert.Equal($" (session {result.Performance!.ToJsonString()})", CaptureService.FormatPerformance(result));
+    }
+
+    [Fact]
+    public void CaptureService_ReportsWindowFallbackAndFiltersUnknownSourceFields()
+    {
+        var reply = JsonNode.Parse("""
+            {"captureMethod":"wgc","requestedTarget":"window","captureTarget":"desktop","outputPath":"private"}
+            """)!.AsObject();
+        var source = CaptureService.ParseCaptureSource(reply);
+        Assert.Equal("window", source["requestedTarget"]!.GetValue<string>());
+        Assert.Equal("desktop", source["captureTarget"]!.GetValue<string>());
+        Assert.Equal("wgc", source["captureMethod"]!.GetValue<string>());
+        Assert.False(source.ContainsKey("outputPath"));
+        Assert.Empty(CaptureService.ParseCaptureSource(new JsonObject()));
+        Assert.Empty(CaptureService.ParseCaptureSource(JsonNode.Parse("""
+            {"captureMethod":false,"requestedTarget":"auto","captureTarget":{}}
+            """)!.AsObject()));
     }
 
     [Theory]
     [InlineData("""{"ok":true}""")]
+    [InlineData("""{"ok":true,"performance":{"captureTarget":"bad","requestedTarget":true,"gpuSamples":"bad","gpuBusyPeakPct":[]}}""")]
     [InlineData("""{"ok":true,"performance":false}""")]
     [InlineData("""{"ok":true,"performance":{"missedFrames":"bad","extra":42}}""")]
     public void CaptureService_PerformanceIsOptional(string json)

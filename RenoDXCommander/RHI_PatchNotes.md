@@ -7,24 +7,25 @@
 
 ## v2.9.7.10 Beta
 
-### New
+### Recording
 
 - **Recording presets.** Choose Performance, Balanced, High Quality, Ultra or Sharing at the top of Capture & Replay or in the Alt+Z flyout. Each shows estimated storage per minute. Sharing makes smaller 1080p60 clips and converts HDR to SDR. New installations start on Balanced. Existing settings are preserved as Custom, which is also selected when you adjust quality manually. Presets apply to recording and Instant Replay and are available through RHI.Cli and MCP.
+- **Smoother recording and Instant Replay.** RHI prepares the first frame buffer and waits for the hardware encoder to be ready before recording starts. It collects frames while the encoder is busy and writes recordings to disk in the background. At 120 fps, RHI can now hold three frames during a brief encoder stall to avoid skipping motion. Windows Graphics Capture keeps frames that share a timestamp in arrival order and briefly checks for a late frame before repeating the last picture. On supported versions of Windows, RHI limits excess capture updates and resumes as soon as a late frame arrives. It also avoids unnecessary GPU copies and color conversions.
+- **Fixed crackling in recordings and Instant Replay.** RHI keeps consecutive audio samples together when Windows reports slight timing differences between packets.
+- **Distinct Alt+F9 recording sounds.** Two rising notes confirm recording has started. Two falling notes confirm the clip has been saved. Turn off **Snip / clip sound** in Capture & Replay to mute them.
+- **Desktop capture now uses the game's name for screenshots, snips, recordings and replays.** RHI still captures the selected area and falls back to Desktop when it can't identify a game.
+- **One-time warning when selecting Full colour range in Capture.** Selecting **Full** under **Settings → Capture & Replay → Colour range** now shows a one-time warning explaining that **Limited (standard)** is the official SDR/HDR10 spec and that hardware encoders can tag Full streams as Limited (crushing dark greys in most players).
+- **Recording diagnostics.** The session log, RHI.Cli and MCP show whether RHI captured a window, the desktop or a region. They report frame rates, missed and repeated frames, capture timing, encoder stalls, disk write timing and GPU usage where available.
 
 ### Changes
 
 - **CRCGI v5.** RHI now keeps CRCGI's add-on and shaders on the same release even when updates reuse filenames. Upgrading carries your settings into the new effect unless you already have a v5 preset section. The settings cog, RHI.Cli and MCP support up to eight cascades and the new probe density control. Click the installed version to read the author's release notes.
-- **Distinct Alt+F9 recording sounds.** Two rising notes confirm recording has started. Two falling notes confirm the clip has been saved. Turn off **Snip / clip sound** in Capture & Replay to mute them.
-- **Smoother recording and Instant Replay.** RHI prepares the first frame buffer and waits for the hardware encoder to be ready before recording starts. It collects frames while the encoder is busy and writes recordings to disk in the background. Windows Graphics Capture keeps frames that share a timestamp in arrival order and briefly checks for a late frame before repeating the last picture. On supported versions of Windows, RHI limits excess capture updates and resumes as soon as a late frame arrives. It also avoids unnecessary GPU copies and color conversions. The session log, RHI.Cli and MCP report frame rates, missed and repeated frames, capture timing, encoder stalls and disk write timing.
 - **Shorter Display Commander release notes.** **Info** on Display Commander now shows its short release notes, written for users, instead of its full changelog.
-- **One-time warning when selecting Full colour range in Capture.** Selecting **Full** under **Settings → Capture & Replay → Colour range** now shows a one-time warning explaining that **Limited (standard)** is the official SDR/HDR10 spec and that hardware encoders can tag Full streams as Limited (crushing dark greys in most players).
 
 ### Bug Fixes
 
 - **Fixed NR Nexus Bridge installation with Nexus 3.0.0 (#321).** RHI now validates both the 32-bit and 64-bit GameInput files included in the same package.
-- **Fixed crackling in recordings and Instant Replay.** RHI keeps consecutive audio samples together when Windows reports slight timing differences between packets.
 - **Clipboard-only snips paste into more apps.** With saving to disk turned off, RHI now copies both the original PNG and a standard Windows bitmap. A failed copy no longer plays the success chime.
-- **Desktop capture now uses the game's name for screenshots, snips, recordings and replays.** RHI still captures the selected area and falls back to Desktop when it can't identify a game.
 - **No more duplicate shader packs when importing a ReShade preset.** Applying a ReShade preset now picks the minimal set of shader packs needed instead of installing every pack that shares a shader name (for example, `XenonBloom.fx` in both `ZenteonFX` and `ZenteonPlus`), preventing duplicate effects from loading twice in ReShade.
 - **Shaders set to Off no longer replaces your reshade-shaders folder (#316).** When **Shaders** is set to **Off** (globally or per game) and a component such as GITC Uplift, HSF, or URTI needs its own shader files, RHI now copies only those component files into `reshade-shaders` instead of moving your existing `reshade-shaders` folder to `reshade-shaders-original` on every launch.
 
