@@ -402,7 +402,7 @@ struct Session {
                         bool armed = SetWaitableTimer(timer, &delay, 0, nullptr, nullptr, FALSE);
                         if (armed) {
                             ++wgcRetries;
-                            WaitForSingleObject(timer.h, 2);
+                            screen.waitForFrame(timer.h);
                         }
                         dispatch.lock();
                         if (armed && screen.update(epoch + time, period)) {

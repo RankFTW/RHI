@@ -11,10 +11,14 @@ Push-Location $bin
 try {
     $previousPath = $env:Path
     $env:Path = (Split-Path $vswhere) + ';' + $env:Path
+    $compiler = 'cl.exe /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W3 /WX /Igenerated'
+    $link = 'd3d11.lib dxgi.lib mfplat.lib mfreadwrite.lib mfuuid.lib mf.lib ole32.lib avrt.lib windowsapp.lib advapi32.lib user32.lib kernel32.lib windowscodecs.lib /link /OPT:REF /OPT:ICF'
     $commands = @(
         ('"{0}" >nul' -f $vc)
         'fxc.exe /nologo /WX /O3 /T cs_5_0 /E main /Fh generated\color_convert_cs.h /Vn ConvertCS ..\src\color_convert.hlsl'
-        'cl.exe /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W3 /WX /Igenerated ..\src\main.cpp /Fe:RHI.Capture.exe d3d11.lib dxgi.lib mfplat.lib mfreadwrite.lib mfuuid.lib mf.lib ole32.lib avrt.lib windowsapp.lib advapi32.lib user32.lib kernel32.lib windowscodecs.lib /link /OPT:REF /OPT:ICF'
+        "$compiler ..\audio_test.cpp /Fe:audio_test.exe $link"
+        'audio_test.exe'
+        "$compiler ..\src\main.cpp /Fe:RHI.Capture.exe $link"
     )
     & cmd.exe /d /c ($commands -join ' && ')
     if ($LASTEXITCODE) { throw "Native build failed ($LASTEXITCODE)" }

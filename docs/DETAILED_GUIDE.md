@@ -1500,6 +1500,10 @@ On NVIDIA cards its ⚙ can also add **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 2. Its **⚙** has the main settings: **Light** (strength, occlusion, bounce, sky light) and **Quality and speed**. **Reset to CRCGI's defaults** undoes your changes.
 3. Everything else is in ReShade's overlay, under **CRCGI**. With addon support, its addon is under **Add-ons**, where you can also keep the effect off the game's interface.
 
+In [CRCGI v5](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI/releases/tag/v5), **Cascades** defaults to 6 and accepts 4–8. **Probe density** defaults to 100%. Higher settings cost more GPU time and memory. The compute build uses **CRCGI_Compute.fx** and the pixel build uses **CRCGI_Pixel.fx**. Enable only one. Keep the standalone CTAO and tonemapper effects off when using CRCGI.
+
+Click the installed version for its release notes. If v5 shows blocky patches, the author suggests switching to Advanced controls and turning off **Fog Fallback**.
+
 ---
 
 # Part 9: Playing your games

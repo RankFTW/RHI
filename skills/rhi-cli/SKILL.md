@@ -160,11 +160,14 @@ RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, 
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
 RHI.Cli custom-dll uninstall <dll>|all "<game>"
 RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
+RHI.Cli reshade-settings "<game>" --crcgi-cascades 6 --crcgi-probe-density 125
 RHI.Cli settings set --reshade-banner hidden # hide ReShade's startup banner (ReShade 6.9+); reshade-write-all applies it now
 RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma) out of update checks, Update All and automatic updates in every game
 RHI.Cli settings set --luma-repo izueh      # switch Luma repo between official (Filoppi/Luma-Framework) and izueh (Izueh/Luma-Framework, experimental)
 RHI.Cli settings set --ad-shape circle --ad-left 10 --ad-right 10 # default Anti-Deadzone stick settings for new installs (also --ad-left-buffer, --ad-right-buffer)
 RHI.Cli settings set --screenshot-provider rhi --pictures-folder default # use RHI as main screenshot tool (unbinds ReShade's KeyScreenshot) and save in Pictures\RHI Pictures
+RHI.Cli settings set --capture-preset Sharing                         # Performance, Balanced, HighQuality, Ultra, Sharing or Custom
+# Sharing uses H.264, SDR and AAC for compatibility. Custom keeps current settings. Run RHI.Cli settings to read capturePreset.
 RHI.Cli settings set --capture-method dxgi                            # auto (default), wgc or dxgi for recording and replay
 # DXGI Desktop Duplication uses Windows Graphics Capture for windows, cursor capture and unsupported HDR formats.
 RHI.Cli settings set --capture-audio-channels surround                  # keep native 5.1 (AAC/FLAC) or 7.1 (FLAC) surround audio in recordings & replays
@@ -305,6 +308,11 @@ add-ons). Several options in one command are all checked before any is applied.
 - **Shaders**: `global`, `custom`, `off`, pack ids from `shaders list` (only those packs), or `global+id1,id2` (the global packs plus those).
 - **Add-ons**: `--mode global+select --select "A;B"` keeps the global add-ons and adds A and B for this game; `--select` alone replaces them.
   `--preset-shaders` also installs the packs the presets need.
+- **CRCGI v5** — Read `reshade-settings "<game>"` for the installed effect's
+  `crcgi` overrides. With the game closed, use `--crcgi-cascades` (4–8) or
+  `--crcgi-probe-density` (100, 125, 150, 200) together or individually,
+  separately from other changes. Use `default` to clear either override.
+  The MCP tool `rhi_reshade_settings` takes the same keys without `--`.
 - **Own ReShade.ini**: `reshade-settings "<game>" --ini <file>` replaces the
   game's ReShade.ini with a file from RHI's `inis\reshade-inis` folder (listed
   as `available.inis`). The old one is kept as `ReShade.ini.rhi-backup`.

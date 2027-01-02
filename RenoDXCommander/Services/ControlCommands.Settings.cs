@@ -7,6 +7,21 @@ namespace RenoDXCommander.Services;
 
 public static partial class ControlCommands
 {
+    // CRCGI definitions are written only to the active effect's preset section.
+    // Keep this separate from operations that switch presets or replace ReShade.ini.
+    internal static bool TryParseCrcgiQuality(IReadOnlyDictionary<string, string> options,
+        out string? cascades, out string? density)
+    {
+        cascades = OptValue(options, "crcgi-cascades")?.ToLowerInvariant();
+        density = OptValue(options, "crcgi-probe-density")?.ToLowerInvariant();
+        return options.Count > 0 && options.Keys.All(k => k is "crcgi-cascades" or "crcgi-probe-density")
+            && (!options.ContainsKey("crcgi-cascades") || cascades is "4" or "5" or "6" or "7" or "8" or "default")
+            && (!options.ContainsKey("crcgi-probe-density") || density is "100" or "125" or "150" or "200" or "default");
+    }
+
+    public static bool TryParseCapturePreset(string? raw, out string preset)
+        => CapturePresets.TryNormalize(raw, out preset);
+
     public static bool TryParseCaptureMethod(string? raw, out string method)
     {
         method = CaptureProtocol.NormalizeMethod(raw);

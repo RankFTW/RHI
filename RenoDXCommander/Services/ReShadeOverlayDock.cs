@@ -57,7 +57,8 @@ public static class ReShadeOverlayDock
     [
         "RenoDX", "ReLimiter", "DC", "RenoDX DLSS", "RenoDX-DLSSNR", "RenoDX Upgrade", "RenoDX DevKit",
         "RenoDX Pipeline Insert", "MFG Unlock", "HSF", "GITC Uplift", "Luma", "DLSS 5 Neural Rendering",
-        "DLSS 5 Bridge", "CRCGI Injector", "XPAR", "Discord HDR Fix",
+        "DLSS 5 Bridge", "CRCGI Injector", "CRCGI v5.0 - Compute Offload & Shader Exclusion",
+        "CRCGI v5.0 - Shader Exclusion & Tools", "XPAR", "Discord HDR Fix",
     ];
 
     /// <summary>

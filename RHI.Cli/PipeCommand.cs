@@ -65,13 +65,14 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps" or "--reshade-banner" or "--check-dxvk" or "--check-luma" or "--luma-repo"
                     or "--ad-shape" or "--ad-left" or "--ad-left-buffer" or "--ad-right" or "--ad-right-buffer"
-                    or "--screenshot-provider" or "--pictures-folder" or "--capture-method" or "--capture-audio-channels"
+                    or "--screenshot-provider" or "--pictures-folder" or "--capture-preset" or "--capture-method" or "--capture-audio-channels"
                     or "--sdr-gamma" or "--gamma" or "--black-floor" or "--pause-for-hdr" or "--restore-on-exit" or "--gamma-override"
                     or "--eotf-boost" or "--boost-strength" or "--boost-peak" or "--boost-roll-off"
                     or "--paper-white" or "--follow-windows"
                     or "--as" or "--exe" or "--api" or "--bitness" or "--exclude-updates" or "--include-updates"
                     or "--enabled" or "--shape" or "--left" or "--right" or "--left-buffer" or "--right-buffer"
                     or "--action" or "--route" or "--borderless" or "--variant" or "--pipeline"
+                    or "--crcgi-cascades" or "--crcgi-probe-density"
                     or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
                     or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset" or "--sr-version" or "--anr"
@@ -111,6 +112,14 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
             return Invalid("Use game overrides <game> to set --gamma-override.");
         ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValues, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
+        if (extraOpts.ContainsKey("crcgi-cascades") || extraOpts.ContainsKey("crcgi-probe-density"))
+        {
+            if (request.Command != "reshade-settings" || duplicateOption
+                || extraOpts.Keys.Any(k => k is not ("crcgi-cascades" or "crcgi-probe-density")))
+                return Invalid("Use reshade-settings <game> with each CRCGI option once and separately from other changes.");
+        }
+        if (extraOpts.ContainsKey("capture-preset") && request.Command != "settings-set")
+            return Invalid("Use settings set --capture-preset to change the recording preset.");
         if (request.Command == "game-graphics")
         {
             if (duplicateOption) return Invalid("Specify each graphics option only once.");

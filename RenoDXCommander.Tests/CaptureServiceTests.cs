@@ -12,6 +12,67 @@ namespace RenoDXCommander.Tests;
 
 public class CaptureServiceTests
 {
+    [Theory]
+    [InlineData("Performance", 1080, 60, 20, "hevc", "auto", "aac192")]
+    [InlineData("Balanced", 1440, 60, 40, "av1", "auto", "aac192")]
+    [InlineData("HighQuality", 0, 60, 80, "av1", "auto", "flac")]
+    [InlineData("Ultra", 0, 120, 120, "av1", "auto", "flac")]
+    [InlineData("Sharing", 1080, 60, 12, "h264", "tonemap", "aac192")]
+    public void CapturePreset_AppliesAndPersistsOnlyQualitySettings(string name, int height, int fps,
+        int bitrate, string codec, string hdr, string audio)
+    {
+        var st = new SettingsViewModel
+        {
+            CaptureTarget = "desktop", CaptureColorRange = "full", CaptureReplaySeconds = 90,
+            CaptureAudioEnabled = false, CaptureMicEnabled = true, CaptureMaxFileSizeMb = 99,
+            CaptureOutputFolder = "Clips", CaptureRecordHotkey = "80,0,0,1",
+        };
+        st.ApplyCapturePreset(name);
+        Assert.Equal(name, st.CapturePreset);
+        Assert.Equal((height, fps, bitrate, codec, hdr, audio, "limited"),
+            (st.CaptureMaxHeight, st.CaptureFps, st.CaptureBitrateMbps, st.CaptureCodec,
+             st.CaptureHdrMode, st.CaptureAudioQuality, st.CaptureColorRange));
+        Assert.Equal(("desktop", 90, false, true, 99, "Clips", "80,0,0,1"),
+            (st.CaptureTarget, st.CaptureReplaySeconds, st.CaptureAudioEnabled, st.CaptureMicEnabled,
+             st.CaptureMaxFileSizeMb, st.CaptureOutputFolder, st.CaptureRecordHotkey));
+        var saved = new Dictionary<string, string>();
+        st.SaveSettingsToDict(saved);
+        var loaded = new SettingsViewModel();
+        loaded.LoadSettingsFromDict(saved);
+        Assert.Equal(name, loaded.CapturePreset);
+        loaded.CaptureMicEnabled = false;
+        Assert.Equal(name, loaded.CapturePreset);
+        loaded.CaptureBitrateMbps = 35;
+        Assert.Equal("Custom", loaded.CapturePreset);
+        loaded.ApplyCapturePreset("Custom");
+        Assert.Equal(35, loaded.CaptureBitrateMbps);
+    }
+
+    [Fact]
+    public void CapturePreset_DefaultsOnlyNewInstallationsToBalanced()
+    {
+        var st = new SettingsViewModel();
+        Assert.Equal(("Balanced", "av1", 1440), (st.CapturePreset, st.CaptureCodec, st.CaptureMaxHeight));
+        st.LoadSettingsFromDict(new() { ["CaptureBitrateMbps"] = "100", ["CaptureFps"] = "120" });
+        Assert.Equal(("Custom", "hevc", 0, 100, 120),
+            (st.CapturePreset, st.CaptureCodec, st.CaptureMaxHeight, st.CaptureBitrateMbps, st.CaptureFps));
+    }
+
+    [Fact]
+    public void CapturePreset_FallsBackWithoutOverridingManualOrSharingChoices()
+    {
+        var preferred = new CaptureStartOptions(Codec: "av1", Preset: "Balanced");
+        var caps = new CaptureCapabilities("", "", ["hevc", "h264"], true, false, true);
+        Assert.Equal("hevc", CapturePresets.ResolveEncoder(preferred, caps).Codec);
+        var sdr = caps with { Codecs = ["h264"], Hdr10Supported = false };
+        Assert.Equal(preferred with { Codec = "h264", HdrMode = "tonemap" },
+            CapturePresets.ResolveEncoder(preferred, sdr));
+        var manual = preferred with { Preset = "Custom" };
+        Assert.Equal(manual, CapturePresets.ResolveEncoder(manual, sdr));
+        var sharing = preferred with { Codec = "h264", Preset = "Sharing", HdrMode = "tonemap" };
+        Assert.Equal(sharing, CapturePresets.ResolveEncoder(sharing, caps));
+    }
+
     [Fact]
     public async Task ClipboardOnlySnip_CreatesBottomUpWindowsBitmap()
     {
@@ -44,6 +105,14 @@ public class CaptureServiceTests
         {
             var path = CaptureProtocol.BuildOutputPath(root, resolved.GameName, replay);
             Assert.Equal(Path.Combine(root, folder), Path.GetDirectoryName(path));
+        }
+        foreach (bool snip in new[] { false, true })
+        {
+            var grouped = CaptureProtocol.BuildScreenshotPath(root, resolved.GameName, perGame: true, isSnip: snip);
+            Assert.Equal(Path.Combine(root, folder), Path.GetDirectoryName(grouped));
+            var flat = CaptureProtocol.BuildScreenshotPath(root, resolved.GameName, perGame: false, isSnip: snip);
+            Assert.Equal(root, Path.GetDirectoryName(flat));
+            Assert.StartsWith(folder + "_", Path.GetFileName(flat));
         }
     }
 
@@ -163,6 +232,17 @@ public class CaptureServiceTests
         Assert.Equal("82,1,0,1", loaded.CaptureSnipImageHotkey);
     }
 
+    [Fact]
+    public void CaptureMethod_RetiredDesktopDuplicationSelectionDoesNotOverrideDefault()
+    {
+        var settings = new SettingsViewModel();
+        var saved = new Dictionary<string, string> { ["CaptureMethod"] = "dxgi" };
+        settings.LoadSettingsFromDict(saved);
+        Assert.Equal(CaptureProtocol.MethodAuto, settings.CaptureMethod);
+        settings.SaveSettingsToDict(saved);
+        Assert.DoesNotContain("CaptureMethod", saved.Keys);
+    }
+
     [Theory]
     [InlineData("auto", "auto")]
     [InlineData("WGC", "wgc")]
@@ -172,9 +252,8 @@ public class CaptureServiceTests
     {
         var settings = new SettingsViewModel();
         Assert.Equal("auto", settings.CaptureMethod);
-        settings.LoadSettingsFromDict(new Dictionary<string, string> { ["CaptureMethod"] = value });
+        settings.LoadSettingsFromDict(new Dictionary<string, string> { ["CaptureMethodOverride"] = value });
         Assert.Equal(expected, settings.CaptureMethod);
-        Assert.Equal(expected, CaptureProtocol.Methods[CaptureProtocol.MethodIndex(value)]);
         var request = new JsonObject();
         CaptureService.WriteStartOptions(request, new CaptureStartOptions(CaptureMethod: value));
         Assert.Equal(expected, request["captureMethod"]!.GetValue<string>());

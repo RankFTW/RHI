@@ -1268,6 +1268,7 @@ public sealed partial class MainWindow
             ["screenshotProvider"] = s.ScreenshotProvider,
             ["picturesFolder"] = string.IsNullOrWhiteSpace(s.CapturePicturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : s.CapturePicturesFolder,
             ["perGamePicturesFolders"] = s.CapturePerGamePicturesFolders,
+            ["capturePreset"] = s.CapturePreset,
             ["captureMethod"] = CaptureProtocol.NormalizeMethod(s.CaptureMethod),
             ["captureAudioChannels"] = CaptureProtocol.NormalizeAudioChannels(s.CaptureAudioChannels),
             ["antiDeadzoneDefaults"] = new JsonObject
@@ -1286,7 +1287,7 @@ public sealed partial class MainWindow
         var opts = request.Options;
         if (opts == null || opts.Count == 0)
             return ControlReply.Fail(ControlErrorCodes.Usage,
-                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --reshade-banner, --check-dxvk, --check-luma, --restart.");
+                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --reshade-banner, --check-dxvk, --check-luma, --capture-preset, --restart.");
 
         var s = ViewModel.Settings;
         var updated = new JsonObject();
@@ -1381,6 +1382,12 @@ public sealed partial class MainWindow
         string? picturesFolder = null;
         if (opts.TryGetValue("pictures-folder", out var pfRaw))
             picturesFolder = pfRaw.Trim().Equals("default", StringComparison.OrdinalIgnoreCase) ? "" : pfRaw.Trim();
+        string? capturePreset = null;
+        if (opts.TryGetValue("capture-preset", out var presetRaw))
+        {
+            if (!ControlCommands.TryParseCapturePreset(presetRaw, out capturePreset))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --capture-preset '{presetRaw}'. Use {string.Join(", ", CapturePresets.Names)}.");
+        }
         string? captureMethod = null;
         if (opts.TryGetValue("capture-method", out var methodRaw))
         {
@@ -1583,6 +1590,17 @@ public sealed partial class MainWindow
             s.CapturePicturesFolder = picturesFolder;
             updated["picturesFolder"] = string.IsNullOrWhiteSpace(picturesFolder) ? CaptureProtocol.DefaultPicturesFolder() : picturesFolder;
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePicturesFolder → {(picturesFolder.Length == 0 ? "(default)" : picturesFolder)}");
+        }
+        if (capturePreset != null)
+        {
+            updated["capturePreset"] = capturePreset;
+            if (s.CapturePreset != capturePreset)
+            {
+                s.ApplyCapturePreset(capturePreset);
+                if (capturePreset != "Custom")
+                    ScheduleCaptureReplayRestart();
+                CrashReporter.Log($"[MainWindow.Control.SettingsSet] CapturePreset → {capturePreset}");
+            }
         }
         if (captureMethod != null)
         {

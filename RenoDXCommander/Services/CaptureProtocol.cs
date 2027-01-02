@@ -27,7 +27,7 @@ public static class CaptureProtocol
     public const string MethodAuto = "auto";
     public const string MethodWgc = "wgc";
     public const string MethodDxgi = "dxgi";
-    internal static IReadOnlyList<string> Methods { get; } = [MethodAuto, MethodWgc, MethodDxgi];
+    private static IReadOnlyList<string> Methods { get; } = [MethodAuto, MethodWgc, MethodDxgi];
 
     public const string CornerTopLeft     = "TopLeft";
     public const string CornerTopRight    = "TopRight";
@@ -289,13 +289,6 @@ public static class CaptureProtocol
     public static string NormalizeMethod(string? method) =>
         Methods.FirstOrDefault(m => m.Equals(method?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? MethodAuto;
 
-    internal static int MethodIndex(string? method) => NormalizeMethod(method) switch
-    {
-        MethodWgc => 1,
-        MethodDxgi => 2,
-        _ => 0,
-    };
-
     public static string NormalizeTarget(string? target) =>
         string.Equals((target ?? "").Trim(), TargetDesktop, StringComparison.OrdinalIgnoreCase)
             ? TargetDesktop
@@ -418,7 +411,8 @@ public sealed record CaptureStartOptions(
     int CropY = 0,
     int CropW = 0,
     int CropH = 0,
-    string CaptureMethod = CaptureProtocol.MethodAuto);
+    string CaptureMethod = CaptureProtocol.MethodAuto,
+    string Preset = CapturePresets.Custom);
 
 public sealed record CaptureScreenshotResult(
     bool Ok,

@@ -4,6 +4,10 @@ Shared by Claude and Gemini (see `AGENTS.md`). Decisions RankFTW has made about 
 
 ## Policies
 
+- **2027-01-02 — Recording presets.** Performance, Balanced (new installs), High Quality, Ultra and Sharing control only resolution, fps, bitrate, codec, HDR, colour range and audio quality. Keep existing settings as Custom. Manual quality changes select Custom. Preserve microphone, capture target, hotkeys, file limits, folders and replay duration.
+
+- **2027-01-02 — Capture defaults.** Use Windows Graphics Capture by default and hide the capture method selector in Settings and the flyout. Keep DXGI available for explicit diagnostics. Use the same game detection for desktop screenshots and snips as for recordings, without changing the capture area.
+
 - **2027-01-01 — Standalone recording.** Keep recording lightweight and independent of ReShade. Do not build a ReShade add-on for capture.
 
 - **2027-01-01 — Capture target and video folder are independent.** Desktop mode keeps full-monitor capture. Name recordings and saved replays after the detected game, falling back to Desktop when no game can be identified.

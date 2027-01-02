@@ -102,6 +102,66 @@ public class CrcgiTests
     public void SharedEffectName_IsTheReadmesName(string pixel, string? compute, string expected)
         => Assert.Equal(expected, CrcgiService.SharedEffectName(pixel, compute));
 
+    [Theory]
+    [InlineData("CRCGI_Compute.fx")]
+    [InlineData("CRCGI_Pixel.fx")]
+    public void V5Preset_BothBuildsUseTheReleasedSettingsAndResetOnlyEditedKeys(string effect)
+    {
+        var settings = DetailPanelBuilder.CrcgiSettingsFor(effect).ToDictionary(s => s.Key);
+        Assert.All(settings.Values, s =>
+        {
+            Assert.Equal(s.Values.Length, s.Displays.Length);
+            Assert.Contains(s.Default, s.Values);
+        });
+        Assert.Equal("1.000000", settings["Intensity"].Default);
+        Assert.Equal("16.000000", settings["TemporalFrames"].Default);
+        Assert.Equal("6", settings["CRCGI_CASCADES"].Default);
+        Assert.Equal("100", settings["CRCGI_PROBE_DENSITY"].Default);
+        Assert.Equal(new[] { "4", "5", "6", "7", "8" }, settings["CRCGI_CASCADES"].Values);
+        Assert.Equal(new[] { "100", "125", "150", "200" }, settings["CRCGI_PROBE_DENSITY"].Values);
+        Assert.Equal(new[] { "1", "2", "4" }, settings["CRCGI_RESOLUTION_DIVISOR"].Values);
+
+        var text = Preset + $"[{effect}]\r\nFieldOfView=76.000000\r\nPreprocessorDefinitions=CRCGI_EXPERT_MODE=1\r\n";
+        text = CrcgiPreset.SetValue(text, effect, "Intensity", "2.000000");
+        text = CrcgiPreset.SetDefine(text, effect, "CRCGI_CASCADES", "8");
+        text = CrcgiPreset.SetDefine(text, effect, "CRCGI_PROBE_DENSITY", "150");
+        Assert.Equal("150", CrcgiPreset.GetDefine(text, effect, "CRCGI_PROBE_DENSITY"));
+        text = CrcgiPreset.Reset(text, effect, settings.Values.Where(s => !s.IsDefine).Select(s => s.Key),
+            settings.Values.Where(s => s.IsDefine).Select(s => s.Key));
+        Assert.Null(CrcgiPreset.GetValue(text, effect, "Intensity"));
+        Assert.Equal("76.000000", CrcgiPreset.GetValue(text, effect, "FieldOfView"));
+        Assert.Equal("CRCGI_EXPERT_MODE=1", CrcgiPreset.GetValue(text, effect, "PreprocessorDefinitions"));
+        Assert.StartsWith(Preset, text);
+    }
+
+    [Fact]
+    public void V4Preset_RetainsPreviousControlsAndDefaultsAfterV5IsAvailable()
+    {
+        var settings = DetailPanelBuilder.CrcgiSettingsFor("CRCGI_v4_0_PixelShader.fx").ToDictionary(s => s.Key);
+        Assert.Equal("1.200000", settings["Intensity"].Default);
+        Assert.Equal("12.000000", settings["TemporalFrames"].Default);
+        Assert.Equal("5", settings["CRCGI_CASCADES"].Default);
+        Assert.Equal(new[] { "4", "5", "6" }, settings["CRCGI_CASCADES"].Values);
+        Assert.DoesNotContain("CRCGI_PROBE_DENSITY", settings.Keys);
+    }
+
+    [Theory]
+    [InlineData("CRCGI_Addon.addon32", "CRCGI_Compute.fx")]
+    [InlineData("CRCGI_Pixel_Addon.addon64", "CRCGI_Pixel.fx")]
+    [InlineData("CRCGI_v4_0_Pixel.addon32", "CRCGI_v4_0_PixelShader.fx")]
+    public void EffectSection_ManualBuildUsesOwnNameAndAnExplicitMarkerWins(string addon, string effect)
+    {
+        var dir = Directory.CreateTempSubdirectory("rhi-crcgi-");
+        try
+        {
+            File.WriteAllText(Path.Combine(dir.FullName, addon), "x");
+            Assert.Equal(effect, CrcgiService.EffectSection(dir.FullName));
+            File.WriteAllText(Path.Combine(dir.FullName, CrcgiService.MarkerName), "effect=CRCGI_v3.fx\r\n");
+            Assert.Equal("CRCGI_v3.fx", CrcgiService.EffectSection(dir.FullName));
+        }
+        finally { dir.Delete(true); }
+    }
+
     [Fact]
     public void ShaderFiles_OnlyWhereRhiInstalledIt()
     {

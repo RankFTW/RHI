@@ -6,7 +6,8 @@ using Xunit;
 
 namespace RenoDXCommander.Tests;
 
-/// <summary>Release packages RHI stages and installs, end to end with made-up zips in the current layouts: CRCGI v4 and URTI v108 / v109.</summary>
+/// <summary>Release packages RHI stages and installs, end to end with made-up zips in the current layouts: CRCGI v4/v5 and URTI v108 / v109.</summary>
+[Collection("ReShade staging and auxiliary records")]
 public class ExtrasPackageTests : IDisposable
 {
     private sealed class Zips(Dictionary<string, byte[]> files) : HttpMessageHandler
@@ -122,6 +123,117 @@ public class ExtrasPackageTests : IDisposable
         svc.Uninstall(_game);
         Assert.False(File.Exists(InGame("CRCGI_v4_0_Compute.addon64")));
         Assert.False(CrcgiService.IsInstalledIn(_game));
+    }
+
+    private static byte[] CrcgiV5()
+    {
+        // Optional local smoke test against the author's release asset. CI uses the same layout offline.
+        if (Environment.GetEnvironmentVariable("RHI_CRCGI_V5_ZIP") is { Length: > 0 } path)
+            return File.ReadAllBytes(path);
+        string[] parts = ["Setup", "SkyMotion", "Geometry", "Radiance", "Occlusion", "Resolve"];
+        var modules = parts.Select((part, i) => $"CRCGI_Pixel_{i + 1:D2}_{part}.fxh").ToArray();
+        var files = new List<(string, string)>
+        {
+            ("Compute Shader/CRCGI_Addon.addon32", "compute32"),
+            ("Compute Shader/CRCGI_Addon.addon64", "compute64"),
+            ("Compute Shader/ComputeOffload/CRCGI_Compute.hlsl", "kernels"),
+            ("Compute Shader/ComputeOffload/CRCGI_Compute.compute.ini", "[Shader]\nTargetFX = CRCGI_Compute.fx\nTechnique = CRCGI\nComputeFile = CRCGI_Compute.hlsl"),
+            ("Compute Shader/reshade-shaders/Shaders/CRCGI_Compute.fx", "technique CRCGI < > {}"),
+            ("Pixel Shaders/Optional Add-on/CRCGI_Pixel_Addon.addon32", "pixel32"),
+            ("Pixel Shaders/Optional Add-on/CRCGI_Pixel_Addon.addon64", "pixel64"),
+            ("Pixel Shaders/Effects/CRCGI_Pixel.fx", string.Join("\n", modules.Select(m => $"#include \"{m}\""))),
+            ("Standalone Shaders/CRCGI_Tonemapper.fx", "standalone"), ("Standalone Shaders/CTAO.fx", "standalone"),
+        };
+        foreach (var m in modules)
+            files.Add(("Pixel Shaders/Effects/" + m, m == modules[^1] ? "technique CRCGI < > {}" : "// module"));
+        return Zip(files.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CrcgiV5_UpgradesAndKeepsBothBuildsInSync(bool is32)
+    {
+        var stage = CrcgiService.StagingDir;
+        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+        var old = Crcgi(CrcgiV4());
+        Assert.True(await old.EnsureStagingAsync());
+        old.Apply(_game, is32, "Compute", "Auto", true);
+        var preset = InGame("ReShadePreset.ini");
+        File.WriteAllText(preset, "[CRCGI_v4_0.fx]\r\nIntensity=1.75\r\nPreprocessorDefinitions=CRCGI_BASE_TILE=2,CRCGI_CASCADES=5\r\n");
+        const string asset = "CRCGI_v5.0_Release_Package.zip";
+        var svc = new CrcgiService(new HttpClient(new Zips(new() { ["https://example.com/" + asset] = CrcgiV5() })),
+            new CrashReporterService(), new Releases(Release("v5", asset)));
+        Assert.True(await svc.EnsureStagingAsync());
+        Assert.Equal("5", CrcgiService.StagedVersion);
+        Assert.Equal("CRCGI@CRCGI_Compute.fx", CrcgiService.StagedTechniqueToken("Compute"));
+        Assert.Equal("CRCGI@CRCGI_Pixel.fx", CrcgiService.StagedTechniqueToken("Pixel"));
+        Assert.EndsWith("/releases/tag/v5", CrcgiService.ReleaseNotesUrl("5"));
+
+        var suffix = is32 ? ".addon32" : ".addon64";
+        var addon = InGame("CRCGI_Addon" + suffix);
+        File.WriteAllText(addon, "manual");
+        svc.Apply(_game, is32, "Compute", "Auto", true);
+        Assert.False(File.Exists(InGame("CRCGI_v4_0_Compute" + suffix)));
+        Assert.True(File.Exists(addon));
+        Assert.Equal("1.75", CrcgiPreset.GetValue(File.ReadAllText(preset), "CRCGI_Compute.fx", "Intensity"));
+        Assert.Equal("CRCGI_CASCADES=5", CrcgiPreset.GetValue(File.ReadAllText(preset), "CRCGI_Compute.fx", "PreprocessorDefinitions"));
+        Assert.Equal(3, CrcgiService.ShaderFilesFor(_game).Count);
+
+        var prev = ShaderPackService.ExtraGameFiles;
+        ShaderPackService.ExtraGameFiles = CrcgiService.ShaderFilesFor;
+        try
+        {
+            var sync = new ShaderPackService(new HttpClient(), TestEnvironment.NewReleaseClient());
+            void Deploy() => Assert.True(sync.SyncGameFolderWithResult(_game, selectedPackIds: null).Completed);
+            Deploy();
+            var shaders = InGame(@"reshade-shaders\Shaders");
+            var module = Path.Combine(shaders, "CRCGI_Pixel_01_Setup.fxh");
+            File.WriteAllText(module, "my header");
+            svc.Apply(_game, is32, "Pixel", "Pixel", true);
+            Deploy();
+            Assert.False(File.Exists(Path.Combine(shaders, "CRCGI_Compute.fx")));
+            Assert.True(File.Exists(InGame("CRCGI_Pixel_Addon" + suffix)));
+            Assert.Equal("manual", File.ReadAllText(addon));
+            Assert.Equal(7, CrcgiService.ShaderFilesFor(_game).Count);
+            Assert.Equal("1.75", CrcgiPreset.GetValue(File.ReadAllText(preset), "CRCGI_Pixel.fx", "Intensity"));
+            Assert.NotEqual("my header", File.ReadAllText(module));
+
+            // Same filenames, newer tag. Ordinary shader sync must respect a deferred component update.
+            var before = File.ReadAllText(module);
+            File.WriteAllText(Path.Combine(stage, "version.txt"), "5.1");
+            File.WriteAllText(Path.Combine(stage, "pixel", Path.GetFileName(module)), "next version");
+            Assert.All(CrcgiService.ShaderFilesFor(_game), f => Assert.False(File.Exists(f.Source)));
+            Deploy();
+            Assert.Equal(before, File.ReadAllText(module));
+            svc.Apply(_game, is32, "Pixel", "Pixel", false);
+            Deploy();
+            Assert.Equal("next version", File.ReadAllText(module));
+            Assert.False(File.Exists(InGame("CRCGI_Pixel_Addon" + suffix)));
+
+            // Same-size shader, older ZIP timestamp in a managed folder (e.g. a rollback).
+            void Managed() => Assert.True(sync.SyncGameFolderWithResult(_game, [ShaderPackService.CustomShaderSentinel]).Completed);
+            Managed();
+            Assert.True(sync.IsManagedByRdxc(_game));
+            var stagedModule = Path.Combine(stage, "pixel", Path.GetFileName(module));
+            File.WriteAllText(stagedModule, "prev version");
+            File.SetLastWriteTimeUtc(stagedModule, DateTime.UtcNow.AddDays(-1));
+            Managed();
+            Assert.Equal("prev version", File.ReadAllText(module));
+            svc.Uninstall(_game);
+            Deploy();
+            Assert.Equal("my header", File.ReadAllText(module));
+            Assert.False(File.Exists(Path.Combine(shaders, "CRCGI_Pixel.fx")));
+            Assert.False(CrcgiService.IsRhiInstalled(_game));
+        }
+        finally { ShaderPackService.ExtraGameFiles = prev; }
+    }
+
+    [Fact]
+    public void CrcgiV5_MigrationKeepsAnExistingV5Preset()
+    {
+        const string text = "[CRCGI_v4_0.fx]\r\nIntensity=1.2\r\n[CRCGI_Compute.fx]\r\nIntensity=2.0\r\n";
+        Assert.Equal(text, CrcgiService.TransferSettings(text, "CRCGI_v4_0.fx", "CRCGI_Compute.fx", true));
     }
 
     // ── URTI v108 / v109 ──────────────────────────────────────────────────────

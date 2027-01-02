@@ -292,6 +292,9 @@ class Screen {
     Tick previousStamp = -1, longInterval = 0;
     mutex frames;
     exception_ptr readerError;
+    const Tick updateInterval;
+    Handle retryReady;
+    bool waitingForFrame = false;
     jthread reader;
     shared_ptr<Handle> arrived;
     Direct3D11CaptureFrame before{nullptr}, after{nullptr}, selected{nullptr};
@@ -350,7 +353,10 @@ class Screen {
         }
         if (property(L"MinUpdateInterval")) {
             try {
-                session.MinUpdateInterval(winrt::Windows::Foundation::TimeSpan{10000}); // 1 ms
+                // Avoid asking WGC for hundreds of full-size GPU copies per
+                // second for a 30/60 fps recording. Leave more than two
+                // source opportunities per slot for frame selection and jitter.
+                session.MinUpdateInterval(winrt::Windows::Foundation::TimeSpan{updateInterval});
             } catch (const winrt::hresult_error &e) {
                 cerr << "WGC update interval unavailable: " << winrt::to_string(e.message()) << endl;
             }
@@ -401,7 +407,9 @@ class Screen {
     int cropX = 0, cropY = 0, cropW = 0, cropH = 0;
     float uvRect[4] = {0.f, 0.f, 1.f, 1.f};
     Screen(GPU &g, const Options &o, Format &f, bool video = false)
-        : gpu(g), poolSize(video ? 4 : 3), direct(video) {
+        : gpu(g), updateInterval(video ? max<Tick>(10000, 2 * second / (5 * o.fps)) : 10000),
+          retryReady(video ? CreateEventW(nullptr, FALSE, FALSE, nullptr) : nullptr),
+          poolSize(video ? 4 : 3), direct(video) {
         linearInput = g.hdr;
         if (o.captureMethod == L"dxgi" && !o.hwnd && !o.cursor) {
             try {
@@ -491,12 +499,33 @@ class Screen {
                         break;
                     lock_guard lock(frames);
                     drain();
+                    if (waitingForFrame && after)
+                        SetEvent(retryReady.h);
                 }
             } catch (...) {
                 lock_guard lock(frames);
                 readerError = current_exception();
             }
         });
+    }
+    // The reader owns the arrival event. Wake a late-frame retry as soon
+    // as a frame is queued, with the original high-resolution timer as a cap.
+    void waitForFrame(HANDLE timer) {
+        if (!reader.joinable() || !retryReady.h) {
+            WaitForSingleObject(timer, 2);
+            return;
+        }
+        {
+            lock_guard lock(frames);
+            if (after)
+                return;
+            ResetEvent(retryReady.h);
+            waitingForFrame = true;
+        }
+        HANDLE signals[] = {timer, retryReady.h};
+        WaitForMultipleObjects(2, signals, FALSE, 2);
+        lock_guard lock(frames);
+        waitingForFrame = false;
     }
     void pump(const Options &o) {
         if (feed && feed->lost) {

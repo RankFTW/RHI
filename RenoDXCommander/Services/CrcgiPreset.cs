@@ -62,6 +62,14 @@ internal static class CrcgiPreset
             : SetValue(text, section, DefinitionsKey, string.Join(",", parts));
     }
 
+    /// <summary>Keep overlay-only controls and definitions, including custom values from other effects.</summary>
+    public static string Reset(string? text, string section, IEnumerable<string> uniforms, IEnumerable<string> definitions)
+    {
+        var result = RemoveKeys(text, section, uniforms);
+        foreach (var name in definitions) result = SetDefine(result, section, name, null);
+        return result;
+    }
+
     /// <summary>The body lines of a section (without its [header]), or null when the text has no such section.</summary>
     public static List<string>? GetSection(string? text, string section)
     {

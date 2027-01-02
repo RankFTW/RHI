@@ -309,8 +309,64 @@ public class CliExpandedTests
         Assert.False(ControlCommands.TryParseCaptureMethod("desktop", out _));
     }
 
+    [Theory]
+    [InlineData("performance", "Performance")]
+    [InlineData("Balanced", "Balanced")]
+    [InlineData("HighQuality", "HighQuality")]
+    [InlineData("ULTRA", "Ultra")]
+    [InlineData("sharing", "Sharing")]
+    [InlineData("Custom", "Custom")]
+    public void CapturePreset_CliPassesAllPresetsToControl(string value, string expected)
+    {
+        var set = PipeCommand.Parse(["settings", "set", "--capture-preset", value]);
+        Assert.Null(set.Error);
+        Assert.Equal("settings-set", set.Request!.Command);
+        Assert.True(ControlCommands.TryParseCapturePreset(set.Request.Options?["capture-preset"], out var preset));
+        Assert.Equal(expected, preset);
+    }
+
     [Fact]
-    public async Task BackgroundFpsAndCaptureMethod_Mcp_PassOptionsThrough()
+    public void CapturePreset_RejectsMissingOrUnknownNames()
+    {
+        Assert.NotNull(PipeCommand.Parse(["settings", "set", "--capture-preset"]).Error);
+        Assert.NotNull(PipeCommand.Parse(["settings", "--capture-preset", "Ultra"]).Error);
+        Assert.False(ControlCommands.TryParseCapturePreset(" ", out _));
+        Assert.False(ControlCommands.TryParseCapturePreset("fastest", out _));
+    }
+
+    [Fact]
+    public async Task CrcgiV5_QualityControlsValidateAndReachTheGame()
+    {
+        var cliRequest = PipeCommand.Parse(["reshade-settings", "Halo", "--crcgi-cascades", "8", "--crcgi-probe-density", "125"]);
+        Assert.Null(cliRequest.Error);
+        Assert.True(ControlCommands.TryParseCrcgiQuality(cliRequest.Request!.Options!, out var cascades, out var density));
+        Assert.Equal(("8", "125"), (cascades, density));
+        foreach (var invalid in new[] { "0", "9", "101", "175", "" })
+            Assert.False(ControlCommands.TryParseCrcgiQuality(new Dictionary<string, string> { ["crcgi-probe-density"] = invalid }, out _, out _));
+        Assert.False(ControlCommands.TryParseCrcgiQuality(new Dictionary<string, string> { ["crcgi-cascades"] = "9" }, out _, out _));
+
+        cli::RenoDXCommander.Services.ControlRequest? captured = null;
+        Task<cli::RenoDXCommander.Services.ControlReply?> Send(cli::RenoDXCommander.Services.ControlRequest r, TimeSpan _)
+        {
+            captured = r;
+            return Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(cli::RenoDXCommander.Services.ControlReply.Success(new JsonObject()));
+        }
+        await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_reshade_settings",
+                ["arguments"] = new JsonObject { ["game"] = "Halo", ["crcgi-cascades"] = "7", ["crcgi-probe-density"] = "default" },
+            },
+        }, Send);
+        Assert.Equal("reshade-settings", captured!.Command);
+        Assert.Equal("7", captured.Options?["crcgi-cascades"]);
+        Assert.Equal("default", captured.Options?["crcgi-probe-density"]);
+    }
+
+    [Fact]
+    public async Task BackgroundFpsAndCaptureSettings_Mcp_PassOptionsThrough()
     {
         cli::RenoDXCommander.Services.ControlRequest? captured = null;
         Task<cli::RenoDXCommander.Services.ControlReply?> Send(cli::RenoDXCommander.Services.ControlRequest r, TimeSpan _)
@@ -336,12 +392,13 @@ public class CliExpandedTests
             ["params"] = new JsonObject
             {
                 ["name"] = "rhi_settings_set",
-                ["arguments"] = new JsonObject { ["global-bg-fps"] = "20", ["capture-method"] = "dxgi" },
+                ["arguments"] = new JsonObject { ["global-bg-fps"] = "20", ["capture-method"] = "dxgi", ["capture-preset"] = "Sharing" },
             },
         }, Send);
         Assert.Equal("settings-set", captured!.Command);
         Assert.Equal("20", captured.Options?["global-bg-fps"]);
         Assert.Equal("dxgi", captured.Options?["capture-method"]);
+        Assert.Equal("Sharing", captured.Options?["capture-preset"]);
     }
 
     [Fact]

@@ -61,7 +61,53 @@ inline array<float, 2> downmixToStereo(const Frame &s, int ch) {
         return {(s[0] + 0.7071f * s[2]) * 0.85f, (s[1] + 0.7071f * s[3]) * 0.85f};
     return {s[0], s[1]};
 }
+// QPC anchors the stream to video. Rounding each WASAPI packet independently
+// inserts single-sample holes (audible clicks) even with contiguous device positions.
+struct AudioTimeline {
+    Tick next = 0;
+    UINT64 deviceEnd = 0;
+    double phase = 0;
+    Frame previous{};
+    bool started = false;
+
+    template<class Read, class Write>
+    void append(Tick stamp, UINT64 position, UINT frames, int hz, DWORD flags, Read read, Write write) {
+        if (!frames)
+            return;
+        const double ratio = double(hz) / rate;
+        const double observed = double(stamp) * rate / second;
+        // phase is the next output sample's fractional position in this packet.
+        double error = observed - (double(next) - phase / ratio);
+        bool reliable = !(flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR);
+        bool gap = position != deviceEnd || (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY);
+        if (!started || (reliable && abs(error) > (gap ? rate / 500 : rate / 50))) {
+            next = llround(observed);
+            phase = 0;
+            error = 0;
+            started = true;
+        }
+        deviceEnd = position + frames;
+        // Track slow device drift over ~1 s, bounded to 0.1%. Leave ordinary
+        // timestamp jitter alone so 48 kHz input stays sample-exact.
+        double correction = reliable && abs(error) > 2 ? clamp(error / rate, -0.001, 0.001) : 0;
+        double step = ratio / (1 + correction);
+        for (; phase <= frames - 1; phase += step) {
+            int a = int(floor(phase));
+            Frame sample = a < 0 ? previous : read(a);
+            float fraction = float(phase - a);
+            if (fraction > 0) {
+                auto b = read(a + 1);
+                for (size_t c = 0; c < sample.size(); ++c)
+                    sample[c] = lerp(sample[c], b[c], fraction);
+            }
+            write(next++, sample);
+        }
+        phase -= frames;
+        previous = read(int(frames) - 1);
+    }
+};
 struct Input {
+    AudioTimeline timeline;
     com_ptr<IAudioClient> client;
     com_ptr<IAudioCaptureClient> capture;
     deque<Frame> queue;
@@ -132,8 +178,6 @@ struct Input {
             check(hr, L"WASAPI read");
             Tick t = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) ? now() - Tick(frames) * second / inputRate
                                                                    : Tick(qpc);
-            Tick start = (t - epoch) * rate / second;
-            Tick count = ((t - epoch + Tick(frames) * second / inputRate) * rate / second) - start;
             auto read = [&](int i, int channel) {
                 if (flags & AUDCLNT_BUFFERFLAGS_SILENT)
                     return 0.f;
@@ -154,22 +198,17 @@ struct Input {
                 auto st = downmixToStereo(f, channels);
                 return {st[0], st[1], 0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
             };
-            if (start > first + rate * 2) {
-                queue.clear();
-                first = start;
-            }
-            if (start > first + Tick(queue.size()))
-                queue.resize(size_t(start - first));
-            for (Tick i = max<Tick>(0, first + Tick(queue.size()) - start); i < count; ++i) {
-                double x = double(i) * inputRate / rate;
-                int a = min(int(frames) - 1, int(x)), b = min(a + 1, int(frames) - 1);
-                auto sa = readFrame(a), sb = readFrame(b);
-                float frac = float(x - a);
-                Frame out{};
-                for (int c = 0; c < outChannels; ++c)
-                    out[c] = lerp(sa[c], sb[c], frac);
+            timeline.append(t - epoch, pos, frames, inputRate, flags, readFrame, [&](Tick index, const Frame &out) {
+                if (index < first + Tick(queue.size()))
+                    return; // pre-roll, overlap, or already encoded
+                if (index > first + rate * 2) {
+                    queue.clear();
+                    first = index;
+                }
+                if (index > first + Tick(queue.size()))
+                    queue.resize(size_t(index - first));
                 queue.push_back(out);
-            }
+            });
             check_hresult(capture->ReleaseBuffer(frames));
         }
     }

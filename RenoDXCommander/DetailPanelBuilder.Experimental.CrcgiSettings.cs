@@ -15,42 +15,54 @@ namespace RenoDXCommander;
 public partial class DetailPanelBuilder
 {
     /// <summary>One ⚙ setting: a uniform (key in the effect's section) or a compile-time switch (IsDefine).</summary>
-    private sealed record CrcgiSetting(string Label, string Help, string Key, bool IsDefine, string[] Displays, string[] Values, string Default);
+    internal sealed record CrcgiSetting(string Label, string Help, string Key, bool IsDefine, string[] Displays, string[] Values, string Default);
 
     private static string F(double v) => v.ToString("0.000000", CultureInfo.InvariantCulture);
     private static readonly string[] CrcgiOffOn = { N("Off"), N("On") }; // English; translated where shown (Cell)
     private static readonly string[] CrcgiZeroOne = { "0", "1" };
 
-    /// <summary>Defaults and ranges from CRCGI_v4_0.fx (Rev 3; the same in both builds). Labels, help and
-    /// displays are English (N()), translated where shown (Cell).</summary>
-    private static readonly CrcgiSetting[] CrcgiSettings =
+    /// <summary>Both v5 builds declare the same controls. Older games keep their existing defaults and limits.</summary>
+    internal static CrcgiSetting[] CrcgiSettingsFor(string? effect)
     {
-        new(N("GI Intensity"), N("How strong the bounced light is. 1.2 is CRCGI's default; above 2 is very strong."),
-            "Intensity", false, new[] { "0.5", "0.75", "1", N("1.2 (default)"), "1.5", "2", "3" },
-            new[] { F(0.5), F(0.75), F(1), F(1.2), F(1.5), F(2), F(3) }, F(1.2)),
-        new(N("Occlusion Amount"), N("Soft contact shadows in crevices, corners and under overhangs. Above 1 is darker still; below 0 lights them instead of darkening them."),
-            "OcclusionAmount", false, new[] { N("-0.5 (lighter)"), N("0 (off)"), "0.5", N("1 (default)"), "1.5", "2" },
-            new[] { F(-0.5), F(0), F(0.5), F(1), F(1.5), F(2) }, F(1)),
-        new(N("Multibounce"), N("Light keeps bouncing from surface to surface over a few frames, filling rooms more evenly."),
-            "Multibounce", false, CrcgiOffOn, CrcgiZeroOne, "1"),
-        new(N("Multibounce strength"), N("How much light each extra bounce passes on."),
-            "MultibounceAmount", false, new[] { "0.5", N("1 (default)"), "1.5", "2" },
-            new[] { F(0.5), F(1), F(1.5), F(2) }, F(1)),
-        new(N("Sky Light"), N("Adds ambient light from the sky to open areas (its strength and colour are in the Sky settings in the overlay)."),
-            "ProcessSkyColor", false, CrcgiOffOn, CrcgiZeroOne, "1"),
-        new(N("Dark Area Boost"), N("Lifts the bounced light in dark scenes."),
-            "DarkAreaBoost", false, new[] { N("0 (default)"), "0.5", "1", "2" },
-            new[] { F(0), F(0.5), F(1), F(2) }, F(0)),
-        new(N("Frames Accumulated"), N("How many frames the light is averaged over: more is smoother and less noisy, fewer reacts faster with less trailing."),
-            "TemporalFrames", false, new[] { "8", N("12 (default)"), "16", "32", "64" },
-            new[] { F(8), F(12), F(16), F(32), F(64) }, F(12)),
-        new(N("Effect resolution"), N("The resolution the light is worked out at (the biggest performance lever). Higher costs much more GPU time."),
-            "CRCGI_RESOLUTION_DIVISOR", true, new[] { N("Full"), N("Half"), N("Quarter (default)") },
-            new[] { "1", "2", "4" }, "4"),
-        new(N("Cascades"), N("How far the light reaches: each extra cascade adds a longer range, more rays and more memory."),
-            "CRCGI_CASCADES", true, new[] { "4", N("5 (default)"), "6" },
-            new[] { "4", "5", "6" }, "5"),
-    };
+        bool v5 = CrcgiService.IsV5Effect(effect);
+        List<CrcgiSetting> settings =
+        [
+            v5 ? new(N("GI Intensity"), N("How strong the bounced light is. Set to 0 to turn off indirect light."),
+                "Intensity", false, [N("0 (off)"), "0.5", "0.75", N("1 (default)"), "1.2", "1.5", "2", "3", "4", "8"],
+                [F(0), F(0.5), F(0.75), F(1), F(1.2), F(1.5), F(2), F(3), F(4), F(8)], F(1))
+            : new(N("GI Intensity"), N("How strong the bounced light is. 1.2 is CRCGI's default; above 2 is very strong."),
+                "Intensity", false, ["0.5", "0.75", "1", N("1.2 (default)"), "1.5", "2", "3"],
+                [F(0.5), F(0.75), F(1), F(1.2), F(1.5), F(2), F(3)], F(1.2)),
+            new(N("Occlusion Amount"), N("Soft contact shadows in crevices, corners and under overhangs. Above 1 is darker still; below 0 lights them instead of darkening them."),
+                "OcclusionAmount", false, ["-1", N("-0.5 (lighter)"), N("0 (off)"), "0.5", N("1 (default)"), "1.5", "2"],
+                [F(-1), F(-0.5), F(0), F(0.5), F(1), F(1.5), F(2)], F(1)),
+            new(N("Multibounce"), N("Light keeps bouncing from surface to surface over a few frames, filling rooms more evenly."),
+                "Multibounce", false, CrcgiOffOn, CrcgiZeroOne, "1"),
+            new(N("Multibounce strength"), N("How much light each extra bounce passes on."),
+                "MultibounceAmount", false, ["0", "0.5", N("1 (default)"), "1.5", "2"],
+                [F(0), F(0.5), F(1), F(1.5), F(2)], F(1)),
+            new(N("Sky Light"), N("Adds ambient light from the sky to open areas (its strength and colour are in the Sky settings in the overlay)."),
+                "ProcessSkyColor", false, CrcgiOffOn, CrcgiZeroOne, "1"),
+            new(N("Dark Area Boost"), N("Lifts the bounced light in dark scenes."),
+                "DarkAreaBoost", false, [N("0 (default)"), "0.5", "1", "2", "4"],
+                [F(0), F(0.5), F(1), F(2), F(4)], F(0)),
+            new(N("Frames Accumulated"), N("How many frames the light is averaged over: more is smoother and less noisy, fewer reacts faster with less trailing."),
+                "TemporalFrames", false, ["1", "4", "8", v5 ? "12" : N("12 (default)"), v5 ? N("16 (default)") : "16", "32", "64"],
+                [F(1), F(4), F(8), F(12), F(16), F(32), F(64)], F(v5 ? 16 : 12)),
+            new(N("Effect resolution"), N("The resolution the light is worked out at (the biggest performance lever). Higher costs much more GPU time."),
+                "CRCGI_RESOLUTION_DIVISOR", true, [N("Full"), N("Half"), N("Quarter (default)")],
+                ["1", "2", "4"], "4"),
+            new(N("Cascades"), v5 ? N("More cascades split the lighting range into finer steps and use more GPU time and memory.")
+                : N("How far the light reaches: each extra cascade adds a longer range, more rays and more memory."),
+                "CRCGI_CASCADES", true, v5 ? ["4", "5", N("6 (default)"), "7", "8"] : ["4", N("5 (default)"), "6"],
+                v5 ? ["4", "5", "6", "7", "8"] : ["4", "5", "6"], v5 ? "6" : "5"),
+        ];
+        if (v5)
+            settings.Add(new(N("Probe density"), N("Higher density samples more points at the same effect resolution and uses more GPU memory."),
+                "CRCGI_PROBE_DENSITY", true, [N("100% (default)"), "125%", "150%", "200%"],
+                ["100", "125", "150", "200"], "100"));
+        return settings.ToArray();
+    }
 
     private static int CrcgiIndex(string[] values, string? current, string def)
     {
@@ -68,17 +80,20 @@ public partial class DetailPanelBuilder
     internal async Task ShowCrcgiSettingsAsync(GameCardViewModel card)
     {
         var installPath = card.InstallPath ?? "";
-        bool isInstalled = CrcgiService.IsInstalledIn(installPath);
-        bool isOurs = isInstalled && CrcgiService.IsRhiInstalled(installPath);
         var svc = App.Services.GetRequiredService<CrcgiService>();
-        var section = isInstalled ? CrcgiService.EffectSection(installPath) : null;
+        var (isInstalled, isOurs, section, presetText, build, choice, version) = await Task.Run(() =>
+        {
+            bool installed = CrcgiService.IsInstalledIn(installPath);
+            bool ours = installed && CrcgiService.IsRhiInstalled(installPath);
+            var effect = installed ? CrcgiService.EffectSection(installPath) : null;
+            return (installed, ours, effect, effect != null ? CrcgiService.ReadPreset(installPath) : null,
+                ours ? CrcgiService.InstalledBuild(installPath) : null,
+                ours ? CrcgiService.InstalledChoice(installPath) : CrcgiService.ChoiceAuto,
+                ours ? CrcgiService.InstalledVersion(installPath) ?? "?" : "?");
+        });
+        var settings = CrcgiSettingsFor(section ?? CrcgiService.V5PixelEffect);
         bool canEdit = section != null;
         bool reopen = false;
-
-        // Read before the dialog: the preset text, the build and the player's build choice
-        var presetText = canEdit ? await Task.Run(() => CrcgiService.ReadPreset(installPath)) : null;
-        var build = isOurs ? CrcgiService.InstalledBuild(installPath) : null;
-        var choice = isOurs ? CrcgiService.InstalledChoice(installPath) : CrcgiService.ChoiceAuto;
 
         var cog = new CogDialog("CRCGI", _window.Content.XamlRoot);
         cog.AddIntro(L("CRCGI adds global illumination: light bouncing off lit surfaces onto nearby ones, sky light, and soft contact and overhang shadows. "
@@ -93,12 +108,12 @@ public partial class DetailPanelBuilder
             : build == CrcgiService.BuildCompute
               ? L("Installed: v{0}, compute build ({1} with the {2}-bit Compute Offload add-on). "
                 + "RHI turned the effect on in the game's ReShade preset and turned on ReShade's Generic Depth add-on, which it reads depth through.",
-                  CrcgiService.InstalledVersion(installPath) ?? "?", section ?? "", card.Is32Bit ? "32" : "64")
+                  version, section ?? "", card.Is32Bit ? "32" : "64")
             : build == CrcgiService.BuildPixel
               ? L("Installed: v{0}, pixel shader build ({1}). "
                 + "RHI turned the effect on in the game's ReShade preset and turned on ReShade's Generic Depth add-on, which it reads depth through.",
-                  CrcgiService.InstalledVersion(installPath) ?? "?", section ?? "")
-            : L("Installed: v{0}, an older CRCGI. RHI updates it to the latest release at the next check.", CrcgiService.InstalledVersion(installPath) ?? "?"));
+                  version, section ?? "")
+            : L("Installed: v{0}, an older CRCGI. RHI updates it to the latest release at the next check.", version));
 
         // ── Build ─────────────────────────────────────────────────────────────
         if (isOurs)
@@ -172,10 +187,10 @@ public partial class DetailPanelBuilder
         }
 
         cog.AddSection(L("Light"));
-        cog.AddCompactGrid(CrcgiSettings.Where(s => !s.IsDefine && s.Key is not "TemporalFrames").Select(Cell).ToArray());
+        cog.AddCompactGrid(settings.Where(s => !s.IsDefine && s.Key is not "TemporalFrames").Select(Cell).ToArray());
         cog.AddSection(L("Quality and speed"));
         cog.AddNote(L("Changing these makes ReShade recompile the effect (a short pause)."));
-        cog.AddCompactGrid(CrcgiSettings.Where(s => s.IsDefine || s.Key is "TemporalFrames").Select(Cell).ToArray());
+        cog.AddCompactGrid(settings.Where(s => s.IsDefine || s.Key is "TemporalFrames").Select(Cell).ToArray());
 
         // ── Files / reset ─────────────────────────────────────────────────────
         cog.AddSection(L("More"));
@@ -185,12 +200,9 @@ public partial class DetailPanelBuilder
         var resetBtn = cog.MakeButton(L("Reset to CRCGI's defaults"), CogButtonKind.Secondary, () =>
         {
             if (!canEdit) return;
-            bool ok = svc.EditPreset(installPath, t =>
-            {
-                var r = CrcgiPreset.RemoveKeys(t, section!, CrcgiSettings.Where(s => !s.IsDefine).Select(s => s.Key));
-                foreach (var d in CrcgiSettings.Where(s => s.IsDefine)) r = CrcgiPreset.SetDefine(r, section!, d.Key, null);
-                return r;
-            }, "Reset to defaults");
+            bool ok = svc.EditPreset(installPath, t => CrcgiPreset.Reset(t, section!,
+                settings.Where(s => !s.IsDefine).Select(s => s.Key), settings.Where(s => s.IsDefine).Select(s => s.Key)),
+                "Reset to defaults");
             if (ok) { reopen = true; cog.Hide(); }
             else cog.SetError(L("Couldn't write the game's ReShade preset. Close the game and try again."));
         });

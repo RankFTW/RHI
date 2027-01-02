@@ -470,6 +470,14 @@ public partial class ShaderPackService
         var failed = new List<string>();
         int copied = 0;
 
+        if (extras.Any(e => CrcgiService.IsStableShaderSource(e.Source)))
+        {
+            // A bare CRCGI install still includes ReShade.fxh. Never replace
+            // an existing framework header in the user's shader folder.
+            extras = extras.Concat(ReShadeHeaders.Select(h =>
+                (Path.Combine("Shaders", h), Path.Combine(ShadersDir, h)))).ToList();
+        }
+
         foreach (var (rel, source) in extras)
         {
             if (string.IsNullOrWhiteSpace(rel) || string.IsNullOrWhiteSpace(source) || !File.Exists(source))
@@ -481,13 +489,20 @@ public partial class ShaderPackService
                 continue;
             }
             // Don't overwrite an existing shared header (e.g. ReShade.fxh) in the user's own unmanaged shader folder
-            if (rel.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase) && File.Exists(dest))
+            bool crcgi = CrcgiService.IsStableShaderSource(source);
+            if (!crcgi && rel.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase) && File.Exists(dest))
                 continue;
             try
             {
-                if (File.Exists(dest) && !IsFileStale(source, dest))
+                if (File.Exists(dest) && (crcgi ? VulkanLayerService.FilesIdentical(source, dest) : !IsFileStale(source, dest)))
                     continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                if (crcgi)
+                {
+                    AuxInstallService.SentinelBackup(dest);
+                    if (!File.Exists(dest + ".original"))
+                        throw new IOException($"Could not back up {dest}");
+                }
                 File.Copy(source, dest, overwrite: true);
                 copied++;
             }
@@ -559,7 +574,8 @@ public partial class ShaderPackService
                 src = existing;
             var sub = rel.Split('\\', '/')[0];
             // A component's own copy of a shared header (URTI ships ReShade.fxh) never replaces a selected pack's
-            if (rel.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase) && plan.ContainsKey(rel.Replace('/', '\\'))) continue;
+            if (rel.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase) && !CrcgiService.IsStableShaderSource(source)
+                && plan.ContainsKey(rel.Replace('/', '\\'))) continue;
             plan.Add(sub, rel.Substring(sub.Length).TrimStart('\\', '/'), src);
         }
 
@@ -618,8 +634,10 @@ public partial class ShaderPackService
             // Different size → definitely stale
             if (srcLength != destLength) return true;
 
-            // Same size but source is newer → compare bytes
-            if (srcWriteUtc > destWriteUtc)
+            // CRCGI v5 reuses filenames even on rollback. ZIP timestamps and
+            // size alone cannot tell two releases' private shaders apart.
+            if (srcWriteUtc > destWriteUtc || (srcPath.StartsWith(CrcgiService.StagingDir, StringComparison.OrdinalIgnoreCase)
+                && CrcgiService.IsStableShaderSource(srcPath)))
             {
                 // Quick byte comparison (read in 8 KB chunks)
                 using var fs1 = File.OpenRead(srcPath);

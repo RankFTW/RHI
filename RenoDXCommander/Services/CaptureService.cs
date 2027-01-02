@@ -102,6 +102,16 @@ public sealed class CaptureService : ICaptureService
         return st;
     }
 
+    private async Task<CaptureStartOptions> ResolvePresetAsync(CaptureStartOptions options, CancellationToken ct)
+    {
+        if (options.Preset == CapturePresets.Custom) return options;
+        var caps = Capabilities ?? await ProbeCapabilitiesAsync(ct).ConfigureAwait(false);
+        var resolved = CapturePresets.ResolveEncoder(options, caps);
+        if (resolved != options)
+            CrashReporter.Log($"[CaptureService.ResolvePreset] {options.Preset} using {resolved.Codec}/{resolved.HdrMode} on {caps?.GpuName}");
+        return resolved;
+    }
+
     public async Task<CaptureSaveResult> StartRecordingAsync(string outputPath, CaptureStartOptions options, CancellationToken ct = default)
     {
         if (!IsHelperAvailable)
@@ -118,6 +128,7 @@ public sealed class CaptureService : ICaptureService
             return Fail("io_error", L("Couldn't create the recording folder: {0}", ex.Message));
         }
 
+        options = await ResolvePresetAsync(options, ct).ConfigureAwait(false);
         var reply = await SendCommandAsync("start-record", obj =>
         {
             obj["outputPath"] = outputPath;
@@ -163,6 +174,7 @@ public sealed class CaptureService : ICaptureService
         if (!IsHelperAvailable)
             return Fail("helper_missing", L("RHI.Capture.exe isn't installed next to RHI.exe yet."));
 
+        options = await ResolvePresetAsync(options, ct).ConfigureAwait(false);
         var reply = await SendCommandAsync("start-replay", obj =>
         {
             WriteStartOptions(obj, options);

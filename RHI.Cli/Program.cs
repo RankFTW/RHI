@@ -96,7 +96,7 @@ public static class Program
           driver-settings <game> --reset [--force]
                                                 Reset a game's NVIDIA profile to defaults (needs Admin Mode)
           settings                              Show RHI's current global settings snapshot
-          settings set [--language en|ar|de|es|fr|mt|pl|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--global-present-method auto|native|dxgi] [--global-dxvk-as-native off|standard|alternative] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--luma-repo official|izueh] [--ad-shape circle|square|cross] [--ad-left 0..100] [--ad-left-buffer 0..100] [--ad-right 0..100] [--ad-right-buffer 0..100] [--screenshot-provider rhi|reshade] [--pictures-folder <path>|default] [--capture-method auto|wgc|dxgi] [--capture-audio-channels stereo|surround] [--restart]
+          settings set [--language en|ar|de|es|fr|mt|pl|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--global-present-method auto|native|dxgi] [--global-dxvk-as-native off|standard|alternative] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--luma-repo official|izueh] [--ad-shape circle|square|cross] [--ad-left 0..100] [--ad-left-buffer 0..100] [--ad-right 0..100] [--ad-right-buffer 0..100] [--screenshot-provider rhi|reshade] [--pictures-folder <path>|default] [--capture-preset Performance|Balanced|HighQuality|Ultra|Sharing|Custom] [--capture-method auto|wgc|dxgi] [--capture-audio-channels stereo|surround] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
           game mods-back <game>                 End safe mode by hand (they come back on their own when the game closes)
@@ -133,6 +133,8 @@ public static class Program
                    [--presets "A.ini;B.ini" [--preset-shaders]] [--ini <file>] [--force]
                                                 Read or set a game's ReShade channel, DLL name, shaders and presets;
                                                 --ini replaces its ReShade.ini with one from RHI's reshade-inis folder
+          reshade-settings <game> [--crcgi-cascades 4|5|6|7|8|default] [--crcgi-probe-density 100|125|150|200|default]
+                                                CRCGI v5 only. Close the game and apply separately from other changes.
           reshade-write-all                     Write RHI's saved ReShade settings to every game's reshade.ini
           optiscaler-settings <game> [--channel Nightly] [--release latest|<tag>|yyyymmdd] [--dll-name <dll>|default] [--reinstall] [--force]
                                                 Read or set a game's OptiScaler version and DLL name

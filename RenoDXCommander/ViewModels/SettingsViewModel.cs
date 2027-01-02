@@ -263,16 +263,52 @@ public partial class SettingsViewModel : ObservableObject
     public const string DefaultUltraPlusOverlayHotkey = "85,0,0,1"; // Alt + U
 
     // ── Built-in Capture & Instant Replay (RHI.Capture.exe) ──────────────────
+    private string _capturePreset = CapturePresets.Balanced;
+    public string CapturePreset
+    {
+        get => _capturePreset;
+        private set => SetProperty(ref _capturePreset, value);
+    }
+
+    public void ApplyCapturePreset(string name)
+    {
+        if (!CapturePresets.TryNormalize(name, out var preset)) return;
+        if (CapturePresets.Find(preset) is { } profile)
+        {
+            CaptureCodec = profile.Codec;
+            CaptureHdrMode = profile.Hdr;
+            CaptureColorRange = CaptureProtocol.RangeLimited;
+            CaptureFps = profile.Fps;
+            CaptureMaxHeight = profile.Height;
+            CaptureBitrateMbps = profile.Mbps;
+            CaptureAudioQuality = profile.Audio;
+        }
+        CapturePreset = preset;
+    }
+
+    private bool MatchesCapturePreset(string name) =>
+        CapturePresets.Find(name) is { } p && CaptureCodec == p.Codec && CaptureHdrMode == p.Hdr
+        && CaptureColorRange == CaptureProtocol.RangeLimited && CaptureFps == p.Fps
+        && CaptureMaxHeight == p.Height && CaptureBitrateMbps == p.Mbps && CaptureAudioQuality == p.Audio;
+
+    partial void OnCaptureCodecChanged(string value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureHdrModeChanged(string value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureColorRangeChanged(string value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureFpsChanged(int value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureMaxHeightChanged(int value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureBitrateMbpsChanged(int value) => CapturePreset = CapturePresets.Custom;
+    partial void OnCaptureAudioQualityChanged(string value) => CapturePreset = CapturePresets.Custom;
+
     [ObservableProperty] private bool _captureEnabled;
     [ObservableProperty] private bool _captureReplayEnabled;
     [ObservableProperty] private bool _captureReplayOnlyInGame = true;
     [ObservableProperty] private int _captureReplaySeconds = 60;
-    [ObservableProperty] private string _captureCodec = Services.CaptureProtocol.CodecHevc;
+    [ObservableProperty] private string _captureCodec = Services.CaptureProtocol.CodecAv1;
     [ObservableProperty] private string _captureHdrMode = Services.CaptureProtocol.HdrAuto;
     [ObservableProperty] private string _captureColorRange = Services.CaptureProtocol.RangeLimited;
     [ObservableProperty] private bool _captureFullRangeWarned;
     [ObservableProperty] private int _captureFps = 60;
-    [ObservableProperty] private int _captureMaxHeight;
+    [ObservableProperty] private int _captureMaxHeight = 1440;
     [ObservableProperty] private int _captureBitrateMbps = 40;
     [ObservableProperty] private int _captureMaxFileSizeMb;
     [ObservableProperty] private string _captureMethod = Services.CaptureProtocol.MethodAuto;
@@ -868,6 +904,13 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureReplayEnabled", out var creVal)) CaptureReplayEnabled = creVal == "true";
         if (s.TryGetValue("CaptureReplayOnlyInGame", out var crogVal)) CaptureReplayOnlyInGame = crogVal != "false";
         if (s.TryGetValue("CaptureReplaySeconds", out var crsVal) && int.TryParse(crsVal, out var crs)) CaptureReplaySeconds = Math.Clamp(crs, 15, 300);
+        // Pre-preset installs keep even the old defaults for omitted keys.
+        bool legacyCapture = !s.ContainsKey("CapturePreset") && s.Keys.Any(k => k.StartsWith("Capture", StringComparison.Ordinal));
+        if (legacyCapture)
+        {
+            CaptureCodec = CaptureProtocol.CodecHevc;
+            CaptureMaxHeight = 0;
+        }
         if (s.TryGetValue("CaptureCodec", out var ccVal)) CaptureCodec = Services.CaptureProtocol.NormalizeCodec(ccVal);
         if (s.TryGetValue("CaptureHdrMode", out var chmVal)) CaptureHdrMode = Services.CaptureProtocol.NormalizeHdrMode(chmVal);
         if (s.TryGetValue("CaptureColorRange", out var ccrVal)) CaptureColorRange = Services.CaptureProtocol.NormalizeColorRange(ccrVal);
@@ -876,12 +919,20 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("CaptureMaxHeight", out var cmhVal) && int.TryParse(cmhVal, out var cmh) && cmh is 0 or 1080 or 1440) CaptureMaxHeight = cmh;
         if (s.TryGetValue("CaptureBitrateMbps", out var cbrVal) && int.TryParse(cbrVal, out var cbr)) CaptureBitrateMbps = Math.Clamp(cbr, 5, 200);
         if (s.TryGetValue("CaptureMaxFileSizeMb", out var cmfsVal) && int.TryParse(cmfsVal, out var cmfs)) CaptureMaxFileSizeMb = Math.Clamp(cmfs, 0, 102400);
-        if (s.TryGetValue("CaptureMethod", out var methodVal)) CaptureMethod = Services.CaptureProtocol.NormalizeMethod(methodVal);
+        // Ignore the retired UI selector. Only an explicit CLI/MCP override should opt out of WGC.
+        CaptureMethod = Services.CaptureProtocol.NormalizeMethod(s.GetValueOrDefault("CaptureMethodOverride"));
         if (s.TryGetValue("CaptureTarget", out var capTgtVal)) CaptureTarget = Services.CaptureProtocol.NormalizeTarget(capTgtVal);
         if (s.TryGetValue("CaptureOutputFolder", out var cofVal)) CaptureOutputFolder = cofVal ?? "";
         if (s.TryGetValue("CaptureIncludeCursor", out var cicVal)) CaptureIncludeCursor = cicVal == "true";
         if (s.TryGetValue("CaptureAudioEnabled", out var caeVal)) CaptureAudioEnabled = caeVal != "false";
         if (s.TryGetValue("CaptureAudioQuality", out var caqVal)) CaptureAudioQuality = Services.CaptureProtocol.NormalizeAudioQuality(caqVal);
+        if (legacyCapture)
+            CapturePreset = CapturePresets.Custom;
+        else if (s.TryGetValue("CapturePreset", out var savedPreset))
+        {
+            CapturePresets.TryNormalize(savedPreset, out var preset);
+            CapturePreset = MatchesCapturePreset(preset) ? preset : CapturePresets.Custom;
+        }
         if (s.TryGetValue("CaptureAudioChannels", out var cacVal)) CaptureAudioChannels = Services.CaptureProtocol.NormalizeAudioChannels(cacVal);
         if (s.TryGetValue("CaptureMicEnabled", out var cmeVal)) CaptureMicEnabled = cmeVal == "true";
         if (s.TryGetValue("CaptureMicDeviceId", out var cmdVal)) CaptureMicDeviceId = cmdVal ?? "";
@@ -1211,6 +1262,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureReplayEnabled"] = CaptureReplayEnabled ? "true" : "false";
         s["CaptureReplayOnlyInGame"] = CaptureReplayOnlyInGame ? "true" : "false";
         s["CaptureReplaySeconds"] = CaptureReplaySeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["CapturePreset"] = CapturePreset;
         s["CaptureCodec"] = Services.CaptureProtocol.NormalizeCodec(CaptureCodec);
         s["CaptureHdrMode"] = Services.CaptureProtocol.NormalizeHdrMode(CaptureHdrMode);
         s["CaptureColorRange"] = Services.CaptureProtocol.NormalizeColorRange(CaptureColorRange);
@@ -1219,7 +1271,8 @@ public partial class SettingsViewModel : ObservableObject
         s["CaptureMaxHeight"] = CaptureMaxHeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureBitrateMbps"] = CaptureBitrateMbps.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CaptureMaxFileSizeMb"] = CaptureMaxFileSizeMb.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        s["CaptureMethod"] = Services.CaptureProtocol.NormalizeMethod(CaptureMethod);
+        s.Remove("CaptureMethod");
+        s["CaptureMethodOverride"] = Services.CaptureProtocol.NormalizeMethod(CaptureMethod);
         s["CaptureTarget"] = Services.CaptureProtocol.NormalizeTarget(CaptureTarget);
         s["CaptureOutputFolder"] = CaptureOutputFolder ?? "";
         s["CaptureIncludeCursor"] = CaptureIncludeCursor ? "true" : "false";

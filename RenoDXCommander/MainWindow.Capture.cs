@@ -41,6 +41,7 @@ public sealed partial class MainWindow
         return new CaptureStartOptions(
             Hwnd: region != null ? 0 : hwnd,
             MonitorIndex: region?.MonitorIndex ?? 0,
+            Preset: st.CapturePreset,
             Codec: st.CaptureCodec,
             CaptureMethod: st.CaptureMethod,
             HdrMode: st.CaptureHdrMode,
@@ -281,7 +282,7 @@ public sealed partial class MainWindow
                 await Task.Delay(35);
             }
 
-            var (gameName, _) = ResolveCaptureTarget(screenshot: true);
+            var (gameName, _) = ResolveCaptureTarget();
 
             // Freeze all monitors in RHI.Capture BEFORE showing the selector so transient popups/tooltips are preserved
             frozen = await svc.FreezeScreenAsync(ViewModel.Settings.CaptureIncludeCursor);
@@ -357,7 +358,7 @@ public sealed partial class MainWindow
         _captureBusy = true;
         try
         {
-            var (gameName, hwnd) = ResolveCaptureTarget(screenshot: true);
+            var (gameName, hwnd) = ResolveCaptureTarget();
             var outPath = CaptureProtocol.BuildScreenshotPath(ViewModel.Settings.CapturePicturesFolder, gameName, ViewModel.Settings.CapturePerGamePicturesFolders, isSnip: false);
             var res = await svc.TakeScreenshotAsync(outPath, BuildCaptureStartOptions(hwnd));
             if (res.Ok && !string.IsNullOrEmpty(res.OutputPath))
@@ -438,17 +439,14 @@ public sealed partial class MainWindow
         finally { _captureBusy = false; }
     }
 
-    private (string GameName, long Hwnd) ResolveCaptureTarget(bool screenshot = false)
+    private (string GameName, long Hwnd) ResolveCaptureTarget()
     {
         var target = ViewModel.Settings.CaptureTarget;
-        if (screenshot && CaptureProtocol.NormalizeTarget(target) == CaptureProtocol.TargetDesktop)
-            return ("Desktop", 0);
-
         var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
         var game = fg?.Card?.GameName;
         if (game == null && ViewModel.SelectedGame is { IsRunning: true, IsSuspended: false } selected)
             game = selected.GameName;
-        if (game == null && !screenshot)
+        if (game == null)
         {
             // The capture flyout can take focus. Only infer a game when unambiguous.
             var running = ViewModel.AllCards.Where(c => c.IsRunning && !c.IsSuspended).Take(2).ToArray();

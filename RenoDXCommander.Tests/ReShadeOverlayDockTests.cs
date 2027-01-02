@@ -173,7 +173,8 @@ public class ReShadeOverlayDockTests
         var result = ReShadeOverlayDock.SetSideInText(Ini(), "Right");
         var window = Line(result, "Window");
 
-        foreach (var name in new[] { "###home", "###addons", "###settings", "###statistics", "###log", "###about", "RenoDX", "ReLimiter" })
+        foreach (var name in new[] { "###home", "###addons", "###settings", "###statistics", "###log", "###about", "RenoDX", "ReLimiter",
+            "CRCGI v5.0 - Compute Offload & Shader Exclusion", "CRCGI v5.0 - Shader Exclusion & Tools" })
             Assert.Contains($"[Window][{name}],Collapsed=0,DockId=0x00000001,,", window);
         Assert.Contains("[Window][###editor],Collapsed=0,DockId=0x00000002", window);
     }

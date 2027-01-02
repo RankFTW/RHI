@@ -67,8 +67,9 @@ public partial class DetailPanelBuilder
         };
         if (isOurs)
         {
+            var releaseUrl = CrcgiService.ReleaseNotesUrl(CrcgiService.InstalledVersion(installPath));
             ToolTipService.SetToolTip(statusBlock, L("Click to open GitHub releases"));
-            statusBlock.PointerPressed += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(CrcgiService.ReleasesUrl));
+            statusBlock.PointerPressed += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(releaseUrl));
             AttachLinkCursor(statusBlock);
         }
         Grid.SetColumn(statusBlock, 1);

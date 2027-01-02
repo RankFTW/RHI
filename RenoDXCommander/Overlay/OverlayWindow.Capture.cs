@@ -35,7 +35,6 @@ internal sealed partial class OverlayWindow
     private static readonly int[] OvReplayDurations = { 15, 30, 60, 120, 300 };
     private static readonly int[] OvFpsChoices = { 30, 60, 120 };
     private static readonly int[] OvResChoices = { 0, 1440, 1080 };
-    private static readonly int[] OvBitrateChoices = { 20, 40, 60, 80, 100 };
     private static readonly int[] OvMaxSizeChoices = { 0, 10, 25, 50, 99, 250, 500 };
     private static readonly string[] OvCornerChoices =
     {
@@ -343,7 +342,8 @@ internal sealed partial class OverlayWindow
             });
         }
 
-        void AddOpt(string label, string tip, string[] items, int selectedIdx, Action<int> onChanged)
+        var presets = new CapturePresetControls();
+        ComboBox AddOpt(string label, string tip, string[] items, int selectedIdx, Action<int> onChanged)
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -366,7 +366,7 @@ internal sealed partial class OverlayWindow
             ToolTipService.SetToolTip(cb, tip);
             cb.SelectionChanged += (_, _) =>
             {
-                if (cb.SelectedIndex < 0) return;
+                if (presets.Updating || cb.SelectedIndex < 0) return;
                 onChanged(cb.SelectedIndex);
                 _saveSettings();
                 OnCaptureSettingsChanged?.Invoke();
@@ -376,9 +376,20 @@ internal sealed partial class OverlayWindow
             row.Children.Add(lbl);
             row.Children.Add(cb);
             settingsPanel.Children.Add(row);
+            return cb;
         }
 
         AddSectionHeader(L("Video & Quality"), isFirst: true);
+
+        var presetCombo = AddOpt(L("Recording preset"), CapturePresets.Tip, CapturePresets.Labels,
+            Array.IndexOf(CapturePresets.Names, st.CapturePreset), i => st.ApplyCapturePreset(CapturePresets.Names[i]));
+        var presetSummary = new TextBlock
+        {
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = TabsTheme.B(TabsTheme.TextMuted),
+        };
+        settingsPanel.Children.Add(presetSummary);
 
         AddOpt(L("Capture target"),
             L("Auto records the active game window when one is in front, or the desktop otherwise. Desktop always records the full monitor."),
@@ -386,42 +397,38 @@ internal sealed partial class OverlayWindow
             string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
             i => st.CaptureTarget = i == 1 ? CaptureProtocol.TargetDesktop : CaptureProtocol.TargetAuto);
 
-        AddOpt(L("Capture method"), SettingsHandler.CaptureMethodTip,
-            SettingsHandler.CaptureMethodLabels, CaptureProtocol.MethodIndex(st.CaptureMethod),
-            i => st.CaptureMethod = CaptureProtocol.Methods[i]);
-
         int codecIdx = st.CaptureCodec switch { CaptureProtocol.CodecAv1 => 1, CaptureProtocol.CodecH264 => 2, _ => 0 };
-        AddOpt(L("Video codec"),
+        var codecCombo = AddOpt(L("Video codec"),
             L("HEVC (H.265) for 10-bit HDR10, AV1 for smaller files on supported GPUs, H.264 for SDR."),
             new[] { "HEVC (H.265)", "AV1", "H.264" }, codecIdx,
             i => st.CaptureCodec = i switch { 1 => CaptureProtocol.CodecAv1, 2 => CaptureProtocol.CodecH264, _ => CaptureProtocol.CodecHevc });
 
         int hdrIdx = st.CaptureHdrMode switch { CaptureProtocol.HdrTonemap => 1, CaptureProtocol.HdrSdr => 2, _ => 0 };
-        AddOpt(L("HDR recording"),
+        var hdrCombo = AddOpt(L("HDR recording"),
             L("Auto records 10-bit HDR10 when Windows HDR is active; Tonemap converts HDR to SDR."),
             new[] { L("Auto (10-bit HDR10)"), L("Tonemap to SDR"), L("SDR only") }, hdrIdx,
             i => st.CaptureHdrMode = i switch { 1 => CaptureProtocol.HdrTonemap, 2 => CaptureProtocol.HdrSdr, _ => CaptureProtocol.HdrAuto });
 
-        AddOpt(L("Colour range"),
+        var rangeCombo = AddOpt(L("Colour range"),
             L("Limited (standard): TV/broadcast range (16–235 / 64–940) — best compatibility with YouTube, Discord, browsers and TVs. Full: uses the entire 0–255 / 0–1023 range for extra precision in DaVinci Resolve, Premiere, mpv and madVR."),
             new[] { L("Limited (standard)"), L("Full") },
             string.Equals(st.CaptureColorRange, CaptureProtocol.RangeFull, StringComparison.OrdinalIgnoreCase) ? 1 : 0,
             i => st.CaptureColorRange = i == 1 ? CaptureProtocol.RangeFull : CaptureProtocol.RangeLimited);
 
-        AddOpt(L("Frame rate"),
+        var fpsCombo = AddOpt(L("Frame rate"),
             L("Target recording frame rate."),
             new[] { "30 fps", "60 fps", "120 fps" }, Math.Max(0, Array.IndexOf(OvFpsChoices, st.CaptureFps)),
             i => st.CaptureFps = OvFpsChoices[i]);
 
-        AddOpt(L("Resolution"),
+        var resolutionCombo = AddOpt(L("Resolution"),
             L("Native records full resolution; 1440p and 1080p downscale on the GPU."),
             new[] { L("Native"), "1440p", "1080p" }, Math.Max(0, Array.IndexOf(OvResChoices, st.CaptureMaxHeight)),
             i => st.CaptureMaxHeight = OvResChoices[i]);
 
-        AddOpt(L("Bitrate"),
+        var bitrateCombo = AddOpt(L("Bitrate"),
             L("Higher bitrate gives sharper video in fast motion and 4K HDR."),
-            new[] { "20 Mbps", "40 Mbps", "60 Mbps", "80 Mbps", "100 Mbps" }, Math.Max(0, Array.IndexOf(OvBitrateChoices, st.CaptureBitrateMbps)),
-            i => st.CaptureBitrateMbps = OvBitrateChoices[i]);
+            CapturePresets.BitrateLabels, Math.Max(0, Array.IndexOf(CapturePresets.Bitrates, st.CaptureBitrateMbps)),
+            i => st.CaptureBitrateMbps = CapturePresets.Bitrates[i]);
 
         int ovMaxPreset = Array.IndexOf(OvMaxSizeChoices, st.CaptureMaxFileSizeMb);
         bool ovIsCustomMax = ovMaxPreset < 0 && st.CaptureMaxFileSizeMb > 0;
@@ -508,11 +515,13 @@ internal sealed partial class OverlayWindow
             new[] { L("Off"), L("On") }, st.CaptureAudioEnabled ? 1 : 0,
             i => st.CaptureAudioEnabled = i == 1);
 
-        AddOpt(L("Audio quality"),
+        var audioCombo = AddOpt(L("Audio quality"),
             L("192 kbps (AAC) is the highest built-in Windows AAC bitrate and plays everywhere (Discord, browsers, phones). 128 kbps (AAC) makes slightly smaller files. Lossless (FLAC) records bit-perfect 48 kHz audio for video editors and VLC."),
             new[] { L("128 kbps (AAC)"), L("192 kbps (AAC)"), L("Lossless (FLAC)") },
             Math.Max(0, Array.IndexOf(OvAudioQualityChoices, CaptureProtocol.NormalizeAudioQuality(st.CaptureAudioQuality))),
             i => st.CaptureAudioQuality = OvAudioQualityChoices[i]);
+        presets.Attach(st, presetCombo, presetSummary, codecCombo, hdrCombo, rangeCombo, fpsCombo,
+            resolutionCombo, bitrateCombo, audioCombo, UpdateOverlayCaptureCard);
 
         AddOpt(L("Audio channels"),
             L("Stereo (downmix) mixes 5.1/7.1 down to stereo for best compatibility everywhere (Discord, browsers, headphones). Surround keeps native 5.1 on AAC/FLAC and native 7.1 on Lossless FLAC (7.1 folds to 5.1 on AAC; stereo devices always record stereo)."),

@@ -13,7 +13,6 @@ public partial class SettingsHandler
 {
     private ComboBox? _captureEnabledCombo;
     private ComboBox? _captureTargetCombo;
-    private ComboBox? _captureMethodCombo;
     private ComboBox? _captureReplayCombo;
     private ComboBox? _captureReplayOnlyInGameCombo;
     private ComboBox? _captureReplayDurationCombo;
@@ -52,13 +51,9 @@ public partial class SettingsHandler
     private Button? _captureResetPicturesFolderBtn;
     private TextBlock? _captureStatusText;
 
-    internal static string[] CaptureMethodLabels => [L("Auto"), "Windows Graphics Capture", "DXGI Desktop Duplication"];
-    internal static string CaptureMethodTip => L("Auto uses Windows Graphics Capture. DXGI Desktop Duplication records a full monitor or region. RHI switches to Windows Graphics Capture for windows, cursor capture or unsupported HDR formats.");
-
     private static readonly int[] CaptureReplayDurations = { 15, 30, 60, 120, 300 };
     private static readonly int[] CaptureFpsChoices = { 30, 60, 120 };
     private static readonly int[] CaptureResChoices = { 0, 1440, 1080 };
-    private static readonly int[] CaptureBitrateChoices = { 20, 40, 60, 80, 100 };
     private static readonly int[] CaptureMaxSizeChoices = { 0, 10, 25, 50, 99, 250, 500 };
     private static readonly string[] CaptureCornerChoices =
     {
@@ -104,6 +99,7 @@ public partial class SettingsHandler
         columns.Children.Add(divider);
         columns.Children.Add(right);
 
+        var presets = new CapturePresetControls();
         ComboBox MakeCombo(IEnumerable<string> items, int selectedIdx, Action<int> onChanged, string name, string? tooltip = null)
         {
             var cb = new ComboBox { Style = FindStyle("SettingsComboStyle") };
@@ -113,7 +109,7 @@ public partial class SettingsHandler
             if (!string.IsNullOrEmpty(tooltip)) ToolTipService.SetToolTip(cb, tooltip);
             cb.SelectionChanged += (_, _) =>
             {
-                if (cb.SelectedIndex < 0) return;
+                if (presets.Updating || cb.SelectedIndex < 0) return;
                 onChanged(cb.SelectedIndex);
             };
             return cb;
@@ -150,7 +146,7 @@ public partial class SettingsHandler
         // ── Left column: General & Instant Replay + Video & Quality ──────────────
         AddGroupHeader(left, L("General & Instant Replay"), isFirst: true);
 
-        var enabledTip = L("Turns on RHI's built-in hardware recorder and global capture hotkeys. Both capture methods work without DLL injection or the NVIDIA App.");
+        var enabledTip = L("Turns on RHI's built-in hardware recorder and global capture hotkeys. RHI uses Windows Graphics Capture by default and requires no DLL injection or NVIDIA App.");
         var enabledRow = AddTip(MakeSettingRow(L("Gameplay capture"), out var enabledCell), enabledTip);
         _captureEnabledCombo = MakeCombo(new[] { L("Off"), L("On") }, st.CaptureEnabled ? 1 : 0, i =>
         {
@@ -164,6 +160,20 @@ public partial class SettingsHandler
         enabledCell.Child = _captureEnabledCombo;
         left.Children.Add(enabledRow);
 
+        var presetRow = MakeSettingRow(L("Recording preset"), out var presetCell);
+        var presetCombo = MakeCombo(CapturePresets.Labels, Array.IndexOf(CapturePresets.Names, st.CapturePreset), i =>
+        {
+            var name = CapturePresets.Names[i];
+            if (st.CapturePreset == name) return;
+            st.ApplyCapturePreset(name);
+            ViewModel.SaveSettingsPublic();
+            if (name != CapturePresets.Custom) _window.ScheduleCaptureReplayRestart();
+        }, L("Recording preset"), CapturePresets.Tip);
+        presetCell.Child = presetCombo;
+        left.Children.Add(presetRow);
+        var presetSummary = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
+        left.Children.Add(presetSummary);
+
         var targetTip = L("Auto records the active game window when one is in front, or the desktop otherwise. Desktop always records the full monitor (SDR or 10-bit HDR10).");
         var targetRow = AddTip(MakeSettingRow(L("Capture target"), out var targetCell), targetTip);
         _captureTargetCombo = MakeCombo(
@@ -176,19 +186,6 @@ public partial class SettingsHandler
             }, L("Capture target"), targetTip);
         targetCell.Child = _captureTargetCombo;
         left.Children.Add(targetRow);
-
-        var methodRow = AddTip(MakeSettingRow(L("Capture method"), out var methodCell), CaptureMethodTip);
-        _captureMethodCombo = MakeCombo(CaptureMethodLabels, CaptureProtocol.MethodIndex(st.CaptureMethod),
-            i =>
-            {
-                var method = CaptureProtocol.Methods[i];
-                if (st.CaptureMethod == method) return;
-                st.CaptureMethod = method;
-                ViewModel.SaveSettingsPublic();
-                _window.ScheduleCaptureReplayRestart();
-            }, L("Capture method"), CaptureMethodTip);
-        methodCell.Child = _captureMethodCombo;
-        left.Children.Add(methodRow);
 
         var replayTip = L("Continuously keeps the last N seconds of gameplay in a rolling RAM buffer so you can press the Save replay hotkey at any time to save a clip without disk thrashing.");
         var replayRow = AddTip(MakeSettingRow(L("Instant Replay"), out var replayCell), replayTip);
@@ -343,10 +340,10 @@ public partial class SettingsHandler
 
         var brTip = L("Target video bitrate. Higher bitrates look sharper in fast motion and 4K HDR, but produce larger files and use more Instant Replay RAM.");
         var brRow = AddTip(MakeSettingRow(L("Bitrate"), out var brCell), brTip);
-        int brIdx = Math.Max(0, Array.IndexOf(CaptureBitrateChoices, st.CaptureBitrateMbps));
-        _captureBitrateCombo = MakeCombo(new[] { "20 Mbps", "40 Mbps", "60 Mbps", "80 Mbps", "100 Mbps" }, brIdx, i =>
+        int brIdx = Math.Max(0, Array.IndexOf(CapturePresets.Bitrates, st.CaptureBitrateMbps));
+        _captureBitrateCombo = MakeCombo(CapturePresets.BitrateLabels, brIdx, i =>
         {
-            st.CaptureBitrateMbps = CaptureBitrateChoices[i];
+            st.CaptureBitrateMbps = CapturePresets.Bitrates[i];
             ViewModel.SaveSettingsPublic();
             _window.ScheduleCaptureReplayRestart();
             UpdateCaptureStatus();
@@ -772,6 +769,9 @@ public partial class SettingsHandler
         _captureStatusText = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
         body.Children.Add(_captureStatusText);
 
+        presets.Attach(st, presetCombo, presetSummary, _captureCodecCombo, _captureHdrCombo,
+            _captureRangeCombo, _captureFpsCombo, _captureResCombo, _captureBitrateCombo,
+            _captureAudioQualityCombo, UpdateCaptureStatus);
         section.Children.Add(card);
         UpdateCaptureStatus();
         ProbeCaptureCapabilitiesAsync();
@@ -1145,7 +1145,6 @@ public partial class SettingsHandler
         if (_captureRegionRecordHotkeyBox != null) _captureRegionRecordHotkeyBox.Text = FmtKey(st.CaptureRegionRecordHotkey);
         if (_captureSnipImageHotkeyBox != null) _captureSnipImageHotkeyBox.Text = FmtKey(st.CaptureSnipImageHotkey);
         if (_captureScreenshotHotkeyBox != null) _captureScreenshotHotkeyBox.Text = FmtKey(st.CaptureScreenshotHotkey);
-        if (_captureMethodCombo != null) _captureMethodCombo.SelectedIndex = CaptureProtocol.MethodIndex(st.CaptureMethod);
         if (_captureTargetCombo != null) _captureTargetCombo.SelectedIndex = string.Equals(st.CaptureTarget, CaptureProtocol.TargetDesktop, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         if (_captureReplayIndCombo != null) _captureReplayIndCombo.SelectedIndex = st.CaptureReplayIndicator ? 1 : 0;
         if (_captureRecordIndCombo != null) _captureRecordIndCombo.SelectedIndex = st.CaptureRecordIndicator ? 1 : 0;

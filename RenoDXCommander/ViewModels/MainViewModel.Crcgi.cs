@@ -126,18 +126,9 @@ public partial class MainViewModel
                 if (!await svc.EnsureStagingAsync().ConfigureAwait(false))
                     return svc.LastError ?? L("Couldn't download CRCGI. Try again later.");
                 var build = ResolveCrcgiBuild(card, choice).Build;
-                var (oldVersion, oldEffect, oldTechnique) = (CrcgiService.InstalledVersion(installPath),
-                    CrcgiService.MarkerValue(installPath, "effect"), CrcgiService.MarkerValue(installPath, "technique"));
+                var oldTechnique = CrcgiService.MarkerValue(installPath, "technique");
                 svc.Apply(installPath, card.Is32Bit, build, choice, !card.UseNormalReShade);
-                // From v4 each build has its own effect file: the switch and the settings move to it
-                var effect = CrcgiService.StagedEffectFor(build);
-                if (effect != null && oldEffect != null && effect != oldEffect)
-                {
-                    if (oldVersion == CrcgiService.StagedVersion
-                        && CrcgiPreset.GetSection(CrcgiService.ReadPreset(installPath), oldEffect) is { } values)
-                        svc.EditPreset(installPath, t => CrcgiPreset.ReplaceSection(t, effect, values), $"[{oldEffect}] → [{effect}]");
-                    SwapCrcgiTechnique(installPath, oldTechnique, CrcgiService.StagedTechniqueToken(build));
-                }
+                SwapCrcgiTechnique(installPath, oldTechnique, CrcgiService.StagedTechniqueToken(build));
                 return null;
             });
             if (error != null) return error;

@@ -3,6 +3,7 @@
 // Changes go through the ReShade ⚙'s shared methods (DetailPanelBuilder.Overrides.RsShared.cs).
 
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
@@ -38,6 +39,40 @@ public sealed partial class MainWindow
         var (card, error) = await FindControlGameAsync(request);
         if (error != null) return error;
         var o = request.Options;
+        if (o != null && (o.ContainsKey("crcgi-cascades") || o.ContainsKey("crcgi-probe-density")))
+        {
+            if (!ControlCommands.TryParseCrcgiQuality(o, out var cascades, out var density))
+                return ControlErrors.Usage("Use crcgi-cascades (4 to 8) and/or crcgi-probe-density (100, 125, 150, 200) separately from other ReShade changes. Use default to clear either override.");
+            if (ControlGameBusy(card) is { } occupied) return occupied;
+            if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+            if (ViewModel.CrcgiBlock(card) is { } reason) return ControlErrors.Refused(reason.Long);
+            var path = card.InstallPath!;
+            var name = card.GameName;
+            var service = App.Services.GetRequiredService<CrcgiService>();
+            return await RunGatedControlChangeAsync($"reshade-settings CRCGI {name}", () => Task.Run(() =>
+            {
+                if (CrcgiService.InstalledV5Section(path) is not { } section)
+                    return ControlErrors.Refused($"No installed CRCGI v5 effect was found in {name}.");
+                var preset = CrcgiService.PresetFile(path);
+                if (XboxPaths.IsWindowsApps(path) || XboxPaths.IsWindowsApps(preset) || !File.Exists(preset))
+                    return ControlErrors.Refused($"No writable ReShade preset was found for {name}.");
+                bool changed = false;
+                string? updated = null;
+                bool written = service.EditPreset(path, text =>
+                {
+                    updated = text ?? "";
+                    if (cascades != null) updated = CrcgiPreset.SetDefine(updated, section, "CRCGI_CASCADES", cascades == "default" ? null : cascades);
+                    if (density != null) updated = CrcgiPreset.SetDefine(updated, section, "CRCGI_PROBE_DENSITY", density == "default" ? null : density);
+                    changed = updated != text;
+                    return updated;
+                }, "CRCGI quality");
+                if (!written) return ControlErrors.Failed($"Could not write the ReShade preset for {name}.");
+                return ControlReply.Success(new JsonObject
+                {
+                    ["game"] = name, ["changed"] = changed, ["crcgi"] = CrcgiQualityResult(section, updated),
+                });
+            }));
+        }
         string? channelOpt = ControlCommands.OptValue(o, "channel"), legacyOpt = ControlCommands.OptValue(o, "legacy-version"),
                 customOpt = ControlCommands.OptValue(o, "custom-file"), dllOpt = ControlCommands.OptValue(o, "dll-name"),
                 shadersOpt = ControlCommands.OptValue(o, "shaders"), presetsOpt = ControlCommands.OptValue(o, "presets"),
@@ -52,7 +87,14 @@ public sealed partial class MainWindow
         if (customOpt != null && channelOpt == null) return ControlErrors.Usage("custom-file needs channel 'custom'.");
         if (presetShaders && presetsOpt == null) return ControlErrors.Usage("preset-shaders needs presets.");
         if (channelOpt == null && dllOpt == null && shadersOpt == null && presetsOpt == null && iniOpt == null)
-            return ControlReply.Success(ReShadeSettingsResult(card, false, customFiles, presetFiles, iniFiles));
+        {
+            var result = ReShadeSettingsResult(card, false, customFiles, presetFiles, iniFiles);
+            var path = card.InstallPath!;
+            if (await Task.Run(() => CrcgiService.InstalledV5Section(path) is { } section
+                    ? CrcgiQualityResult(section, CrcgiService.ReadPreset(path)) : null) is { } quality)
+                result["crcgi"] = quality;
+            return ControlReply.Success(result);
+        }
 
         // ── Check everything before changing anything ──
         string? channelItem = null;
@@ -237,6 +279,13 @@ public sealed partial class MainWindow
             return ControlReply.Success(result);
         });
     }
+
+    private static JsonObject CrcgiQualityResult(string section, string? text) => new()
+    {
+        ["effect"] = section,
+        ["cascades"] = CrcgiPreset.GetDefine(text, section, "CRCGI_CASCADES") ?? "default",
+        ["probeDensity"] = CrcgiPreset.GetDefine(text, section, "CRCGI_PROBE_DENSITY") ?? "default",
+    };
 
     private JsonObject ReShadeSettingsResult(GameCardViewModel card, bool changed, List<string> customFiles, List<string> presetFiles,
         List<string> iniFiles)

@@ -101,7 +101,8 @@ public static partial class McpServer
             case "rhi_reshade_settings":
             {
                 if (Missing("game") is { } error) return (null, InstallTimeout, error);
-                var options = Options("channel", "legacy-version", "custom-file", "dll-name", "shaders", "preset-shaders", "ini", "force");
+                var options = Options("channel", "legacy-version", "custom-file", "dll-name", "shaders", "preset-shaders", "ini", "force",
+                    "crcgi-cascades", "crcgi-probe-density");
                 AddList(ref options, "presets");
                 return (Request("reshade-settings", options), InstallTimeout, null);
             }
@@ -210,6 +211,8 @@ public static partial class McpServer
             ("dll-name", "string", "ReShade's file name in the game folder, or 'default'", false),
             ("shaders", "string", "'global', 'custom', 'off', shader pack IDs separated by commas (only these), or 'global+id1,id2' (the global packs plus these)", false),
             ("preset-shaders", "boolean", "With presets: also install the shader packs they need", false),
+            ("crcgi-cascades", "string", "CRCGI v5 only. Use 4, 5, 6, 7, 8 or default. Send CRCGI options separately from other changes.", false),
+            ("crcgi-probe-density", "string", "CRCGI v5 only. Use 100, 125, 150, 200 or default. Send CRCGI options separately from other changes.", false),
             ("ini", "string", "File from RHI's reshade-inis folder that replaces the game's ReShade.ini (the old one is kept as ReShade.ini.rhi-backup)", false),
             ("force", "boolean", "Go ahead when the change affects all Vulkan games or removes RenoDX / ReLimiter / Display Commander", false));
         AddListProperty(presets, "presets", "Preset .ini names from RHI's preset folder to copy into the game");
