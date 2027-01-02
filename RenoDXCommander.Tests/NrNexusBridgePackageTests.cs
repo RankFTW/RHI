@@ -272,6 +272,21 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     }
 
     [Theory]
+    [InlineData("Bridge/ReShade32.dll", 32)]
+    [InlineData("Bridge/renodx-dlss5-bridge.addon32", 32)]
+    [InlineData("Bridge/nexus-wgl32.dll", 32)]
+    [InlineData("Bridge/DX10/x86/nexus-dx10.dll", 32)]
+    [InlineData("Bridge/VulkanWSI/x86/nexus-vulkan-wsi32.dll", 32)]
+    [InlineData("NR-Nexus/gameinput/x86/GameInputRedist.dll", 32)]
+    [InlineData("NR-Nexus-Carrier/NR-Nexus/gameinput/x86/GameInputRawInputProxy.exe", 32)]
+    [InlineData("NR-Nexus-Carrier/NR-Nexus/gameinput/x64/GameInputRedist.dll", 64)]
+    [InlineData("NR-Nexus/gameinput/x64/GameInputRawInputProxy.exe", 64)]
+    [InlineData("Bridge/renodx-dlss5-bridge.addon64", 64)]
+    [InlineData("Bridge/nexus-carrier.exe", 64)]
+    public void ComponentBitsMatchNexusPackagePaths(string path, int expected) =>
+        Assert.Equal(expected, NrNexusBridgePackage.ComponentBits(path));
+
+    [Theory]
     [InlineData("missing")]
     [InlineData("damaged")]
     [InlineData("duplicate")]
