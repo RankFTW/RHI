@@ -388,7 +388,7 @@ void trackBox(Boxes &b, const Format &f, const Config &config, int track) {
                                 });
                             } else {
                                 int kbps = f.audioBitrateKbps > 0 ? f.audioBitrateKbps : 192;
-                                uint32_t bps = uint32_t(ch >= 6 ? (kbps <= 128 ? 192 : 384) : kbps) * 1000u;
+                                uint32_t bps = uint32_t(ch >= 6 ? (kbps <= 128 ? 320 : 480) : kbps) * 1000u;
                                 uint16_t asc = ch == 6 ? 0x11B0u : ch == 8 ? 0x11B8u : 0x1190u;
                                 b.box("mp4a", [&] {
                                     b.zero(6);

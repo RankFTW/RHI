@@ -47,4 +47,21 @@ int main() {
         }
         assert(abs(count - 60000 * period * rate / second) < 10);
     }
+
+    // Verify 5.1 AAC (6-channel) initializes and encodes without falling back to stereo.
+    winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    check_hresult(MFStartup(MF_VERSION));
+    for (int kbps : {128, 192}) {
+        Aac enc(1, L"aac", kbps, 6);
+        assert(!enc.isFlac);
+        assert(enc.channels == 6);
+        vector<int16_t> pcm(block * 6, 0);
+        int emitted = 0;
+        auto emit = [&](Packet &&) { ++emitted; };
+        for (int b = 0; b < 4; ++b)
+            enc.feed(pcm.data(), pcm.size(), b * block, emit);
+        enc.finish(emit);
+        assert(emitted > 0);
+    }
+    MFShutdown();
 }

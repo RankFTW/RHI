@@ -106,6 +106,39 @@ struct AudioTimeline {
         previous = read(int(frames) - 1);
     }
 };
+struct ProcessLoopbackActivator
+    : winrt::implements<ProcessLoopbackActivator, IActivateAudioInterfaceCompletionHandler, IAgileObject> {
+    HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HRESULT result = E_FAIL;
+    com_ptr<IAudioClient> client;
+    ~ProcessLoopbackActivator() {
+        if (ready)
+            CloseHandle(ready);
+    }
+    IFACEMETHODIMP ActivateCompleted(IActivateAudioInterfaceAsyncOperation *op) noexcept override {
+        com_ptr<IUnknown> unk;
+        HRESULT hr = op->GetActivateResult(&result, unk.put());
+        if (SUCCEEDED(hr) && SUCCEEDED(result) && unk)
+            unk.try_as(client);
+        else if (FAILED(hr))
+            result = hr;
+        SetEvent(ready);
+        return S_OK;
+    }
+};
+inline bool isSpatialSoundActive(IMMDevice *dev) {
+    com_ptr<ISpatialAudioClient> spatial;
+    if (FAILED(dev->Activate(__uuidof(ISpatialAudioClient), CLSCTX_INPROC_SERVER, nullptr, spatial.put_void())) ||
+        !spatial)
+        return false;
+    UINT32 maxDyn = 0;
+    return SUCCEEDED(spatial->GetMaxDynamicObjectCount(&maxDyn)) && maxDyn > 0;
+}
+inline DWORD speakerMaskForChannels(int ch) {
+    if (ch == 8) return 0x63Fu; // FL|FR|FC|LFE|BL|BR|SL|SR
+    if (ch == 6) return 0x3Fu;  // FL|FR|FC|LFE|BL|BR
+    return 0x3u;                // FL|FR
+}
 struct Input {
     AudioTimeline timeline;
     com_ptr<IAudioClient> client;
@@ -114,6 +147,62 @@ struct Input {
     Tick first = 0;
     int inputRate = 0, channels = 0, outChannels = 2, stride = 0, bits = 0;
     bool floating = false;
+    bool tryInitProcessLoopback(bool preserveSurround, int preferredChannels) {
+        AUDIOCLIENT_ACTIVATION_PARAMS params{};
+        params.ActivationType = AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK;
+        params.ProcessLoopbackParams.ProcessLoopbackMode = PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE;
+        params.ProcessLoopbackParams.TargetProcessId = GetCurrentProcessId();
+        PROPVARIANT ap{};
+        ap.vt = VT_BLOB;
+        ap.blob.cbSize = sizeof(params);
+        ap.blob.pBlobData = reinterpret_cast<BYTE *>(&params);
+
+        vector<int> candidates;
+        if (preserveSurround) {
+            if (preferredChannels >= 8) candidates.push_back(8);
+            if (preferredChannels >= 6) candidates.push_back(6);
+            if (candidates.empty()) { candidates.push_back(8); candidates.push_back(6); }
+        }
+        candidates.push_back(2);
+
+        for (int ch : candidates) {
+            auto handler = winrt::make_self<ProcessLoopbackActivator>();
+            com_ptr<IActivateAudioInterfaceAsyncOperation> op;
+            HRESULT hr = ActivateAudioInterfaceAsync(
+                VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, __uuidof(IAudioClient), &ap, handler.get(), op.put());
+            if (FAILED(hr))
+                return false;
+            if (WaitForSingleObject(handler->ready, 3000) != WAIT_OBJECT_0 ||
+                FAILED(handler->result) || !handler->client)
+                return false;
+
+            WAVEFORMATEXTENSIBLE wfx{};
+            wfx.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
+            wfx.Format.nChannels = WORD(ch);
+            wfx.Format.nSamplesPerSec = rate;
+            wfx.Format.wBitsPerSample = 32;
+            wfx.Format.nBlockAlign = WORD(ch * 4);
+            wfx.Format.nAvgBytesPerSec = rate * ch * 4;
+            wfx.Format.cbSize = sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX);
+            wfx.Samples.wValidBitsPerSample = 32;
+            wfx.dwChannelMask = speakerMaskForChannels(ch);
+            wfx.SubFormat = MFAudioFormat_Float;
+
+            hr = handler->client->Initialize(
+                AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, second / 4, 0, &wfx.Format, nullptr);
+            if (SUCCEEDED(hr)) {
+                client = handler->client;
+                inputRate = rate;
+                channels = ch;
+                outChannels = preserveSurround ? ch : 2;
+                stride = ch * 4;
+                bits = 32;
+                floating = true;
+                return true;
+            }
+        }
+        return false;
+    }
     Input(bool mic, const wstring &id, bool preserveSurround = false) {
         auto d = devices();
         com_ptr<IMMDevice> dev;
@@ -141,12 +230,39 @@ struct Input {
         floating = mix->wFormatTag == WAVE_FORMAT_IEEE_FLOAT ||
                    (mix->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
                     reinterpret_cast<WAVEFORMATEXTENSIBLE *>(mix)->SubFormat == MFAudioFormat_Float);
-        HRESULT hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, mic ? 0 : AUDCLNT_STREAMFLAGS_LOOPBACK,
-                                        second / 4, 0, mix, nullptr);
-        CoTaskMemFree(mix);
-        check(hr, L"WASAPI initialization");
-        if ((floating && bits != 32) || (bits != 16 && bits != 24 && bits != 32) || channels < 1 || !inputRate)
-            fail(L"capture_failed", L"Unsupported WASAPI sample format");
+
+        // Device-level WASAPI loopback returns silence when Windows Spatial Sound (e.g. Dolby Atmos
+        // for Home Theater / DTS:X) is active, and fails on non-PCM spatial endpoints. Use Process
+        // Loopback (tapping all audio pre-spatializer) in those cases.
+        bool usedProcessLoopback = false;
+        if (!mic && isSpatialSoundActive(dev.get())) {
+            CoTaskMemFree(mix);
+            mix = nullptr;
+            client = nullptr;
+            usedProcessLoopback = tryInitProcessLoopback(preserveSurround, channels);
+            if (!usedProcessLoopback) {
+                // Re-activate device loopback as fallback if Process Loopback is unavailable (e.g. older Windows 10)
+                check(dev->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, client.put_void()),
+                      L"WASAPI activation");
+                check_hresult(client->GetMixFormat(&mix));
+            }
+        }
+        if (!usedProcessLoopback) {
+            bool validFormat = !((floating && bits != 32) || (bits != 16 && bits != 24 && bits != 32) || channels < 1 || !inputRate);
+            HRESULT hr = validFormat
+                ? client->Initialize(AUDCLNT_SHAREMODE_SHARED, mic ? 0 : AUDCLNT_STREAMFLAGS_LOOPBACK,
+                                     second / 4, 0, mix, nullptr)
+                : AUDCLNT_E_UNSUPPORTED_FORMAT;
+            CoTaskMemFree(mix);
+            if (FAILED(hr) && !mic) {
+                client = nullptr;
+                usedProcessLoopback = tryInitProcessLoopback(preserveSurround, channels);
+                if (!usedProcessLoopback)
+                    check(hr, L"WASAPI initialization");
+            } else {
+                check(hr, L"WASAPI initialization");
+            }
+        }
         check_hresult(client->GetService(IID_PPV_ARGS(capture.put())));
         check(client->Start(), mic ? L"Microphone access" : L"Loopback capture");
     }
@@ -322,7 +438,7 @@ struct Aac {
             fail(L"no_encoder", L"Media Foundation AAC encoder unavailable");
         check_hresult(a.list[0]->ActivateObject(IID_PPV_ARGS(mft.put())));
         UINT bytesPerSec = ch >= 6
-            ? (bitrateKbps <= 128 ? 24000u : 48000u)
+            ? (bitrateKbps <= 128 ? 40000u : 60000u)
             : (bitrateKbps <= 128 ? 16000u : bitrateKbps <= 160 ? 20000u : 24000u);
         for (bool compressed : {false, true}) {
             auto mt = media(MFMediaType_Audio, compressed ? MFAudioFormat_AAC : MFAudioFormat_PCM);
@@ -330,13 +446,13 @@ struct Aac {
             mt->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate);
             mt->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16);
             mt->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, compressed ? bytesPerSec : UINT(rate * ch * 2));
-            if (ch > 2)
-                mt->SetUINT32(MF_MT_AUDIO_CHANNEL_MASK, channelMask(ch));
             if (compressed) {
                 mt->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 0);
-                mt->SetUINT32(MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, ch >= 6 ? 0x2Bu : 0x29u);
+                mt->SetUINT32(MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, ch >= 6 ? 0x2Au : 0x29u);
                 check(mft->SetOutputType(0, mt.get(), 0), L"AAC output", L"no_encoder");
             } else {
+                if (ch > 2)
+                    mt->SetUINT32(MF_MT_AUDIO_CHANNEL_MASK, channelMask(ch));
                 mt->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, ch * 2);
                 check(mft->SetInputType(0, mt.get(), 0), L"AAC input", L"no_encoder");
             }

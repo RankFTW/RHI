@@ -9,6 +9,8 @@
 
 ### Bug Fixes
 
+- **Fixed 5.1 surround AAC recordings falling back to stereo (#311).** Windows' Media Foundation AAC encoder requires profile level `0x2A`, no channel mask on the compressed output type, and valid 6-channel bitrates (320 / 480 kbps). 5.1 AAC now encodes in true 5.1 instead of silently dropping back to stereo.
+- **Fixed silent recordings when Dolby Atmos for Home Theater / Windows Spatial Sound is active (#311).** Standard device-level WASAPI loopback outputs silence when Spatial Sound is active; RHI now detects active Spatial Sound (or loopback init failures) and switches to Windows Process Loopback so games still record with audio while keeping Atmos enabled.
 - **Fixed swapped red and blue colours in SDR-tonemapped HDR screenshots (#322).** When taking an RHI screenshot on an HDR display with HDR recording set to **Tonemap to SDR** (or **Off**), WIC's PNG encoder silently negotiated `24bppRGB` to `24bppBGR`, swapping red and blue channels (turning skies orange and red objects blue). RHI now writes `24bppBGR` explicitly.
 
 ### Maintenance

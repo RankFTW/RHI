@@ -12,6 +12,8 @@
 #include <strmif.h>
 #include <codecapi.h>
 #include <audioclient.h>
+#include <audioclientactivationparams.h>
+#include <spatialaudioclient.h>
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <windows.graphics.capture.interop.h>
