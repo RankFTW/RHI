@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56438,
-  "generated": "2027-01-02T06:34:49Z",
+  "game_count": 56441,
+  "generated": "2027-01-02T12:30:40Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -13214,8 +13214,8 @@
     },
     "Atlantis: The Lost Empire - The Lost Games": {},
     "Atlantis: The Lost Empire – Trial by Fire": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "Atlantis: The Lost Tales": {
       "engine": "Spherical-VR"
@@ -15708,8 +15708,8 @@
     },
     "Ballance": {
       "steam_appid": 2000770,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Ballance\\Settings",
-      "engine": "Virtools"
+      "engine": "Virtools",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Ballance\\Settings"
     },
     "Ballance: The Return": {
       "steam_appid": 1186290
@@ -21025,7 +21025,9 @@
       "steam_appid": 2974160
     },
     "Blighten": {
-      "steam_appid": 4462580
+      "steam_appid": 4462580,
+      "engine": "Easy FPS Editor",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Blightmare": {
       "steam_appid": 859160
@@ -24114,9 +24116,10 @@
       "engine": "Mercury Engine (Brat Designs engine)"
     },
     "Breeders of the Nephelym: Alpha": {
+      "dx11": true,
       "steam_appid": 1161770,
-      "config_path": "%LOCALAPPDATA%\\OBF\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\BOTN\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Breeding Village": {
       "steam_appid": 1061490
@@ -38484,7 +38487,8 @@
       "engine": "XNA"
     },
     "Curse of the Crimson Stag": {
-      "steam_appid": 4669670
+      "steam_appid": 4669670,
+      "engine": "Unreal Engine 5"
     },
     "Curse of the Dead Gods": {
       "steam_appid": 1123770,
@@ -41811,8 +41815,8 @@
       "engine": "Cocos2d"
     },
     "Dead Man's Hand": {
-      "config_path": "<path-to-game>\\System\\*.ini",
-      "engine": "Unreal Engine 2"
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\System\\*.ini"
     },
     "Dead Man's Trail": {
       "steam_appid": 691210
@@ -51830,29 +51834,29 @@
       "steam_appid": 2088550
     },
     "Dying Light": {
-      "steam_appid": 239140,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\DyingLight\\out\\settings\\, %USERPROFILE%\\Documents\\Dying Light\\out\\settings\\",
-      "engine": "Chrome Engine"
+      "steam_appid": 239140,
+      "engine": "Chrome Engine",
+      "config_path": "%USERPROFILE%\\Documents\\DyingLight\\out\\settings\\, %USERPROFILE%\\Documents\\Dying Light\\out\\settings\\"
     },
     "Dying Light 2 Stay Human": {
-      "steam_appid": 534380,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Dying Light 2\\out\\settings\\",
-      "engine": "Chrome Engine"
+      "steam_appid": 534380,
+      "engine": "Chrome Engine",
+      "config_path": "%USERPROFILE%\\Documents\\Dying Light 2\\out\\settings\\"
     },
     "Dying Light: Bad Blood": {
-      "steam_appid": 766370,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 766370
     },
     "Dying Light: The Beast": {
-      "steam_appid": 3008130,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\dying light the beast\\out",
-      "engine": "Chrome Engine"
+      "steam_appid": 3008130,
+      "engine": "Chrome Engine",
+      "config_path": "%USERPROFILE%\\Documents\\dying light the beast\\out"
     },
     "Dying Star": {
       "steam_appid": 556840
@@ -58842,17 +58846,17 @@
       "engine": "Silk"
     },
     "Fahrenheit": {
-      "steam_appid": 9740,
       "dx9": true,
-      "config_path": "<path-to-game>\\Fahrenheit.ini",
-      "engine": "ICE"
+      "steam_appid": 9740,
+      "engine": "ICE",
+      "config_path": "<path-to-game>\\Fahrenheit.ini"
     },
     "Fahrenheit: Indigo Prophecy Remastered": {
-      "steam_appid": 312840,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\fahrenheit.ini",
-      "engine": "ICE"
+      "steam_appid": 312840,
+      "engine": "ICE",
+      "config_path": "<path-to-game>\\fahrenheit.ini"
     },
     "Fail to Win": {
       "steam_appid": 1147460
@@ -72720,17 +72724,17 @@
       "steam_appid": 1031290
     },
     "Grow Home": {
-      "steam_appid": 323320,
       "dx9": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Reflections\\Grow Home\\",
-      "engine": "Unity"
+      "steam_appid": 323320,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Reflections\\Grow Home\\"
     },
     "Grow Up": {
-      "steam_appid": 426790,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Reflections\\Grow Up\\",
-      "engine": "Unity"
+      "steam_appid": 426790,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Reflections\\Grow Up\\"
     },
     "Grow: Song of the Evertree": {
       "steam_appid": 1380420,
@@ -73194,8 +73198,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\GunGunPixies\\setting.ini"
     },
     "Gun Metal": {
-      "steam_appid": 267920,
       "dx9": true,
+      "steam_appid": 267920,
       "config_path": "<path-to-game>\\data\\persist.dat"
     },
     "Gun Miner": {
@@ -81850,10 +81854,10 @@
       "steam_appid": 701410
     },
     "I Am Alive": {
-      "steam_appid": 214250,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\IAmAlive\\Save\\IAA_Profile\\profile.sav, <path-to-game>\\src\\System\\UserSettings.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 214250,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%USERPROFILE%\\Documents\\IAmAlive\\Save\\IAA_Profile\\profile.sav, <path-to-game>\\src\\System\\UserSettings.ini"
     },
     "I Am Bread": {
       "steam_appid": 327890,
@@ -93332,6 +93336,10 @@
     "Late'O'Clock": {
       "steam_appid": 964180
     },
+    "Latent: Fragment 01": {
+      "steam_appid": 5623160,
+      "engine": "Unreal Engine 5"
+    },
     "Later": {
       "steam_appid": 1184720
     },
@@ -99844,10 +99852,14 @@
       "engine": "Unreal Engine 4"
     },
     "Maelstrom: The Battle for Earth Begins": {
-      "steam_appid": 11560,
       "dx9": true,
-      "config_path": "<path-to-game>/Game.ini",
-      "engine": "Vista Game Engine"
+      "steam_appid": 11560,
+      "engine": "Vista Game Engine",
+      "config_path": "<path-to-game>/Game.ini"
+    },
+    "Maelstrom: The Battle for Earth Begins Enhanced": {
+      "dx9": true,
+      "steam_appid": 3666300
     },
     "Maestro": {
       "steam_appid": 2701700,
@@ -101857,22 +101869,22 @@
       "engine": "Unreal Engine 4"
     },
     "Marvel's Spider-Man 2": {
-      "steam_appid": 2651280,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man 2",
-      "engine": "Insomniac Engine"
+      "steam_appid": 2651280,
+      "engine": "Insomniac Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man 2"
     },
     "Marvel's Spider-Man Remastered": {
-      "steam_appid": 1817070,
       "dx12": true,
-      "config_path": "%APPDATA%\\Insomniac Games\\Marvel's Spider-Man Remastered\\crs\\settings.dat, %USERPROFILE%\\Documents\\Marvel's Spider-Man Remastered\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man Remastered\\",
-      "engine": "Insomniac Engine"
+      "steam_appid": 1817070,
+      "engine": "Insomniac Engine",
+      "config_path": "%APPDATA%\\Insomniac Games\\Marvel's Spider-Man Remastered\\crs\\settings.dat, %USERPROFILE%\\Documents\\Marvel's Spider-Man Remastered\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man Remastered\\"
     },
     "Marvel's Spider-Man: Miles Morales": {
-      "steam_appid": 1817190,
       "dx12": true,
-      "config_path": "%APPDATA%\\Insomniac Games\\Marvel's Spider-Man Miles Morales\\crs, %USERPROFILE%\\Documents\\Marvel's Spider-Man Miles Morales\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man Miles Morales",
-      "engine": "Insomniac Engine"
+      "steam_appid": 1817190,
+      "engine": "Insomniac Engine",
+      "config_path": "%APPDATA%\\Insomniac Games\\Marvel's Spider-Man Miles Morales\\crs, %USERPROFILE%\\Documents\\Marvel's Spider-Man Miles Morales\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Marvel's Spider-Man Miles Morales"
     },
     "Marvel: Ultimate Alliance": {
       "dx9": true,
@@ -121728,6 +121740,7 @@
     "Parker & Lane: Twisted Minds": {
       "steam_appid": 739170
     },
+    "Parker Brothers Classic Card Games": {},
     "Parking 3D": {
       "steam_appid": 1051300
     },
@@ -145267,10 +145280,10 @@
       "engine": "Unity"
     },
     "Shadowrun: Hong Kong": {
-      "steam_appid": 346940,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Harebrained Schemes\\SRHK",
-      "engine": "Unity"
+      "steam_appid": 346940,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Harebrained Schemes\\SRHK"
     },
     "Shadows": {
       "steam_appid": 563380
@@ -147612,13 +147625,13 @@
     },
     "Silverball": {},
     "Silverfall": {
-      "steam_appid": 4420,
       "dx9": true,
+      "steam_appid": 4420,
       "engine": "Gamebryo"
     },
     "Silverfall: Earth Awakening": {
-      "steam_appid": 4470,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 4470
     },
     "Silverload": {},
     "Silverworld": {
@@ -147870,13 +147883,13 @@
       "steam_appid": 1115040
     },
     "Sine Mora": {
-      "steam_appid": 207040,
       "dx9": true,
+      "steam_appid": 207040,
       "config_path": "<Steam-folder>/userdata/<user-id>/207040/remote/Sine Mora.cfg"
     },
     "Sine Mora EX": {
-      "steam_appid": 606730,
       "dx9": true,
+      "steam_appid": 606730,
       "config_path": "<path-to-game>\\*.settings"
     },
     "Sine Requie: Snake Eyes": {
@@ -155430,9 +155443,8 @@
       "steam_appid": 615270
     },
     "Star Raiders": {
-      "steam_appid": 9970,
       "dx9": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\9970\\local\\StarRaiders1\\PRO-DATA.DAT"
+      "steam_appid": 9970
     },
     "Star Rangers": {},
     "Star Rangers (2017)": {
@@ -158708,8 +158720,8 @@
       "engine": "Unreal Engine 5"
     },
     "Stronghold Crusader": {
-      "steam_appid": 40970,
       "opengl": true,
+      "steam_appid": 40970,
       "config_path": "%USERPROFILE%\\Documents\\Stronghold Crusader\\crusader.cfg, %USERPROFILE%\\Documents\\Stronghold Crusader Extreme\\crusader.cfg"
     },
     "Stronghold Crusader 2": {
@@ -179872,8 +179884,8 @@
       "config_path": "<path-to-game>\\TopSpin"
     },
     "Top Spin 2": {
-      "steam_appid": 7810,
       "dx9": true,
+      "steam_appid": 7810,
       "config_path": "%LOCALAPPDATA%\\Aspyr\\Top Spin 2"
     },
     "Top Torch": {
@@ -181104,51 +181116,51 @@
     "Track Attack": {},
     "TrackMania (2003)": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx"
     },
     "TrackMania 2: Canyon": {
       "steam_appid": 228760,
-      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config"
     },
     "TrackMania 2: Stadium": {
-      "steam_appid": 232910,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config",
-      "engine": "GameBox"
+      "steam_appid": 232910,
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config"
     },
     "TrackMania 2: Valley": {
       "steam_appid": 243360,
-      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config\\Default.SystemConfig.Gbx",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config\\Default.SystemConfig.Gbx"
     },
     "TrackMania Nations": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx"
     },
     "TrackMania Nations Forever": {
-      "steam_appid": 11020,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\TrackMania\\Config\\",
-      "engine": "GameBox"
+      "steam_appid": 11020,
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\TrackMania\\Config\\"
     },
     "TrackMania Sunrise": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx"
     },
     "TrackMania United": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "<path-to-game>\\Default.SystemConfig.Gbx"
     },
     "TrackMania United Forever": {
-      "steam_appid": 7200,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\TrackMania\\Config\\",
-      "engine": "GameBox"
+      "steam_appid": 7200,
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\TrackMania\\Config\\"
     },
     "TrackRacing Online": {
       "dx11": true,
@@ -181169,13 +181181,13 @@
     },
     "Trackmania 2: Lagoon": {
       "steam_appid": 600720,
-      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\ManiaPlanet\\Config"
     },
     "Trackmania Turbo": {
       "steam_appid": 375900,
-      "config_path": "%USERPROFILE%\\Documents\\TrackmaniaTurbo\\",
-      "engine": "GameBox"
+      "engine": "GameBox",
+      "config_path": "%USERPROFILE%\\Documents\\TrackmaniaTurbo\\"
     },
     "Tracks - The Train Set Game": {
       "steam_appid": 657240,
@@ -181291,10 +181303,10 @@
       "engine": "Falcom Developer Kit"
     },
     "Trails in the Sky 2nd Chapter": {
-      "steam_appid": 4225980,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\Trails in the Sky 2nd Chapter\\setting.json",
-      "engine": "Falcom Developer Kit"
+      "steam_appid": 4225980,
+      "engine": "Falcom Developer Kit",
+      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\Trails in the Sky 2nd Chapter\\setting.json"
     },
     "Trails of the Black Sun": {
       "steam_appid": 1152940
@@ -198092,8 +198104,8 @@
     },
     "Zapper: One Wicked Cricket": {
       "steam_appid": 2766060,
-      "config_path": "<path-to-game>\\zapper.dat",
-      "engine": "BlitzTech"
+      "engine": "BlitzTech",
+      "config_path": "<path-to-game>\\zapper.dat"
     },
     "Zarvot": {
       "steam_appid": 992930
