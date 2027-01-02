@@ -234,6 +234,10 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             ["NR-Nexus/DEPENDENCIES.json"] = [2],
             ["NR-Nexus/nexus-temporal.dll"] = Pe("nexus-temporal.dll", productVersion: version),
             [Nr] = Pe("nvngx_dlssnr.dll", productVersion: version),
+            ["NR-Nexus/gameinput/x86/GameInputRedist.dll"] = Pe("GameInputRedist.dll", x86: fault != "gameinput-x86-bits"),
+            ["NR-Nexus/gameinput/x64/GameInputRedist.dll"] = Pe("GameInputRedist.dll", x86: fault == "gameinput-x64-bits"),
+            ["NR-Nexus/gameinput/x86/GameInputRawInputProxy.exe"] = Pe("GameInputRawInputProxy.exe", x86: fault != "gameinput-proxy-x86-bits"),
+            ["NR-Nexus/gameinput/x64/GameInputRawInputProxy.exe"] = Pe("GameInputRawInputProxy.exe", x86: fault == "gameinput-proxy-x64-bits"),
             ["NR-Nexus/licenses/RenoFX/LICENSE"] = [3],
             ["NR-Nexus/licenses/temporal/NVIDIA-VFG/Notice.txt"] = [4],
         };
@@ -268,6 +272,21 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     }
 
     [Theory]
+    [InlineData("Bridge/ReShade32.dll", 32)]
+    [InlineData("Bridge/renodx-dlss5-bridge.addon32", 32)]
+    [InlineData("Bridge/nexus-wgl32.dll", 32)]
+    [InlineData("Bridge/DX10/x86/nexus-dx10.dll", 32)]
+    [InlineData("Bridge/VulkanWSI/x86/nexus-vulkan-wsi32.dll", 32)]
+    [InlineData("NR-Nexus/gameinput/x86/GameInputRedist.dll", 32)]
+    [InlineData("NR-Nexus-Carrier/NR-Nexus/gameinput/x86/GameInputRawInputProxy.exe", 32)]
+    [InlineData("NR-Nexus-Carrier/NR-Nexus/gameinput/x64/GameInputRedist.dll", 64)]
+    [InlineData("NR-Nexus/gameinput/x64/GameInputRawInputProxy.exe", 64)]
+    [InlineData("Bridge/renodx-dlss5-bridge.addon64", 64)]
+    [InlineData("Bridge/nexus-carrier.exe", 64)]
+    public void ComponentBitsMatchNexusPackagePaths(string path, int expected) =>
+        Assert.Equal(expected, NrNexusBridgePackage.ComponentBits(path));
+
+    [Theory]
     [InlineData("missing")]
     [InlineData("damaged")]
     [InlineData("duplicate")]
@@ -285,6 +304,10 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     [InlineData("export")]
     [InlineData("forward")]
     [InlineData("bits")]
+    [InlineData("gameinput-x86-bits")]
+    [InlineData("gameinput-x64-bits")]
+    [InlineData("gameinput-proxy-x86-bits")]
+    [InlineData("gameinput-proxy-x64-bits")]
     public void BadKitDoesNotPublishEitherStage(string fault)
     {
         var assets = Make(fault);

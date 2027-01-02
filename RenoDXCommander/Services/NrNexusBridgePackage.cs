@@ -447,10 +447,16 @@ internal sealed class NrNexusBridgePackage(HttpClient http, string data, Action<
         return false;
     }
 
+    // Match NR Nexus Bridge Inspect.ps1 Get-BridgeComponentBits for payload paths.
+    internal static int ComponentBits(string name) =>
+        name.StartsWith("x86/", StringComparison.Ordinal) || name.Contains("/x86/", StringComparison.Ordinal) ||
+        name.EndsWith(".addon32", StringComparison.Ordinal) || name is "ReShade32.dll" or "nexus-wgl32.dll" ||
+        name.EndsWith("/ReShade32.dll", StringComparison.Ordinal) || name.EndsWith("/nexus-wgl32.dll", StringComparison.Ordinal)
+            ? 32 : 64;
+
     private static void CheckImage(string name, string path, string version, bool integratedHost)
     {
-        bool x86 = name is "Bridge/ReShade32.dll" or "Bridge/renodx-dlss5-bridge.addon32" or "Bridge/nexus-wgl32.dll"
-            || name.StartsWith("Bridge/DX10/x86/", StringComparison.Ordinal) || name.StartsWith("Bridge/VulkanWSI/x86/", StringComparison.Ordinal);
+        bool x86 = ComponentBits(name) == 32;
         bool dll = !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         using var stream = File.OpenRead(path);
         try
