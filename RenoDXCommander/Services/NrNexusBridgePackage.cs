@@ -450,7 +450,8 @@ internal sealed class NrNexusBridgePackage(HttpClient http, string data, Action<
     private static void CheckImage(string name, string path, string version, bool integratedHost)
     {
         bool x86 = name is "Bridge/ReShade32.dll" or "Bridge/renodx-dlss5-bridge.addon32" or "Bridge/nexus-wgl32.dll"
-            || name.StartsWith("Bridge/DX10/x86/", StringComparison.Ordinal) || name.StartsWith("Bridge/VulkanWSI/x86/", StringComparison.Ordinal);
+            || name.StartsWith("Bridge/DX10/x86/", StringComparison.Ordinal) || name.StartsWith("Bridge/VulkanWSI/x86/", StringComparison.Ordinal)
+            || name is "NR-Nexus/gameinput/x86/GameInputRedist.dll" or "NR-Nexus/gameinput/x86/GameInputRawInputProxy.exe";
         bool dll = !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         using var stream = File.OpenRead(path);
         try

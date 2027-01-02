@@ -234,6 +234,10 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
             ["NR-Nexus/DEPENDENCIES.json"] = [2],
             ["NR-Nexus/nexus-temporal.dll"] = Pe("nexus-temporal.dll", productVersion: version),
             [Nr] = Pe("nvngx_dlssnr.dll", productVersion: version),
+            ["NR-Nexus/gameinput/x86/GameInputRedist.dll"] = Pe("GameInputRedist.dll", x86: fault != "gameinput-x86-bits"),
+            ["NR-Nexus/gameinput/x64/GameInputRedist.dll"] = Pe("GameInputRedist.dll", x86: fault == "gameinput-x64-bits"),
+            ["NR-Nexus/gameinput/x86/GameInputRawInputProxy.exe"] = Pe("GameInputRawInputProxy.exe", x86: fault != "gameinput-proxy-x86-bits"),
+            ["NR-Nexus/gameinput/x64/GameInputRawInputProxy.exe"] = Pe("GameInputRawInputProxy.exe", x86: fault == "gameinput-proxy-x64-bits"),
             ["NR-Nexus/licenses/RenoFX/LICENSE"] = [3],
             ["NR-Nexus/licenses/temporal/NVIDIA-VFG/Notice.txt"] = [4],
         };
@@ -285,6 +289,10 @@ public sealed partial class NrNexusBridgePackageTests(ITestOutputHelper output) 
     [InlineData("export")]
     [InlineData("forward")]
     [InlineData("bits")]
+    [InlineData("gameinput-x86-bits")]
+    [InlineData("gameinput-x64-bits")]
+    [InlineData("gameinput-proxy-x86-bits")]
+    [InlineData("gameinput-proxy-x64-bits")]
     public void BadKitDoesNotPublishEitherStage(string fault)
     {
         var assets = Make(fault);
