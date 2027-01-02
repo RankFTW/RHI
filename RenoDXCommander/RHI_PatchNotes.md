@@ -5,6 +5,16 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.11 Beta
+
+### Bug Fixes
+
+- **Fixed swapped red and blue colours in SDR-tonemapped HDR screenshots (#322).** When taking an RHI screenshot on an HDR display with HDR recording set to **Tonemap to SDR** (or **Off**), WIC's PNG encoder silently negotiated `24bppRGB` to `24bppBGR`, swapping red and blue channels (turning skies orange and red objects blue). RHI now writes `24bppBGR` explicitly.
+
+### Maintenance
+
+- **Manifest-defined extra Luma mods (`lumaExtraMods`).** `manifest-v2.json` can now register third-party Luma mods (e.g. Nexus Mods releases) before they appear on the Luma Framework wiki. Once a game is added to the Luma wiki, the wiki entry takes over automatically without duplicates.
+
 ## v2.9.7.10
 
 **Help improve RHI Recording — share your logs!** Recording has had a big overhaul in this update, and seeing real session logs from different GPUs (NVIDIA, AMD, Intel) and games makes a huge difference to tuning it further. After you make a recording or save an Instant Replay, please grab your latest `session_*.txt` from **Settings → Backup, Data & Tools → Open logs folder** and drop it in Discord or GitHub — even if everything worked great!

@@ -405,7 +405,7 @@ public partial class MainViewModel
                         var lumaRelTask = _lumaService.FetchReleasesModsAsync();
                         var wikiLuma = await lumaTask;
                         var relLuma  = await lumaRelTask;
-                        _lumaMods = LumaService.MergeLumaMods(wikiLuma, relLuma);
+                        _lumaMods = LumaService.MergeLumaMods(wikiLuma, relLuma, _manifest?.LumaExtraMods);
                         var currentLumaMods = _lumaMods.Select(m => m.Name).ToList();
                         _crashReporter.Log($"[MainViewModel] Periodic Luma mods check: {currentLumaMods.Count} mods");
                         var newLumaMods = _seenLumaModsService.GetNewMods(currentLumaMods);

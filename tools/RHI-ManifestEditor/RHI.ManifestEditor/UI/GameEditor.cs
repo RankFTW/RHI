@@ -215,6 +215,7 @@ public sealed class GameEditor
         FieldKind.Choice => ChoiceControl(f),
         FieldKind.Note => NoteControl(f),
         FieldKind.Link => LinkControl(f),
+        FieldKind.LumaExtraMod => LumaExtraModControl(f),
         FieldKind.DllNames => DllControl(f),
         FieldKind.KeyValues => KeyValuesControl(f),
         FieldKind.IniSections => IniSectionsControl(f),
@@ -348,6 +349,48 @@ public sealed class GameEditor
         var url = MemberBox(f.Key, "url", "Page to open, e.g. https://www.nexusmods.com/...");
         var label = MemberBox(f.Key, "label", "Button text, e.g. Get on Nexus");
         return Ui.V(8, url, label);
+    }
+
+    private UIElement LumaExtraModControl(GameField f)
+    {
+        var author = MemberBox(f.Key, "author", "Author (optional)");
+        var status = MemberBox(f.Key, "status", "Status (default: ✅)");
+        var topRow = new Grid { ColumnSpacing = 8 };
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        topRow.Children.Add(author);
+        Grid.SetColumn(status, 1);
+        topRow.Children.Add(status);
+
+        var nexus = MemberBox(f.Key, "nexusUrl", "Nexus Mods URL (e.g. https://www.nexusmods.com/.../mods/13)");
+        var download = MemberBox(f.Key, "downloadUrl", "Direct download URL (optional, .zip)");
+        var discord = MemberBox(f.Key, "discordUrl", "Discord URL (optional)");
+        var specialNotes = MemberBox(f.Key, "specialNotes", "Special notes (optional)", multiline: true);
+        var featureNotes = MemberBox(f.Key, "featureNotes", "Feature notes (optional)", multiline: true);
+
+        var dgCheck = new CheckBox
+        {
+            Content = "Requires dgVoodoo2",
+            IsChecked = Doc.Get(f.Key, _game, "requiresDgVoodoo") is { AsBool: true },
+        };
+        dgCheck.Click += (_, _) =>
+        {
+            bool on = dgCheck.IsChecked == true;
+            _host.Apply(() =>
+            {
+                if (on) Doc.Set(P(f.Key, _game), "requiresDgVoodoo", "true");
+                else Doc.RemoveAndPrune(P(f.Key, _game), "requiresDgVoodoo");
+            });
+        };
+        var dgVer = MemberBox(f.Key, "dgVoodooVersion", "dgVoodoo2 version (optional, e.g. 2.87.3)");
+        var dgRow = new Grid { ColumnSpacing = 8 };
+        dgRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        dgRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        dgRow.Children.Add(dgCheck);
+        Grid.SetColumn(dgVer, 1);
+        dgRow.Children.Add(dgVer);
+
+        return Ui.V(8, topRow, nexus, download, discord, specialNotes, featureNotes, dgRow);
     }
 
     private UIElement DllControl(GameField f)

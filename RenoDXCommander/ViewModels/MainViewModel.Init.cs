@@ -596,8 +596,9 @@ public partial class MainViewModel
             {
                 var wikiLuma  = lumaTask.IsCompletedSuccessfully ? await lumaTask : new();
                 var relLuma   = lumaRelTask.IsCompletedSuccessfully ? await lumaRelTask : new();
-                _lumaMods = LumaService.MergeLumaMods(wikiLuma, relLuma);
-                _crashReporter.Log($"[MainViewModel.InitializeAsync] Luma mods: {wikiLuma.Count} wiki + {relLuma.Count} releases = {_lumaMods.Count} merged");
+                var extraLuma = _manifest?.LumaExtraMods;
+                _lumaMods = LumaService.MergeLumaMods(wikiLuma, relLuma, extraLuma);
+                _crashReporter.Log($"[MainViewModel.InitializeAsync] Luma mods: {wikiLuma.Count} wiki + {relLuma.Count} releases + {extraLuma?.Count ?? 0} manifest = {_lumaMods.Count} merged");
             }
             catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] Luma mods deserialization failed — {ex.Message}"); _lumaMods = new(); }
             try { _lumaGenericEntries = lumaUeTask.IsCompletedSuccessfully ? await lumaUeTask : new(StringComparer.OrdinalIgnoreCase); } catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] Luma UE entries failed — {ex.Message}"); _lumaGenericEntries = new(StringComparer.OrdinalIgnoreCase); }

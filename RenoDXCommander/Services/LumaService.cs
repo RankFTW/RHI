@@ -1577,7 +1577,10 @@ public class LumaService : ILumaService
     /// 3. No wiki entry → add release asset as new LumaMod
     /// Matching uses NormalizeForLookup for fuzzy name comparison.
     /// </summary>
-    public static List<LumaMod> MergeLumaMods(List<LumaMod> wikiMods, List<LumaMod> releaseMods)
+    public static List<LumaMod> MergeLumaMods(
+        List<LumaMod> wikiMods,
+        List<LumaMod> releaseMods,
+        Dictionary<string, LumaExtraModEntry>? manifestExtraMods = null)
     {
         // Build lookup from normalized name → release mod
         var releaseByNorm = new Dictionary<string, LumaMod>(StringComparer.OrdinalIgnoreCase);
@@ -1631,11 +1634,46 @@ public class LumaService : ILumaService
         {
             var norm = NormalizeForMerge(rm.Name);
             if (!wikiNorms.Contains(norm))
+            {
+                wikiNorms.Add(norm);
                 merged.Add(rm);
+            }
+        }
+
+        // Case 4: manifest-defined extra Luma mods (e.g. Nexus Mods releases not yet on the Luma wiki).
+        // Wiki and GitHub release entries always win on conflict.
+        if (manifestExtraMods != null)
+        {
+            foreach (var (name, entry) in manifestExtraMods)
+            {
+                if (string.IsNullOrWhiteSpace(name) || entry == null) continue;
+                if (string.IsNullOrWhiteSpace(entry.DownloadUrl)
+                    && string.IsNullOrWhiteSpace(entry.NexusUrl)
+                    && string.IsNullOrWhiteSpace(entry.DiscordUrl))
+                    continue;
+                var norm = NormalizeForMerge(name);
+                if (string.IsNullOrEmpty(norm) || wikiNorms.Contains(norm)) continue;
+                wikiNorms.Add(norm);
+                merged.Add(ToLumaMod(name, entry));
+            }
         }
 
         return merged;
     }
+
+    public static LumaMod ToLumaMod(string name, LumaExtraModEntry entry) => new()
+    {
+        Name             = name,
+        Author           = entry.Author ?? "",
+        DownloadUrl      = string.IsNullOrWhiteSpace(entry.DownloadUrl) ? null : entry.DownloadUrl.Trim(),
+        NexusUrl         = string.IsNullOrWhiteSpace(entry.NexusUrl) ? null : entry.NexusUrl.Trim(),
+        DiscordUrl       = string.IsNullOrWhiteSpace(entry.DiscordUrl) ? null : entry.DiscordUrl.Trim(),
+        Status           = string.IsNullOrWhiteSpace(entry.Status) ? "✅" : entry.Status.Trim(),
+        SpecialNotes     = string.IsNullOrWhiteSpace(entry.SpecialNotes) ? null : entry.SpecialNotes.Trim(),
+        FeatureNotes     = string.IsNullOrWhiteSpace(entry.FeatureNotes) ? null : entry.FeatureNotes.Trim(),
+        RequiresDgVoodoo = entry.RequiresDgVoodoo == true,
+        DgVoodooVersion  = string.IsNullOrWhiteSpace(entry.DgVoodooVersion) ? null : entry.DgVoodooVersion.Trim(),
+    };
 
     private static string StripBracketed(string name)
         => System.Text.RegularExpressions.Regex.Replace(name, @"\s*\([^)]*\)", "").Trim();

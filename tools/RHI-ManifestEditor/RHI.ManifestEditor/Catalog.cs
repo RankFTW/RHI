@@ -16,6 +16,8 @@ public enum FieldKind
     Note,
     /// <summary>Dictionary game → { url, label }.</summary>
     Link,
+    /// <summary>Dictionary game → LumaExtraModEntry (author, nexusUrl, downloadUrl, ...).</summary>
+    LumaExtraMod,
     /// <summary>Dictionary game → { reshade, dc }.</summary>
     DllNames,
     /// <summary>Dictionary game → { key: value }.</summary>
@@ -137,6 +139,8 @@ public static class Catalog
         {
             new() { Key = "lumaNameOverrides", Kind = FieldKind.Text, Label = "Luma name",
                 Help = "Use when the name RHI detects differs from the name in Luma's mod list." },
+            new() { Key = "lumaExtraMods", Kind = FieldKind.LumaExtraMod, Label = "Extra Luma mod (not on wiki)",
+                Help = "Adds a third-party Luma mod (e.g. Nexus Mods) not yet on the Luma Framework wiki. Wiki and GitHub release entries always win once added. Needs at least one URL (Nexus, Download, or Discord)." },
             new() { Key = "lumaRequiresDgVoodoo", Kind = FieldKind.Flag, Label = "Luma needs dgVoodoo2",
                 Help = "For DirectX 9 games: RHI installs dgVoodoo2 (D3D9.dll + dgVoodoo.conf) with Luma." },
         }),

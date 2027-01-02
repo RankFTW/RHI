@@ -38,6 +38,7 @@ paths:
 | `blacklist` | Removes non-game apps from detection |
 | `wikiNameOverrides` | Maps detected name → RenoDX wiki name |
 | `lumaNameOverrides` | Maps detected name → Luma wiki name (checked before wikiNameOverrides) |
+| `lumaExtraMods` | Dict game → `{ author, downloadUrl, nexusUrl, discordUrl, status, specialNotes, featureNotes, requiresDgVoodoo, dgVoodooVersion }` — injects Luma mods not yet on the Luma wiki; wiki/release entries always win on conflict |
 | `forceExternalOnly` | Redirects install to external URL (Nexus, Discord) |
 | `authorOverrides` | Forces mod author display name |
 | `donationUrls` | Maps author names → Ko-fi links |

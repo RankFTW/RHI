@@ -102,7 +102,9 @@ inline ScreenshotResult encodeRegionToPng(
         }
         check(frame->WritePixels(UINT(h), UINT(stride), UINT(buf.size()), buf.data()), L"Write HDR PNG pixels");
     } else if (isFloat16) {
-        WICPixelFormatGUID pf = GUID_WICPixelFormat24bppRGB;
+        // WIC's PNG encoder does not support 24bppRGB (it silently negotiates it to 24bppBGR);
+        // request 24bppBGR explicitly and write B, G, R so red and blue are never swapped.
+        WICPixelFormatGUID pf = GUID_WICPixelFormat24bppBGR;
         check(frame->SetPixelFormat(&pf), L"Set SDR PNG format");
         size_t stride = size_t(w) * 3;
         vector<uint8_t> buf(stride * size_t(h));
@@ -116,14 +118,18 @@ inline ScreenshotResult encodeRegionToPng(
                     halfToFloat(src[col * 4 + 1]),
                     halfToFloat(src[col * 4 + 2]),
                 };
+                uint8_t out[3];
                 for (int c = 0; c < 3; ++c) {
                     float v = rgb[c];
                     if (tonemap) {
                         float t = max(v, 0.f) * 0.4f;
                         v = (t * (2.51f * t + 0.03f)) / (t * (2.43f * t + 0.59f) + 0.14f);
                     }
-                    dst[col * 3 + c] = srgbByte(v);
+                    out[c] = srgbByte(v);
                 }
+                dst[col * 3 + 0] = out[2]; // B
+                dst[col * 3 + 1] = out[1]; // G
+                dst[col * 3 + 2] = out[0]; // R
             }
         }
         check(frame->WritePixels(UINT(h), UINT(stride), UINT(buf.size()), buf.data()), L"Write tonemapped PNG pixels");

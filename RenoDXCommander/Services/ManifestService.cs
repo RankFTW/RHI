@@ -268,6 +268,7 @@ public class ManifestService : IManifestService
         if (m.WikiStatusOverrides != null)      m.WikiStatusOverrides      = ToNormalizedDict(m.WikiStatusOverrides);
         if (m.SnapshotOverrides != null)        m.SnapshotOverrides        = ToNormalizedDict(m.SnapshotOverrides);
         if (m.LumaGameNotes != null)            m.LumaGameNotes            = ToNormalizedDict(m.LumaGameNotes);
+        if (m.LumaExtraMods != null)            m.LumaExtraMods            = ToNormalizedDict(m.LumaExtraMods);
         if (m.EngineOverrides != null)          m.EngineOverrides          = ToNormalizedDict(m.EngineOverrides);
         if (m.DllNameOverrides != null)         m.DllNameOverrides         = ToNormalizedDict(m.DllNameOverrides);
         if (m.RtxEncoreDllNames != null)        m.RtxEncoreDllNames        = ToNormalizedDict(m.RtxEncoreDllNames);

@@ -880,6 +880,25 @@ public partial class MainViewModel
                 return lm;
             }
         }
+
+        // 3. Cache-phase fallback: before _lumaMods has finished fetching, check manifest.LumaExtraMods directly.
+        if (manifest?.LumaExtraMods != null && manifest.LumaExtraMods.Count > 0)
+        {
+            if (manifest.LumaExtraMods.TryGetValue(gameName, out var extraDirect) && extraDirect != null)
+            {
+                var lm = LumaService.ToLumaMod(gameName, extraDirect);
+                if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+            }
+            foreach (var kv in manifest.LumaExtraMods)
+            {
+                if (kv.Value == null) continue;
+                if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm)
+                {
+                    var lm = LumaService.ToLumaMod(kv.Key, kv.Value);
+                    if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+                }
+            }
+        }
         return null;
     }
 

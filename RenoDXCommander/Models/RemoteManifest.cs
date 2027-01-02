@@ -105,6 +105,15 @@ public class RemoteManifest
     public Dictionary<string, GameNoteEntry>? LumaGameNotes { get; set; }
 
     /// <summary>
+    /// Extra Luma mods not yet listed on the Luma Framework wiki (e.g. third-party Nexus Mods
+    /// releases). Merged after wiki and GitHub release mods — wiki/release entries always win
+    /// on conflict so a game transitions cleanly once added to the wiki.
+    /// Key = game name.
+    /// </summary>
+    [JsonPropertyName("lumaExtraMods")]
+    public Dictionary<string, LumaExtraModEntry>? LumaExtraMods { get; set; }
+
+    /// <summary>
     /// Games in this list are unlinked from any fuzzy wiki match.
     /// They will fall through to the generic engine addon (Unreal or Unity)
     /// instead of being incorrectly associated with a named wiki mod.
@@ -814,4 +823,38 @@ public class ManifestFeatureFlags
     /// </summary>
     [JsonPropertyName("experimentalHidden")]
     public List<string>? ExperimentalHidden { get; set; }
+}
+
+/// <summary>
+/// Manifest-defined Luma mod entry for games not yet listed on the Luma Framework wiki
+/// (e.g. Nexus Mods or direct GitHub releases).
+/// </summary>
+public class LumaExtraModEntry
+{
+    [JsonPropertyName("author")]
+    public string? Author { get; set; }
+
+    [JsonPropertyName("downloadUrl")]
+    public string? DownloadUrl { get; set; }
+
+    [JsonPropertyName("nexusUrl")]
+    public string? NexusUrl { get; set; }
+
+    [JsonPropertyName("discordUrl")]
+    public string? DiscordUrl { get; set; }
+
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    [JsonPropertyName("specialNotes")]
+    public string? SpecialNotes { get; set; }
+
+    [JsonPropertyName("featureNotes")]
+    public string? FeatureNotes { get; set; }
+
+    [JsonPropertyName("requiresDgVoodoo")]
+    public bool? RequiresDgVoodoo { get; set; }
+
+    [JsonPropertyName("dgVoodooVersion")]
+    public string? DgVoodooVersion { get; set; }
 }

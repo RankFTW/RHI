@@ -38,6 +38,10 @@ Maps detected folder/store name → RenoDX wiki mod name. Fixes cases where Stea
 Maps detected game names → Luma completed-mods list entry names. Separate from wiki name overrides.
 - `MainViewModel.Install.Luma.MatchLumaGame()` → highest priority, before fuzzy matching
 
+### `lumaExtraMods` — `Dict<string, LumaExtraModEntry>`
+Injects third-party Luma mods (e.g. Nexus Mods or direct GitHub releases) that aren't yet listed on the Luma Framework wiki. Merged by `LumaService.MergeLumaMods()` after wiki and GitHub release mods — wiki/release entries always win on conflict so a game transitions cleanly once added to the wiki. Also checked as a cache-phase fallback in `MatchLumaGame()`.
+- Schema: `{ author, downloadUrl, nexusUrl, discordUrl, status, specialNotes, featureNotes, requiresDgVoodoo, dgVoodooVersion }` (at least one of `downloadUrl`, `nexusUrl`, or `discordUrl` is required; `status` defaults to `"✅"`).
+
 ### `installPathOverrides` — `Dict<string,string>`
 Defines the subpath within the detected install folder where mods should be deployed (e.g. `"bin\\x64"`).
 Supports pipe-separated candidates: `"Win64|WinGDK"` — tried in order, first existing wins.

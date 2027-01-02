@@ -19,7 +19,7 @@ public static class Checks
         "authorOverrides", "displayCommanderGameInfo", "dllNameOverrides", "dlssPathOverrides", "dxvkApiOverrides",
         "dxvkGameNotes", "emulatorGames", "engineHintOverrides", "engineIniFiles", "engineIniPathOverrides", "engineOverrides",
         "forceExternalOnly", "gacSymlinkGames", "gameNotes", "graphicsApiOverrides", "installPathMigrations",
-        "installPathOverrides", "installWarnings", "launchExeOverrides", "legacyReShadeVersions", "lumaGameInfo",
+        "installPathOverrides", "installWarnings", "launchExeOverrides", "legacyReShadeVersions", "lumaExtraMods", "lumaGameInfo",
         "lumaGameNotes", "lumaNameOverrides", "nexusUrlOverrides", "optiScalerGameInfo", "optiScalerWikiNames",
         "pcgwUrlOverrides", "pdUpscalerGames", "profileNameOverrides", "reframeworkGameInfo", "relimiterGameInfo",
         "renodxIniOverrides", "reshadeGameInfo", "reshadeIniOverrides", "rtxEncoreDllNames", "snapshotOverrides",
