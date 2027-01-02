@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56436,
-  "generated": "2027-01-01T18:30:02Z",
+  "game_count": 56437,
+  "generated": "2027-01-02T00:41:01Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -1868,16 +1868,16 @@
       "engine": "Unity"
     },
     "A Bird Story": {
-      "steam_appid": 327410,
       "opengl": true,
-      "config_path": "%APPDATA%\\A Bird Story\\",
-      "engine": "RPG Maker"
+      "steam_appid": 327410,
+      "engine": "RPG Maker",
+      "config_path": "%APPDATA%\\A Bird Story\\"
     },
     "A Bird Story (16:9 remaster)": {
-      "steam_appid": 327410,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\A Bird Story\\UserSettings.dat",
-      "engine": "Unity"
+      "steam_appid": 327410,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\A Bird Story\\UserSettings.dat"
     },
     "A Blind Legend": {
       "steam_appid": 437530,
@@ -6662,8 +6662,8 @@
     },
     "Alarm for Cobra 11: Nitro": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Config.ini, <path-to-game>\\CtrlMappings.ini",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "<path-to-game>\\Config.ini, <path-to-game>\\CtrlMappings.ini"
     },
     "Alaska": {
       "steam_appid": 800490
@@ -7214,8 +7214,8 @@
       "config_path": "%USERPROFILE%\\Documents\\AlienShooter2 Conscription Saves\\Saves\\_global.dat"
     },
     "Alien Shooter 2: Reloaded": {
-      "steam_appid": 33120,
       "dx9": true,
+      "steam_appid": 33120,
       "config_path": "%USERPROFILE%\\Documents\\AlienShooter2 Reloaded Saves\\Saves\\_global.dat"
     },
     "Alien Shooter 2: The Legend": {
@@ -7233,8 +7233,8 @@
       "config_path": "%USERPROFILE%\\Documents\\AlienShooter Revisited Saves\\"
     },
     "Alien Shooter: Vengeance": {
-      "steam_appid": 6290,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 6290
     },
     "Alien Simulator": {
       "steam_appid": 1160730
@@ -16576,12 +16576,12 @@
       "engine": "Unreal Engine 3"
     },
     "Batman: Arkham City": {
-      "steam_appid": 57400,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\WB Games\\Batman Arkham City GOTY\\BmGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 57400,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\WB Games\\Batman Arkham City GOTY\\BmGame\\Config\\"
     },
     "Batman: Arkham Knight": {
       "steam_appid": 208650,
@@ -17185,10 +17185,10 @@
       "steam_appid": 432280
     },
     "BattleTech": {
-      "steam_appid": 637090,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Harebrained Schemes\\BATTLETECH",
-      "engine": "Unity"
+      "steam_appid": 637090,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Harebrained Schemes\\BATTLETECH"
     },
     "BattleTime": {
       "steam_appid": 509600
@@ -21526,10 +21526,10 @@
       "steam_appid": 1009810
     },
     "Blood Knights": {
-      "steam_appid": 258220,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\BloodKnights\\settings.ini, <path-to-game>\\settings.ini",
-      "engine": "Fledge"
+      "steam_appid": 258220,
+      "engine": "Fledge",
+      "config_path": "%USERPROFILE%\\Documents\\BloodKnights\\settings.ini, <path-to-game>\\settings.ini"
     },
     "Blood Magic": {
       "steam_appid": 1072930
@@ -29444,10 +29444,10 @@
       "steam_appid": 1140020
     },
     "Ceville": {
-      "steam_appid": 23460,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ceville\\config.cfg",
-      "engine": "Ogre"
+      "steam_appid": 23460,
+      "engine": "Ogre",
+      "config_path": "%USERPROFILE%\\Documents\\Ceville\\config.cfg"
     },
     "Chai": {
       "steam_appid": 2094380,
@@ -36089,32 +36089,32 @@
       "engine": "3D Landscape Engine"
     },
     "Crash Time 2": {
-      "steam_appid": 11390,
       "dx9": true,
-      "config_path": "%PROGRAMDATA%\\Synetic\\BurningWheels",
-      "engine": "3D Landscape Engine"
+      "steam_appid": 11390,
+      "engine": "3D Landscape Engine",
+      "config_path": "%PROGRAMDATA%\\Synetic\\BurningWheels"
     },
     "Crash Time 3": {
-      "steam_appid": 33620,
       "dx9": true,
-      "config_path": "%PROGRAMDATA%\\Synetic\\HighwayNights",
-      "engine": "3D Landscape Engine"
+      "steam_appid": 33620,
+      "engine": "3D Landscape Engine",
+      "config_path": "%PROGRAMDATA%\\Synetic\\HighwayNights"
     },
     "Crash Time 4: The Syndicate": {
       "dx9": true,
-      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime4\\Config.ini",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime4\\Config.ini"
     },
     "Crash Time 5: Undercover": {
-      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime5",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime5"
     },
     "Crash Time: Undercover": {
-      "steam_appid": 1687700,
       "dx9": true,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Synetic\\CrashTime5\\Config.xml, %LOCALAPPDATA%\\Synetic\\CrashTime5\\CtrlMappings_*.xml",
-      "engine": "3D Landscape Engine"
+      "steam_appid": 1687700,
+      "engine": "3D Landscape Engine",
+      "config_path": "%LOCALAPPDATA%\\Synetic\\CrashTime5\\Config.xml, %LOCALAPPDATA%\\Synetic\\CrashTime5\\CtrlMappings_*.xml"
     },
     "Crash Wheels": {
       "steam_appid": 514920,
@@ -37177,8 +37177,8 @@
     },
     "Crookz - The Big Heist": {
       "steam_appid": 310490,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kalypso Media\\Crookz\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kalypso Media\\Crookz\\Config\\"
     },
     "Crop Dusta": {
       "steam_appid": 989120
@@ -48909,10 +48909,10 @@
       "engine": "Eclipse (BioWare)"
     },
     "Dragon Age: The Veilguard": {
-      "steam_appid": 1845910,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Dragon Age The Veilguard\\settings\\",
-      "engine": "Frostbite"
+      "steam_appid": 1845910,
+      "engine": "Frostbite",
+      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Dragon Age The Veilguard\\settings\\"
     },
     "Dragon Audit": {
       "steam_appid": 594380
@@ -49252,10 +49252,10 @@
       "engine": "MT Framework"
     },
     "Dragon's Dogma: Dark Arisen": {
-      "steam_appid": 367500,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\capcom\\DRAGONS DOGMA DARK ARISEN\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 367500,
+      "engine": "MT Framework",
+      "config_path": "%LOCALAPPDATA%\\capcom\\DRAGONS DOGMA DARK ARISEN\\config.ini"
     },
     "Dragon's Dungeon: Awakening": {
       "steam_appid": 640430
@@ -53779,8 +53779,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FallenEnchantress\\Prefs.ini"
     },
     "Elemental: Reforged": {
-      "steam_appid": 3796960,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 3796960
     },
     "Elementallis": {
       "steam_appid": 1304280,
@@ -59197,8 +59197,8 @@
       "steam_appid": 824900
     },
     "Fallen Enchantress: Legendary Heroes": {
-      "steam_appid": 228260,
       "dx9": true,
+      "steam_appid": 228260,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\LegendaryHeroes\\"
     },
     "Fallen Gods": {
@@ -61365,10 +61365,10 @@
       "engine": "RenderWare"
     },
     "Filament": {
-      "steam_appid": 1137350,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Filament\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1137350,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Filament\\Saved\\Config\\WindowsNoEditor"
     },
     "Filcher": {
       "steam_appid": 1355650,
@@ -61833,10 +61833,16 @@
       "config_path": "<path-to-game>\\Nemo.ini"
     },
     "Finding Paradise": {
-      "steam_appid": 337340,
       "opengl": true,
-      "config_path": "%APPDATA%\\Finding Paradise - Freebird Games\\",
-      "engine": "RPG Maker"
+      "steam_appid": 337340,
+      "engine": "RPG Maker",
+      "config_path": "%APPDATA%\\Finding Paradise - Freebird Games\\"
+    },
+    "Finding Paradise (16:9 remaster)": {
+      "dx11": true,
+      "steam_appid": 337340,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\Finding Paradise\\UserSettings.dat"
     },
     "Finding Teddy": {
       "steam_appid": 259600,
@@ -81245,10 +81251,10 @@
       "steam_appid": 521450
     },
     "Hunted: The Demon's Forge": {
-      "steam_appid": 22450,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Hunted\\DFGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 22450,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Hunted\\DFGame\\Config\\"
     },
     "Hunter": {
       "steam_appid": 985530
@@ -82597,10 +82603,10 @@
       "steam_appid": 462070
     },
     "IXION": {
-      "steam_appid": 1113120,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BulwarkStudios\\Ixion\\Settings\\Settings.save",
-      "engine": "Unity"
+      "steam_appid": 1113120,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BulwarkStudios\\Ixion\\Settings\\Settings.save"
     },
     "IZBOT": {
       "steam_appid": 388970,
@@ -103761,8 +103767,8 @@
     },
     "Mercenaries 2: World in Flames": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Mercs2.ini",
-      "engine": "Zero"
+      "engine": "Zero",
+      "config_path": "<path-to-game>\\Mercs2.ini"
     },
     "Mercenary Kings": {
       "steam_appid": 218820,
@@ -113957,11 +113963,11 @@
       "engine": "Toylo Engine"
     },
     "NieR: Automata": {
-      "steam_appid": 524220,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\NieR_Automata\\",
+      "steam_appid": 524220,
+      "engine": "Platinum Engine",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\NieR_Automata_PC\\",
-      "engine": "Platinum Engine"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\NieR_Automata\\"
     },
     "Niffelheim": {
       "steam_appid": 351100,
@@ -118989,8 +118995,8 @@
       "steam_appid": 1167130
     },
     "Original War": {
-      "steam_appid": 235320,
       "opengl": true,
+      "steam_appid": 235320,
       "config_path": "<path-to-game>"
     },
     "Orion": {
@@ -122360,10 +122366,10 @@
       "engine": "Diesel"
     },
     "Payday 3": {
-      "steam_appid": 1272080,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\Windows",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1272080,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini, %LOCALAPPDATA%\\PAYDAY3\\Saved\\Config\\WindowsNoEditor\\Input.ini"
     },
     "Payday: Aces High": {
       "steam_appid": 3456660,
@@ -132709,10 +132715,10 @@
       "engine": "Zouna"
     },
     "Ratchet & Clank: Rift Apart": {
-      "steam_appid": 1895880,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ratchet & Clank - Rift Apart\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Ratchet & Clank - Rift Apart",
-      "engine": "Insomniac Engine"
+      "steam_appid": 1895880,
+      "engine": "Insomniac Engine",
+      "config_path": "%USERPROFILE%\\Documents\\Ratchet & Clank - Rift Apart\\<user-id>\\-userprefs.save, HKEY_CURRENT_USER\\Software\\Insomniac Games\\Ratchet & Clank - Rift Apart"
     },
     "Ratdoodle Adventure": {
       "steam_appid": 4026900,
@@ -140591,11 +140597,11 @@
       "engine": "Unreal Engine 4"
     },
     "SCP: 5K": {
-      "steam_appid": 872670,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Pandemic\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 872670,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Pandemic\\Saved\\Config\\WindowsNoEditor"
     },
     "SCP: Blackout": {
       "steam_appid": 963400
@@ -174543,10 +174549,10 @@
       "engine": "Unity"
     },
     "The Settlers: Heritage of Kings": {
-      "steam_appid": 15310,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\THE SETTLERS - Heritage of Kings\\Data\\GDB.bin",
-      "engine": "RenderWare"
+      "steam_appid": 15310,
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\THE SETTLERS - Heritage of Kings\\Data\\GDB.bin"
     },
     "The Settlers: Heritage of Kings - History Edition": {
       "steam_appid": 965300,
@@ -175437,10 +175443,10 @@
       "engine": "Serious Engine"
     },
     "The Talos Principle 2": {
-      "steam_appid": 835960,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Talos2\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 835960,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Talos2\\Saved\\Config\\Windows\\"
     },
     "The Talos Principle 3": {
       "steam_appid": 3703630
@@ -178981,10 +178987,10 @@
       "engine": "RPG Maker"
     },
     "To the Moon (16:9 remaster)": {
-      "steam_appid": 206440,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon\\UserSettings.dat, %USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon - Sigmund Minisode 1\\UserSettings.dat, %USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon - Sigmund Minisode 2\\UserSettings.dat",
-      "engine": "Unity"
+      "steam_appid": 206440,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon\\UserSettings.dat, %USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon - Sigmund Minisode 1\\UserSettings.dat, %USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\To the Moon - Sigmund Minisode 2\\UserSettings.dat"
     },
     "To the Rescue!": {
       "steam_appid": 946720,
@@ -179368,10 +179374,10 @@
       "engine": "Unreal Engine 3"
     },
     "Tom Clancy's Rainbow Six: Vegas 2": {
-      "steam_appid": 15120,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ubisoft\\R6Vegas2\\, <path-to-game>\\KellerGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 15120,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ubisoft\\R6Vegas2\\, <path-to-game>\\KellerGame\\Config\\"
     },
     "Tom Clancy's SSN": {},
     "Tom Clancy's Splinter Cell": {
@@ -198946,8 +198952,8 @@
       "config_path": "<path-to-game>\\ZombieShooter.cfg, %USERPROFILE%\\Documents\\ZombieShooter Saves\\userdata\\_global.dat"
     },
     "Zombie Shooter 2": {
-      "steam_appid": 33180,
       "dx9": true,
+      "steam_appid": 33180,
       "config_path": "%USERPROFILE%\\Documents\\Zombie Shooter 2 Saves\\"
     },
     "Zombie Slayers": {
