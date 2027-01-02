@@ -239,7 +239,8 @@
     "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": "MGS4",
     "METAL GEAR SOLID: Peace Walker - Master Collection Version": "mgspw",
     "The Witcher 3: Wild Hunt - Complete Edition": "bin\\x64_dx12",
-    "BioShock: Legacy Edition": "Build\\Final"
+    "BioShock: Legacy Edition": "Build\\Final",
+    "StarCraft II": "Support64"
   },
   "installPathMigrations": {
     "Phantom Blade Zero": "platform\\steam",
