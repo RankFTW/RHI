@@ -149,7 +149,8 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
     }
 
     internal async Task ChangeAsync(string folder, RecommendedMod mod, string action, CancellationToken token, string? gameRoot = null,
-        IProgress<(string message, double percent)>? progress = null)
+        IProgress<(string message, double percent)>? progress = null,
+        Func<IReadOnlyList<string>, Task<bool>>? confirmOverwrite = null)
     {
         await _writes.WaitAsync(token);
         try
@@ -203,7 +204,15 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
                 }
                 token.ThrowIfCancellationRequested();
                 if (SafeModeService.ShouldSkip(folder, mod.Name)) throw new InvalidOperationException(folder);
-                Commit(target, RecordPath(folder, mod.Id), stage.FullName, old, next);
+                try
+                {
+                    Commit(target, RecordPath(folder, mod.Id), stage.FullName, old, next);
+                }
+                catch (ExistingFilesConflictException ex) when (confirmOverwrite != null)
+                {
+                    if (!await confirmOverwrite(ex.Files)) return;
+                    Commit(target, RecordPath(folder, mod.Id), stage.FullName, old, next, overwriteExisting: true);
+                }
             }
             finally
             {

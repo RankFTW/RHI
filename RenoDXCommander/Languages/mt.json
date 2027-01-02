@@ -6871,5 +6871,8 @@
   "Version check failed.": "Falliet il-verifika tal-verżjoni.",
   "Add your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods. Premium accounts download inside RHI. Free accounts open the file download page.": "Żid l-API key personali tiegħek ta' Nexus Mods għal RenoDX, Luma u Mods rakkomandati. Accounts Premium iniżżlu direttament ġewwa RHI. Accounts b'xejn jiftħu l-paġna tad-download tal-fajl.",
   "Enter your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods.": "Daħħal l-API key personali tiegħek ta' Nexus Mods għal RenoDX, Luma u Mods rakkomandati.",
-  "Paste your personal Nexus Mods API key from the bottom of the API Keys page. Premium accounts download RenoDX, Luma and Recommended Mods inside RHI. Free accounts open the file download page.": "Waħħal l-API key personali tiegħek ta' Nexus Mods minn qiegħ il-paġna tal-API Keys. Accounts Premium iniżżlu RenoDX, Luma u Mods rakkomandati ġewwa RHI. Accounts b'xejn jiftħu l-paġna tad-download tal-fajl."
+  "Paste your personal Nexus Mods API key from the bottom of the API Keys page. Premium accounts download RenoDX, Luma and Recommended Mods inside RHI. Free accounts open the file download page.": "Waħħal l-API key personali tiegħek ta' Nexus Mods minn qiegħ il-paġna tal-API Keys. Accounts Premium iniżżlu RenoDX, Luma u Mods rakkomandati ġewwa RHI. Accounts b'xejn jiftħu l-paġna tad-download tal-fajl.",
+  "...and {0} more": "...u {0} oħra",
+  "Overwrite existing files?": "Tissostitwixxi l-fajls eżistenti?",
+  "Some files for {0} already exist in the game folder (likely from a manual install):\n\n{1}\n\nOverwrite them so RHI can manage this mod?": "Xi fajls għal {0} diġà jeżistu fil-folder tal-logħba (probabbilment minn installazzjoni manwali):\n\n{1}\n\nTrid tissostitwixxihom biex RHI jkun jista' jimmaniġġja din il-mod?"
 }

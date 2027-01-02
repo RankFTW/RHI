@@ -88,12 +88,19 @@ internal sealed partial class RecommendedModsService
         return path;
     }
 
-    // Never adopt existing files. Move the previous build aside until the new receipt commits.
-    internal static void Commit(string folder, string record, string stage, Receipt? old, Receipt? next)
+    internal sealed class ExistingFilesConflictException(IReadOnlyList<string> files)
+        : IOException(string.Join(", ", files))
+    {
+        internal IReadOnlyList<string> Files { get; } = files;
+    }
+
+    // Move the previous build (and any confirmed overwritten unmanaged files) aside until the new receipt commits.
+    internal static void Commit(string folder, string record, string stage, Receipt? old, Receipt? next, bool overwriteExisting = false)
     {
         var owned = new Dictionary<string, string>(old?.Files ?? [], StringComparer.OrdinalIgnoreCase);
         var backups = new Dictionary<string, string>();
         var written = new List<string>();
+        var conflicts = new List<string>();
         Directory.CreateDirectory(Path.GetDirectoryName(record)!);
         foreach (var (relative, hash) in owned)
         {
@@ -103,9 +110,15 @@ internal sealed partial class RecommendedModsService
         foreach (var relative in next?.Files.Keys.AsEnumerable() ?? [])
         {
             var path = Target(folder, relative);
-            if (Directory.Exists(path) || (!owned.ContainsKey(relative) && File.Exists(path)) || File.Exists(path + ".original"))
+            if (Directory.Exists(path))
                 throw new IOException(path);
+            if (!owned.ContainsKey(relative) && (File.Exists(path) || File.Exists(path + ".original")))
+            {
+                if (!overwriteExisting) conflicts.Add(relative);
+            }
         }
+        if (conflicts.Count > 0)
+            throw new ExistingFilesConflictException(conflicts);
         var temp = record + "." + Guid.NewGuid().ToString("N");
         try
         {
@@ -122,6 +135,12 @@ internal sealed partial class RecommendedModsService
             foreach (var relative in next?.Files.Keys.AsEnumerable() ?? [])
             {
                 var path = Target(folder, relative);
+                if (overwriteExisting && !owned.ContainsKey(relative) && File.Exists(path))
+                {
+                    var backup = path + "." + Guid.NewGuid().ToString("N") + ".bak";
+                    File.Move(path, backup);
+                    backups.Add(path, backup);
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using var source = File.OpenRead(FileHelper.SafeCombine(Path.Combine(stage, "files"), relative)!);
                 using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);

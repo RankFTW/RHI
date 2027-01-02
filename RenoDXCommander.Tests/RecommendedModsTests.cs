@@ -169,7 +169,7 @@ public class RecommendedModsTests : IDisposable
         var file = Path.Combine(game, "mods", "main.dll");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "existing");
-        await Assert.ThrowsAsync<IOException>(() => service.ChangeAsync(game, Mod, "install", default));
+        await Assert.ThrowsAsync<RecommendedModsService.ExistingFilesConflictException>(() => service.ChangeAsync(game, Mod, "install", default));
         Assert.Equal("existing", File.ReadAllText(file));
         File.Delete(file);
         await service.ChangeAsync(game, Mod, "install", default);
@@ -207,5 +207,28 @@ public class RecommendedModsTests : IDisposable
         Assert.ThrowsAny<IOException>(() => RecommendedModsService.Commit(game, record, _temp.FullName, old, next));
         Assert.Equal("previous", File.ReadAllText(Path.Combine(game, "mods", "file")));
         Assert.Contains("\"version\":\"1\"", File.ReadAllText(record));
+    }
+
+    [Fact]
+    public void CommitOverwritesExistingUnmanagedFilesOnlyWhenConfirmed()
+    {
+        var game = _temp.CreateSubdirectory("game-overwrite").FullName;
+        var existing = Path.Combine(game, "mods", "file");
+        Directory.CreateDirectory(Path.GetDirectoryName(existing)!);
+        File.WriteAllText(existing, "manual");
+        var zip = Path.Combine(_temp.FullName, "archive-ow.zip");
+        var record = Path.Combine(_temp.FullName, "record-ow.json");
+        File.WriteAllBytes(zip, Zip(("root/file", "managed")));
+        var files = RecommendedModsService.Extract(zip, Mod, _temp.FullName, default);
+        var next = new RecommendedModsService.Receipt("1", files);
+
+        var ex = Assert.Throws<RecommendedModsService.ExistingFilesConflictException>(
+            () => RecommendedModsService.Commit(game, record, _temp.FullName, null, next));
+        Assert.Contains(Path.Combine("mods", "file"), ex.Files);
+        Assert.Equal("manual", File.ReadAllText(existing));
+
+        RecommendedModsService.Commit(game, record, _temp.FullName, null, next, overwriteExisting: true);
+        Assert.Equal("managed", File.ReadAllText(existing));
+        Assert.True(File.Exists(record));
     }
 }

@@ -9,7 +9,7 @@
 
 ### New
 
-- **Recommended Mods.** Games with hand-picked mods now have a Recommended Mods tile under Tune this game in Spotlight, a tab in Tabs and a section in Classic+. Read the author’s instructions, open the mod page or install supported ZIP packages. Connect a Nexus Mods Premium account to install and update supported Nexus mods inside RHI. Free accounts open the download page. RHI also checks installed GitHub releases and versioned direct downloads for updates. The Manifest Editor manages the separate catalogue. RHI.Cli and MCP can list, install, update and remove recommendations.
+- **Recommended Mods.** Games with hand-picked mods now have a Recommended Mods tile under Tune this game in Spotlight, a tab in Tabs and a section in Classic+. Read the author’s instructions, open the mod page or install supported ZIP packages (with a confirmation prompt if unmanaged files already exist in the game folder). Connect a Nexus Mods Premium account to install and update supported Nexus mods inside RHI. Free accounts open the download page. RHI also checks installed GitHub releases and versioned direct downloads for updates. The Manifest Editor manages the separate catalogue. RHI.Cli and MCP can list, install, update and remove recommendations.
 
 ### Changes
 

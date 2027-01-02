@@ -41,7 +41,39 @@ public sealed partial class MainWindow
         if (card != ViewModel.SelectedGame || !string.Equals(folder, card.InstallPath, StringComparison.OrdinalIgnoreCase) || card.IsRunning || ControlGameBusy(card) != null ||
             !RecommendedMods.ForGame(card.GameName).Contains(mod))
             throw new InvalidOperationException(L("Close the game and try again."));
-        try { await ApplyRecommendationAsync(card, mod, action, download); }
+        Task<bool> ConfirmOverwriteAsync(IReadOnlyList<string> files)
+        {
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    if (IsShuttingDown) { tcs.TrySetResult(false); return; }
+                    await progress.DisposeAsync();
+                    const int maxShown = 10;
+                    var list = string.Join("\n", files.Take(maxShown).Select(f => "• " + f));
+                    if (files.Count > maxShown)
+                        list += "\n" + L("...and {0} more", files.Count - maxShown);
+                    var confirm = new ContentDialog
+                    {
+                        XamlRoot = Content.XamlRoot,
+                        Title = L("Overwrite existing files?"),
+                        Content = new TextBlock
+                        {
+                            Text = L("Some files for {0} already exist in the game folder (likely from a manual install):\n\n{1}\n\nOverwrite them so RHI can manage this mod?", mod.Name, list),
+                            TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                        },
+                        PrimaryButtonText = L("Overwrite"),
+                        CloseButtonText = L("Cancel"),
+                        DefaultButton = ContentDialogButton.Close,
+                    };
+                    tcs.TrySetResult(await DialogService.ShowSafeAsync(confirm) == ContentDialogResult.Primary);
+                }
+                catch (Exception ex) { tcs.TrySetException(ex); }
+            });
+            return tcs.Task;
+        }
+        try { await ApplyRecommendationAsync(card, mod, action, download, ConfirmOverwriteAsync); }
         catch (RecommendedModsService.NexusPageRequired ex)
         {
             if (!IsShuttingDown) await Windows.System.Launcher.LaunchUriAsync(new Uri(ex.Page));
@@ -49,7 +81,8 @@ public sealed partial class MainWindow
     }
 
     private async Task ApplyRecommendationAsync(GameCardViewModel card, RecommendedMod mod, string action,
-        IProgress<(string message, double percent)>? progress = null)
+        IProgress<(string message, double percent)>? progress = null,
+        Func<IReadOnlyList<string>, Task<bool>>? confirmOverwrite = null)
     {
         var folder = card.InstallPath;
         var gameRoot = ViewModel.StoreFolderOf(card);
@@ -57,7 +90,7 @@ public sealed partial class MainWindow
         if (!_tuneBusyGames.Add(key)) throw new InvalidOperationException(card.GameName);
         try
         {
-            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken, gameRoot, progress));
+            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken, gameRoot, progress, confirmOverwrite));
             if (!IsShuttingDown && ViewModel.SelectedGame == card)
                 _detailPanelBuilder.Layout.RefreshRecommendations(force: true);
         }

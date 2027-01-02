@@ -44,11 +44,13 @@ internal sealed partial class DetailLayoutHost
             {
                 Background = UIFactory.Brush(ResourceKeys.SurfaceComponentTableBrush),
                 BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 12, 14, 12)
             };
             SectionsPanel.Children.Add(_recommendations);
         }
+        // In Tabs and Spotlight the unpadded outer frame would clip the cards' own rounded borders.
+        _recommendations.CornerRadius = new CornerRadius(IsTabs ? 0 : 12);
         var stack = new StackPanel { Spacing = 10 };
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         if (ModDragHandle != null) header.Children.Add(ModDragHandle(_recommendations));
@@ -138,7 +140,18 @@ internal sealed partial class DetailLayoutHost
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[RecommendedMods.Action] {ex}");
-                    state.Text = L("Could not change {0}. Check the game folder and download link. {1}", mod.Name, ex.Message);
+                    var msg = L("Could not change {0}. Check the game folder and download link. {1}", mod.Name, ex.Message);
+                    state.Text = msg;
+                    if (!_window.IsShuttingDown)
+                    {
+                        await DialogService.ShowSafeAsync(new ContentDialog
+                        {
+                            XamlRoot = _window.Content.XamlRoot,
+                            Title = mod.Name,
+                            Content = new TextBlock { Text = msg, TextWrapping = TextWrapping.Wrap },
+                            CloseButtonText = L("OK"),
+                        });
+                    }
                 }
                 finally { button.IsEnabled = true; }
             };
