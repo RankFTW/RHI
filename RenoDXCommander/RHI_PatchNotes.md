@@ -30,6 +30,10 @@
 
 - **Ultra+ Manager can browse for games in Admin Mode.** RHI now opens the installed manager with normal user permissions so **Select Folder** and **Select Executable** work when adding a game manually.
 
+### Manifest Updates
+
+- **Gothic II: Gold Classic & The Chronicles of Myrtana: Archolos.** Added RenoDX install warnings noting that the GD3D11 (DirectX 11 Renderer) mod is required.
+
 ## v2.9.7.9
 
 ### New
