@@ -248,6 +248,30 @@ public static class TrayIconService
         }
     }
 
+    /// <summary>Shows a Windows notification balloon from the RHI tray icon (no-op if the tray icon isn't active).</summary>
+    public static void ShowNotification(string title, string message, bool isWarning = true)
+    {
+        if (!_iconCreated || _hwnd == IntPtr.Zero) return;
+        try
+        {
+            var nid = new NOTIFYICONDATA
+            {
+                cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+                hWnd = _hwnd,
+                uID = 1,
+                uFlags = NIF_INFO,
+                szInfoTitle = title.Length > 63 ? title[..63] : title,
+                szInfo = message.Length > 255 ? message[..252] + "..." : message,
+                dwInfoFlags = isWarning ? NIIF_WARNING : NIIF_INFO,
+            };
+            Shell_NotifyIcon(NIM_MODIFY, ref nid);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[TrayIconService.ShowNotification] {ex.Message}");
+        }
+    }
+
     private static void ReleaseCom(object? comObj)
     {
         if (comObj == null || !Marshal.IsComObject(comObj)) return;
@@ -258,10 +282,14 @@ public static class TrayIconService
     // ── P/Invoke ────────────────────────────────────────────────────────────────
 
     private const int NIM_ADD = 0;
+    private const int NIM_MODIFY = 1;
     private const int NIM_DELETE = 2;
     private const int NIF_MESSAGE = 1;
     private const int NIF_ICON = 2;
     private const int NIF_TIP = 4;
+    private const int NIF_INFO = 0x10;
+    private const int NIIF_INFO = 1;
+    private const int NIIF_WARNING = 2;
     private const int IMAGE_ICON = 1;
     private const int LR_LOADFROMFILE = 0x0010;
     private const int LR_DEFAULTSIZE = 0x0040;
@@ -281,6 +309,14 @@ public static class TrayIconService
         public IntPtr hIcon;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
         public string szTip;
+        public int dwState;
+        public int dwStateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string szInfo;
+        public int uTimeoutOrVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string szInfoTitle;
+        public int dwInfoFlags;
     }
 
     [StructLayout(LayoutKind.Sequential)]

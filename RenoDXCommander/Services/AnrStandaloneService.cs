@@ -17,7 +17,9 @@ public sealed record AnrStandaloneSettings(
     bool Overlay = true,
     int MaxGenerated = 5,
     string HudInput = "auto",
-    string Fallback = "nvidia");
+    string Fallback = "nvidia",
+    string OverlayKey = "F11",
+    string OverlayCorner = "top right");
 
 public class AnrStandaloneService
 {
@@ -306,7 +308,7 @@ public class AnrStandaloneService
         var iniPath = GetIniPath(gameInstallPath);
         bool sr = true, rr = true, fg = true, overlay = true;
         int maxGen = 5;
-        string hudInput = "auto", fallback = "nvidia";
+        string hudInput = "auto", fallback = "nvidia", overlayKey = "F11", overlayCorner = "top right";
         try
         {
             if (!File.Exists(iniPath)) return new AnrStandaloneSettings();
@@ -324,6 +326,12 @@ public class AnrStandaloneService
                     case "rr": rr = val != "0" && !val.Equals("false", StringComparison.OrdinalIgnoreCase); break;
                     case "fg": fg = val != "0" && !val.Equals("false", StringComparison.OrdinalIgnoreCase); break;
                     case "overlay": overlay = val != "0" && !val.Equals("false", StringComparison.OrdinalIgnoreCase); break;
+                    case "overlay_key": overlayKey = val; break;
+                    case "overlay_corner":
+                        var lowerCorner = val.ToLowerInvariant();
+                        if (lowerCorner is "top right" or "top left" or "bottom right" or "bottom left")
+                            overlayCorner = lowerCorner;
+                        break;
                     case "max_generated":
                         if (int.TryParse(val, out var mg)) maxGen = Math.Clamp(mg, 1, 5);
                         break;
@@ -342,7 +350,7 @@ public class AnrStandaloneService
         {
             CrashReporter.Log($"[AnrStandaloneService.ReadSettings] '{iniPath}' — {ex.Message}");
         }
-        return new AnrStandaloneSettings(sr, rr, fg, overlay, maxGen, hudInput, fallback);
+        return new AnrStandaloneSettings(sr, rr, fg, overlay, maxGen, hudInput, fallback, overlayKey, overlayCorner);
     }
 
     public static string? WriteSettings(string gameInstallPath, AnrStandaloneSettings s)
@@ -356,6 +364,8 @@ public class AnrStandaloneService
                 ["rr"] = s.Rr ? "1" : "0",
                 ["fg"] = s.Fg ? "1" : "0",
                 ["overlay"] = s.Overlay ? "1" : "0",
+                ["overlay_key"] = s.OverlayKey.Trim(),
+                ["overlay_corner"] = s.OverlayCorner is "top left" or "bottom right" or "bottom left" ? s.OverlayCorner : "top right",
                 ["max_generated"] = Math.Clamp(s.MaxGenerated, 1, 5).ToString(),
                 ["hud_input"] = s.HudInput == "backbuffer" ? "backbuffer" : "auto",
                 ["fallback"] = s.Fallback == "none" ? "none" : "nvidia",

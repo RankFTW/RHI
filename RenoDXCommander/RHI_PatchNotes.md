@@ -19,11 +19,13 @@
 
 ### Changes
 
+- **Configurable ANR Status HUD hotkey and corner.** You can now change the ANR (Standalone) Status HUD toggle key (`overlay_key`, `F11` by default — useful when a game binds `F11` to fullscreen/windowed) and corner position (`overlay_corner`) directly in the ANR cog.
 - **CRCGI v5.** RHI now keeps CRCGI's add-on and shaders on the same release even when updates reuse filenames. Upgrading carries your settings into the new effect unless you already have a v5 preset section. The settings cog, RHI.Cli and MCP support up to eight cascades and the new probe density control. Click the installed version to read the author's release notes.
 - **Shorter Display Commander release notes.** **Info** on Display Commander now shows its short release notes, written for users, instead of its full changelog.
 
 ### Bug Fixes
 
+- **Visible error when Windows blocks the capture save folder (#320).** Recording, Instant Replay, and screenshot saves no longer fail silently if Windows Controlled folder access (Ransomware protection) blocks writing to the save folder — RHI now shows a clear notification / dialog explaining the cause and suggesting allowing `RHI.exe` and `RHI.Capture.exe` or picking another folder in **Settings → Capture & Replay**.
 - **Fixed NR Nexus Bridge installation with Nexus 3.0.0 (#321).** RHI now validates both the 32-bit and 64-bit GameInput files included in the same package.
 - **Clipboard-only snips paste into more apps.** With saving to disk turned off, RHI now copies both the original PNG and a standard Windows bitmap. A failed copy no longer plays the success chime.
 - **No more duplicate shader packs when importing a ReShade preset.** Applying a ReShade preset now picks the minimal set of shader packs needed instead of installing every pack that shares a shader name (for example, `XenonBloom.fx` in both `ZenteonFX` and `ZenteonPlus`), preventing duplicate effects from loading twice in ReShade.

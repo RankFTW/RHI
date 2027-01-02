@@ -125,7 +125,7 @@ public sealed class CaptureService : ICaptureService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[CaptureService.StartRecording] Folder error for '{outputPath}' — {ex.Message}");
-            return Fail("io_error", L("Couldn't create the recording folder: {0}", ex.Message));
+            return Fail("io_error", FormatFolderAccessError(outputPath, ex.Message, isScreenshot: false));
         }
 
         options = await ResolvePresetAsync(options, ct).ConfigureAwait(false);
@@ -236,7 +236,8 @@ public sealed class CaptureService : ICaptureService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail("io_error", L("Couldn't create the recording folder: {0}", ex.Message));
+            CrashReporter.Log($"[CaptureService.SaveReplay] Folder error for '{outputPath}' — {ex.Message}");
+            return Fail("io_error", FormatFolderAccessError(outputPath, ex.Message, isScreenshot: false));
         }
 
         var reply = await SendCommandAsync("save-replay", obj => obj["outputPath"] = outputPath, autoLaunch: false, ct).ConfigureAwait(false);
@@ -265,7 +266,8 @@ public sealed class CaptureService : ICaptureService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", L("Couldn't create the screenshot folder: {0}", ex.Message));
+            CrashReporter.Log($"[CaptureService.TakeScreenshot] Folder error for '{outputPath}' — {ex.Message}");
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", FormatFolderAccessError(outputPath, ex.Message, isScreenshot: true));
         }
 
         var reply = await SendCommandAsync("screenshot", obj =>
@@ -326,7 +328,8 @@ public sealed class CaptureService : ICaptureService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", L("Couldn't create the screenshot folder: {0}", ex.Message));
+            CrashReporter.Log($"[CaptureService.SaveFrozenScreenshot] Folder error for '{outputPath}' — {ex.Message}");
+            return new CaptureScreenshotResult(false, null, 0, 0, 0, false, "io_error", FormatFolderAccessError(outputPath, ex.Message, isScreenshot: true));
         }
 
         var reply = await SendCommandAsync("save-frozen", obj =>
@@ -509,6 +512,14 @@ public sealed class CaptureService : ICaptureService
             obj["cropW"] = o.CropW;
             obj["cropH"] = o.CropH;
         }
+    }
+
+    private static string FormatFolderAccessError(string outputPath, string detail, bool isScreenshot)
+    {
+        var folder = Path.GetDirectoryName(outputPath) ?? outputPath;
+        return isScreenshot
+            ? L("Couldn't save screenshot to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.", folder, detail)
+            : L("Couldn't save recording to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.", folder, detail);
     }
 
     private static bool IsOk(JsonObject reply) => reply["ok"]?.GetValue<bool>() == true;

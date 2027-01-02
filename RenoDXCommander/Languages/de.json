@@ -6993,5 +6993,14 @@
   "Probe density": "Sondendichte",
   "Higher density samples more points at the same effect resolution and uses more GPU memory.": "Eine höhere Dichte erfasst bei gleicher Effektauflösung mehr Punkte und braucht mehr GPU-Speicher.",
   "100% (default)": "100% (Standard)",
-  "More cascades split the lighting range into finer steps and use more GPU time and memory.": "Mehr Kaskaden unterteilen die Lichtreichweite feiner und brauchen mehr GPU-Zeit und Speicher."
+  "More cascades split the lighting range into finer steps and use more GPU time and memory.": "Mehr Kaskaden unterteilen die Lichtreichweite feiner und brauchen mehr GPU-Zeit und Speicher.",
+  "Couldn't save capture": "Aufnahme konnte nicht gespeichert werden",
+  "Open Capture Settings": "Aufnahme-Einstellungen öffnen",
+  "Couldn't save recording to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Aufnahme konnte nicht in {0} gespeichert werden ({1}). Der Windows-Überwachte Ordnerzugriff blockiert möglicherweise RHI — erlaube RHI.exe und RHI.Capture.exe in der Windows-Sicherheit (Ransomware-Schutz) oder wähle unter Einstellungen → Aufnahme & Replay einen anderen Ordner.",
+  "Couldn't save screenshot to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Screenshot konnte nicht in {0} gespeichert werden ({1}). Der Windows-Überwachte Ordnerzugriff blockiert möglicherweise RHI — erlaube RHI.exe und RHI.Capture.exe in der Windows-Sicherheit (Ransomware-Schutz) oder wähle unter Einstellungen → Aufnahme & Replay einen anderen Ordner.",
+  "Couldn't save to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Konnte nicht in {0} speichern ({1}). Der Windows-Überwachte Ordnerzugriff blockiert möglicherweise RHI — erlaube RHI.exe und RHI.Capture.exe in der Windows-Sicherheit (Ransomware-Schutz) oder wähle unter Einstellungen → Aufnahme & Replay einen anderen Ordner.",
+  "In-game hotkeys: Status HUD toggle (F11 by default, configurable below), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no status HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead.": "Hotkeys im Spiel: Status-HUD umschalten (standardmäßig F11, unten konfigurierbar), F6 startet/stoppt nr-record, F7 erfasst 8 Einzelbilder. Starte das Spiel nach Einstellungsänderungen neu. Wenn ein Spiel unter Windows + NVIDIA die eigenständige _nvngx.dll ignoriert (kein Status-HUD oder anr\\anr-*.log), nutze stattdessen OptiScaler mit der ANR-Vorlage.",
+  "Status HUD": "Status-HUD",
+  "Status HUD corner": "Status-HUD-Ecke",
+  "Status HUD hotkey": "Status-HUD-Hotkey"
 }

@@ -211,9 +211,10 @@ public sealed partial class MainWindow
             var started = await svc.StartRecordingAsync(outPath, BuildCaptureStartOptions(hwnd));
             if (started.Ok && ViewModel.Settings.CaptureSoundEnabled)
                 CaptureSoundHelper.PlayRecordingStarted();
-            ViewModel.StatusText = started.Ok
-                ? L("Recording {0}...", gameName)
-                : started.Error ?? L("Couldn't start recording.");
+            if (started.Ok)
+                ViewModel.StatusText = L("Recording {0}...", gameName);
+            else
+                NotifyCaptureFailure(started.ErrorCode, started.Error, L("Couldn't start recording."), outPath);
             return started;
         }
         finally { _captureBusy = false; }
@@ -256,7 +257,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                ViewModel.StatusText = started.Error ?? L("Couldn't start region recording.");
+                NotifyCaptureFailure(started.ErrorCode, started.Error, L("Couldn't start region recording."), outPath);
             }
             return started;
         }
@@ -340,7 +341,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                ViewModel.StatusText = res.Error ?? L("Couldn't capture screenshot.");
+                NotifyCaptureFailure(res.ErrorCode, res.Error, L("Couldn't capture screenshot."), outPath);
             }
             return res;
         }
@@ -379,7 +380,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                ViewModel.StatusText = res.Error ?? L("Couldn't capture screenshot.");
+                NotifyCaptureFailure(res.ErrorCode, res.Error, L("Couldn't capture screenshot."), outPath);
             }
             return res;
         }
@@ -430,13 +431,72 @@ public sealed partial class MainWindow
             var saved = await svc.SaveReplayAsync(outPath);
             if (saved.Ok && ViewModel.Settings.CaptureSoundEnabled)
                 CaptureSoundHelper.PlayDing();
-            ViewModel.StatusText = saved.Ok
-                ? L("Saved replay ({0:0.0}s) → {1}", saved.DurationSec, Path.GetFileName(saved.OutputPath ?? ""))
-                : saved.Error ?? L("Couldn't save replay.");
-            if (saved.Ok) _detailPanelBuilder.Layout.RefreshClipsCard();
+            if (saved.Ok)
+            {
+                ViewModel.StatusText = L("Saved replay ({0:0.0}s) → {1}", saved.DurationSec, Path.GetFileName(saved.OutputPath ?? ""));
+                _detailPanelBuilder.Layout.RefreshClipsCard();
+            }
+            else
+            {
+                NotifyCaptureFailure(saved.ErrorCode, saved.Error, L("Couldn't save replay."), outPath);
+            }
             return saved;
         }
         finally { _captureBusy = false; }
+    }
+
+    /// <summary>
+    /// Surfaces capture failures (especially folder-access / Controlled folder access errors) on screen so
+    /// recording or screenshot failures never go unnoticed when triggered by hotkeys or the region selector.
+    /// </summary>
+    private void NotifyCaptureFailure(string? errorCode, string? error, string fallback, string? outputPath = null)
+    {
+        var msg = string.IsNullOrWhiteSpace(error) ? fallback : error;
+        bool isIo = string.Equals(errorCode, "io_error", StringComparison.OrdinalIgnoreCase);
+        if (isIo && !string.IsNullOrEmpty(outputPath) && !msg.Contains("Controlled folder access", StringComparison.OrdinalIgnoreCase))
+        {
+            var folder = Path.GetDirectoryName(outputPath) ?? outputPath;
+            msg = L("Couldn't save to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.", folder, msg);
+        }
+
+        ViewModel.StatusText = msg;
+        ShowStatusBarMessage(msg, TimeSpan.FromSeconds(12));
+
+        if (!isIo) return;
+
+        var title = L("Couldn't save capture");
+        TrayIconService.ShowNotification(title, msg, isWarning: true);
+
+        // If RHI is currently visible (not hidden in tray or behind a fullscreen game), also show a dialog
+        // with a quick jump to Capture Settings so the user can pick another folder right away.
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        bool isForeground = hwnd != IntPtr.Zero && OverlayNative.GetForegroundWindow() == hwnd;
+        if (isForeground && Content?.XamlRoot != null)
+        {
+            ShowCaptureIoErrorDialogAsync(title, msg).SafeFireAndForget("MainWindow.Capture.IoErrorDialog");
+        }
+    }
+
+    private async Task ShowCaptureIoErrorDialogAsync(string title, string message)
+    {
+        if (Content?.XamlRoot is not { } xamlRoot) return;
+        var dlg = new Microsoft.UI.Xaml.Controls.ContentDialog
+        {
+            Title = title,
+            Content = new Microsoft.UI.Xaml.Controls.TextBlock
+            {
+                Text = message,
+                TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                MaxWidth = 460,
+            },
+            PrimaryButtonText = L("Open Capture Settings"),
+            CloseButtonText = L("OK"),
+            DefaultButton = Microsoft.UI.Xaml.Controls.ContentDialogButton.Primary,
+            XamlRoot = xamlRoot,
+            RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
+        };
+        if (await DialogService.ShowSafeAsync(dlg) == Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary)
+            OpenSettingsSection("Capture");
     }
 
     private (string GameName, long Hwnd) ResolveCaptureTarget()

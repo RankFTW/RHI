@@ -147,7 +147,7 @@ public partial class DetailPanelBuilder
         var dialog = new CogDialog(AnrStandaloneService.DisplayName, _window.Content.XamlRoot);
 
         dialog.AddIntro(L("Unified standalone drop-in (_nvngx.dll + anr\\) replacing DLSS Super Resolution, Ray Reconstruction, and Frame Generation without OptiScaler. Single-player / offline 64-bit DX12 and Vulkan games only."));
-        dialog.AddNote(L("In-game hotkeys: F11 toggles the status HUD, F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no F11 HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead."));
+        dialog.AddNote(L("In-game hotkeys: Status HUD toggle (F11 by default, configurable below), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no status HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead."));
 
         if (installed)
         {
@@ -168,7 +168,26 @@ public partial class DetailPanelBuilder
             dialog.AddRow(L("Frame Generation (FG)"), fgToggle);
 
             var hudToggle = new ToggleSwitch { IsOn = cur.Overlay, OnContent = L("On"), OffContent = L("Off") };
-            dialog.AddRow(L("Status HUD (F11)"), hudToggle);
+            dialog.AddRow(L("Status HUD"), hudToggle);
+
+            var keyValues = new List<string> { "F11", "F10", "F9", "F8", "F12", "Home", "Insert", "End", "PageUp", "PageDown", "Pause", "ScrollLock", "" };
+            var keyLabels = new List<string> { "F11", "F10", "F9", "F8", "F12", "Home", "Insert", "End", "PageUp", "PageDown", "Pause", "ScrollLock", L("Off") };
+            int keyIdx = keyValues.FindIndex(k => k.Equals(cur.OverlayKey, StringComparison.OrdinalIgnoreCase));
+            if (keyIdx < 0)
+            {
+                keyValues.Insert(0, cur.OverlayKey);
+                keyLabels.Insert(0, cur.OverlayKey);
+                keyIdx = 0;
+            }
+            var hudKeyCombo = CogDialog.MakeCombo(keyLabels.ToArray(), keyIdx);
+            dialog.AddRow(L("Status HUD hotkey"), hudKeyCombo);
+
+            string[] corners = ["top right", "top left", "bottom right", "bottom left"];
+            int cornerIdx = Array.FindIndex(corners, c => c.Equals(cur.OverlayCorner, StringComparison.OrdinalIgnoreCase));
+            var hudCornerCombo = CogDialog.MakeCombo(
+                [L("Top right"), L("Top left"), L("Bottom right"), L("Bottom left")],
+                cornerIdx >= 0 ? cornerIdx : 0);
+            dialog.AddRow(L("Status HUD corner"), hudCornerCombo);
 
             string[] maxGenLabels = ["2x (1)", "3x (2)", "4x (3)", "5x (4)", "6x (5)"];
             var maxGenCombo = CogDialog.MakeCombo(maxGenLabels, Math.Clamp(cur.MaxGenerated - 1, 0, 4));
@@ -196,7 +215,9 @@ public partial class DetailPanelBuilder
                     Overlay: hudToggle.IsOn,
                     MaxGenerated: Math.Clamp(maxGenCombo.SelectedIndex + 1, 1, 5),
                     HudInput: hudInputs[Math.Clamp(hudInputCombo.SelectedIndex, 0, 1)],
-                    Fallback: fallbacks[Math.Clamp(fallbackCombo.SelectedIndex, 0, 1)]);
+                    Fallback: fallbacks[Math.Clamp(fallbackCombo.SelectedIndex, 0, 1)],
+                    OverlayKey: keyValues[Math.Clamp(hudKeyCombo.SelectedIndex, 0, keyValues.Count - 1)],
+                    OverlayCorner: corners[Math.Clamp(hudCornerCombo.SelectedIndex, 0, corners.Length - 1)]);
                 var err = await Task.Run(() => AnrStandaloneService.WriteSettings(dir, next));
                 if (err != null)
                 {

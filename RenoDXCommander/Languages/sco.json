@@ -6961,5 +6961,14 @@
   "Probe density": "Probe density",
   "Higher density samples more points at the same effect resolution and uses more GPU memory.": "Higher density samples mair points at the same effect resolution an' uses mair GPU memory.",
   "100% (default)": "100% (default)",
-  "More cascades split the lighting range into finer steps and use more GPU time and memory.": "Mair cascades split the lighting range intae finer steps an' use mair GPU time an' memory."
+  "More cascades split the lighting range into finer steps and use more GPU time and memory.": "Mair cascades split the lighting range intae finer steps an' use mair GPU time an' memory.",
+  "Couldn't save capture": "Cuidnae save capture",
+  "Open Capture Settings": "Open Capture Settings",
+  "Couldn't save recording to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Cuidnae save recordin' tae {0} ({1}). Windows Controlled folder access may be blockin' RHI — allow RHI.exe an' RHI.Capture.exe in Windows Security (Ransomware protection), or choose anither folder in Settings → Capture & Replay.",
+  "Couldn't save screenshot to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Cuidnae save screenshot tae {0} ({1}). Windows Controlled folder access may be blockin' RHI — allow RHI.exe an' RHI.Capture.exe in Windows Security (Ransomware protection), or choose anither folder in Settings → Capture & Replay.",
+  "Couldn't save to {0} ({1}). Windows Controlled folder access may be blocking RHI — allow RHI.exe and RHI.Capture.exe in Windows Security (Ransomware protection), or choose a different folder in Settings → Capture & Replay.": "Cuidnae save tae {0} ({1}). Windows Controlled folder access may be blockin' RHI — allow RHI.exe an' RHI.Capture.exe in Windows Security (Ransomware protection), or choose anither folder in Settings → Capture & Replay.",
+  "In-game hotkeys: Status HUD toggle (F11 by default, configurable below), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no status HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead.": "In-game hotkeys: Status HUD toggle (F11 by default, configurable belaw), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game efter changin' settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (nae status HUD or anr\\anr-*.log), use OptiScaler wi' the ANR preset instead.",
+  "Status HUD": "Status HUD",
+  "Status HUD corner": "Status HUD corner",
+  "Status HUD hotkey": "Status HUD hotkey"
 }
