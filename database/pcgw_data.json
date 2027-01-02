@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56437,
-  "generated": "2027-01-02T00:41:01Z",
+  "game_count": 56438,
+  "generated": "2027-01-02T06:34:49Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -11621,8 +11621,8 @@
       "steam_appid": 1149860
     },
     "Arsenal of Democracy: A Hearts of Iron Game": {
-      "steam_appid": 42850,
       "dx9": true,
+      "steam_appid": 42850,
       "engine": "Europa"
     },
     "Arsenal: Taste the Power": {},
@@ -40846,8 +40846,8 @@
       "engine": "Unity"
     },
     "Darkest Hour: A Hearts of Iron Game": {
-      "steam_appid": 73170,
       "dx9": true,
+      "steam_appid": 73170,
       "engine": "Europa"
     },
     "Darkest Hour: Europe '44-'45": {
@@ -56631,8 +56631,8 @@
     },
     "Europa Universalis II": {},
     "Europa Universalis III": {
-      "steam_appid": 25800,
       "dx9": true,
+      "steam_appid": 25800,
       "engine": "Clausewitz"
     },
     "Europa Universalis IV": {
@@ -56649,10 +56649,10 @@
       "engine": "Clausewitz"
     },
     "Europa Universalis: Rome": {
-      "steam_appid": 23420,
       "dx9": true,
-      "config_path": "<path-to-game>\\",
-      "engine": "Clausewitz"
+      "steam_appid": 23420,
+      "engine": "Clausewitz",
+      "config_path": "<path-to-game>\\"
     },
     "Europe Racing": {},
     "European Air War": {
@@ -63776,8 +63776,8 @@
     },
     "For the Glory: A Europa Universalis Game": {
       "steam_appid": 42810,
-      "config_path": "<path-to-game>\\config.tfg, <path-to-game>\\settings.txt",
-      "engine": "Europa"
+      "engine": "Europa",
+      "config_path": "<path-to-game>\\config.tfg, <path-to-game>\\settings.txt"
     },
     "For the King": {
       "steam_appid": 527230,
@@ -76041,10 +76041,10 @@
       "steam_appid": 22130
     },
     "Hearts of Iron III": {
-      "steam_appid": 25890,
       "dx9": true,
-      "config_path": "<path-to-game>\\settings.txt",
-      "engine": "Clausewitz"
+      "steam_appid": 25890,
+      "engine": "Clausewitz",
+      "config_path": "<path-to-game>\\settings.txt"
     },
     "Hearts of Iron IV": {
       "steam_appid": 394360,
@@ -83281,10 +83281,10 @@
       "steam_appid": 1573090
     },
     "Imperator: Rome": {
-      "steam_appid": 859580,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Imperator\\pdx_settings.txt",
-      "engine": "Clausewitz"
+      "steam_appid": 859580,
+      "engine": "Clausewitz",
+      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Imperator\\pdx_settings.txt"
     },
     "Imperatum": {
       "steam_appid": 650810
@@ -84727,8 +84727,8 @@
       "steam_appid": 1073370
     },
     "Inquisition": {
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wanadoo Edition\\Inquisition, HKEY_LOCAL_MACHINE\\SOFTWARE\\Wanadoo Edition\\Inquisition\\GameEnginePrefs",
-      "engine": "Phoenix3D"
+      "engine": "Phoenix3D",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wanadoo Edition\\Inquisition, HKEY_LOCAL_MACHINE\\SOFTWARE\\Wanadoo Edition\\Inquisition\\GameEnginePrefs"
     },
     "Inquisitor": {
       "steam_appid": 241620,
@@ -101481,8 +101481,8 @@
       "engine": "Unreal Engine 2"
     },
     "Marine Park Empire": {
-      "steam_appid": 294730,
       "dx9": true,
+      "steam_appid": 294730,
       "config_path": "<path-to-game>\\CONFIG.DAT, <path-to-game>\\VIDEO.DAT"
     },
     "Marine Sharpshooter 3": {
@@ -103467,8 +103467,8 @@
       "config_path": "<path-to-game>"
     },
     "Melty Blood Actress Again Current Code": {
-      "steam_appid": 411370,
       "dx9": true,
+      "steam_appid": 411370,
       "config_path": "<path-to-game>\\System\\"
     },
     "Melty Blood: Twi-Lumina": {
@@ -104058,10 +104058,10 @@
       "engine": "Unity"
     },
     "Metal Gear Rising: Revengeance": {
-      "steam_appid": 235460,
       "dx9": true,
-      "config_path": "C:\\Users\\%USERNAME%\\Documents\\MGR\\SaveData\\",
-      "engine": "Platinum Engine"
+      "steam_appid": 235460,
+      "engine": "Platinum Engine",
+      "config_path": "C:\\Users\\%USERNAME%\\Documents\\MGR\\SaveData\\"
     },
     "Metal Gear Solid - Master Collection Version": {
       "steam_appid": 2131630,
@@ -122362,8 +122362,8 @@
     "Payday 2": {
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY 2\\renderer_settings.xml",
-      "engine": "Diesel"
+      "engine": "Diesel",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY 2\\renderer_settings.xml"
     },
     "Payday 3": {
       "dx12": true,
@@ -122376,10 +122376,10 @@
       "engine": "Unreal Engine 5"
     },
     "Payday: The Heist": {
-      "steam_appid": 24240,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY\\renderer_settings.xml",
-      "engine": "Diesel"
+      "steam_appid": 24240,
+      "engine": "Diesel",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY\\renderer_settings.xml"
     },
     "Payroll": {
       "steam_appid": 548500
@@ -151622,8 +151622,8 @@
       "steam_appid": 241990
     },
     "Sorcerer King: Rivals": {
-      "steam_appid": 496730,
       "dx9": true,
+      "steam_appid": 496730,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\SorcererKingRivals\\Prefs.ini"
     },
     "Sorcerer Lord": {
@@ -188287,8 +188287,8 @@
     },
     "Victoria II": {
       "steam_appid": 42960,
-      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Victoria 2\\",
-      "engine": "Clausewitz"
+      "engine": "Clausewitz",
+      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Victoria 2\\"
     },
     "Victoria: An Empire Under the Sun": {
       "steam_appid": 42980,
@@ -197658,8 +197658,8 @@
       "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\yso_win\\"
     },
     "Ys Seven": {
-      "steam_appid": 587100,
       "dx9": true,
+      "steam_appid": 587100,
       "config_path": "<path-to-game>\\savedata\\systemdata.dat"
     },
     "Ys V: Lost Kefin, Kingdom of Sand": {},
@@ -199155,6 +199155,7 @@
     "Zone 22": {
       "steam_appid": 321390
     },
+    "Zone 66": {},
     "Zone Anomaly": {
       "steam_appid": 979830,
       "engine": "Unity"
@@ -199182,8 +199183,8 @@
       "steam_appid": 868260
     },
     "Zoo Empire": {
-      "steam_appid": 286750,
       "dx9": true,
+      "steam_appid": 286750,
       "config_path": "<path-to-game>\\CONFIG.DAT"
     },
     "Zoo Packs": {
