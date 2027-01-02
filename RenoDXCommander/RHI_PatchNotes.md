@@ -25,6 +25,10 @@
 
 - **Manifest-defined extra Luma mods (`lumaExtraMods`).** `manifest-v2.json` can now register third-party Luma mods (e.g. Nexus Mods releases) before they appear on the Luma Framework wiki. Once a game is added to the Luma wiki, the wiki entry takes over automatically without duplicates.
 
+### Manifest Updates
+
+- **The Chronicles of Myrtana: Archolos.** Recommended Mods now offers GD3D11 nightly builds, the DirectX 11 renderer required by RenoDX. RHI checks for newer nightlies and offers an Update button for managed installations.
+
 ## v2.9.7.10
 
 **Help improve RHI Recording — share your logs!** Recording has had a big overhaul in this update, and seeing real session logs from different GPUs (NVIDIA, AMD, Intel) and games makes a huge difference to tuning it further. After you make a recording or save an Instant Replay, please grab your latest `session_*.txt` from **Settings → Backup, Data & Tools → Open logs folder** and drop it in Discord or GitHub — even if everything worked great!

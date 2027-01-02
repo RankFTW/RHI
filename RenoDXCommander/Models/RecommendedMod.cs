@@ -15,6 +15,7 @@ public sealed record RecommendedMod
     public string Source { get; init; } = "Manual";
     public string Repository { get; init; } = "";
     public string AssetPattern { get; init; } = "*.zip";
+    public string InstallBase { get; init; } = "SelectedFolder";
     public string InstallPath { get; init; } = ".";
     public string ArchiveRoot { get; init; } = "";
     public string Warning { get; init; } = "";
@@ -35,16 +36,17 @@ public sealed record RecommendedMod
     public string? Validate()
     {
         if (new[] { Id, Name, Author, Description, Url, Source, Repository, AssetPattern,
-                    InstallPath, ArchiveRoot, Warning, Instructions, Version, DownloadUrl }.Any(s => s == null))
+                    InstallBase, InstallPath, ArchiveRoot, Warning, Instructions, Version, DownloadUrl }.Any(s => s == null))
             return "Use empty strings instead of null.";
         if (!Regex.IsMatch(Id, @"\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\z") || string.IsNullOrWhiteSpace(Name))
             return "Enter a name and a stable ID using letters, numbers, hyphens or underscores.";
         if (!IsHttps(Url) || (DownloadUrl.Length > 0 && !IsHttps(DownloadUrl)))
             return "Enter an HTTPS homepage and use HTTPS for downloads.";
-        if (Source is not ("Manual" or "Direct" or "GitHub")) return "Unknown download source.";
+        if (Source is not ("Manual" or "Direct" or "GitHub" or "GitHubNightly")) return "Unknown download source.";
         if (Source == "Manual") return null;
         if (Source == "Direct" && !IsHttps(DownloadUrl)) return "Enter a direct ZIP download URL.";
-        if (Source == "GitHub" && (!Regex.IsMatch(Repository, @"\A[\w-]+/[\w-][\w.-]*\z") ||
+        if (InstallBase is not ("SelectedFolder" or "GameRoot")) return "Unknown installation base.";
+        if (Source is ("GitHub" or "GitHubNightly") && (!Regex.IsMatch(Repository, @"\A[\w-]+/[\w-][\w.-]*\z") ||
             !AssetPattern.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
             return "Enter owner/repository and a ZIP asset pattern.";
         if ((InstallPath is not ("" or ".") && !SafeRelative(InstallPath)) ||

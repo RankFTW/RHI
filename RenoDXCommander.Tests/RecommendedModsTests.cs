@@ -73,6 +73,78 @@ public class RecommendedModsTests : IDisposable
         Assert.Equal("https://example.com/x64.zip", package.Url);
     }
 
+    [Fact]
+    public async Task UnpublishedGamesUseLocalCopyWithoutChangingRemoteCache()
+    {
+        const string game = """{"Game":[{"id":"gd3d11","name":"Nightly","url":"https://example.com"}]}""";
+        var path = Path.Combine(_temp.FullName, "recommended-mods.local.json");
+        File.WriteAllText(path, game);
+        var server = new Server { Data = "{}"u8.ToArray() };
+        using var http = new HttpClient(server);
+        var service = new RecommendedModsService(http, null!, _temp.FullName);
+        await service.RefreshAsync(() => { }, default);
+        Assert.Equal("Nightly", Assert.Single(service.ForGame("GAME")).Name);
+        Assert.Equal("{}", File.ReadAllText(Path.Combine(_temp.FullName, "recommended-mods.json")));
+        server.Data = System.Text.Encoding.UTF8.GetBytes(game.Replace("Nightly", "Published"));
+        await service.RefreshAsync(() => { }, default);
+        Assert.Equal("Published", Assert.Single(service.ForGame("Game")).Name);
+        File.Delete(path);
+        server.Data = "{}"u8.ToArray();
+        await service.RefreshAsync(() => { }, default);
+        Assert.Empty(service.ForGame("Game"));
+    }
+
+    [Fact]
+    public async Task NightlySkipsDebugDraftAndStableAssets()
+    {
+        var server = new Server { Data = """
+            [{"tag_name":"nightly-1","prerelease":true,"published_at":"2026-12-25T01:00:00Z"},
+             {"tag_name":"nightly-3","prerelease":true,"draft":true,"published_at":"2027-01-01T01:00:00Z"},
+             {"tag_name":"v3","prerelease":false,"published_at":"2027-01-02T01:00:00Z"},
+             {"tag_name":"nightly-2","prerelease":true,"published_at":"2026-12-31T01:00:00Z","assets":[
+                {"name":"GD3D11-git-abc-debug.zip","browser_download_url":"https://example.com/debug.zip"},
+                {"name":"GD3D11-git-abc.zip","browser_download_url":"https://example.com/game.zip"}]}]
+            """u8.ToArray() };
+        using var http = new HttpClient(server);
+        var releases = new GitHubReleaseClient(http, new GitHubETagCache(Path.Combine(_temp.FullName, "cache")));
+        var service = new RecommendedModsService(http, releases, _temp.FullName);
+        var mod = Mod with { Source = "GitHubNightly", Repository = "kirides/GD3D11", AssetPattern = "GD3D11-git-*.zip" };
+        Assert.Null(mod.Validate());
+        var package = await service.ResolveAsync(mod, default);
+        Assert.Equal("nightly-2", package.Version);
+        Assert.Equal("https://example.com/game.zip", package.Url);
+    }
+
+    [Fact]
+    public async Task GameRootInstallsFullPackageAndPreservesSettingsOnUpdateAndRemoval()
+    {
+        var root = _temp.CreateSubdirectory("Archolos");
+        var selected = root.CreateSubdirectory("System").FullName;
+        var settings = Path.Combine(selected, "GD3D11", "UserSettings.ini");
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllText(settings, "custom");
+        var mod = Mod with { InstallBase = "GameRoot", ArchiveRoot = "", InstallPath = "." };
+        var server = new Server { Data = Zip(("System/ddraw.dll", "old"), ("Data/GD3D11_Snow.vdf", "data")) };
+        using var http = new HttpClient(server);
+        var service = new RecommendedModsService(http, null!, _temp.FullName);
+        await Assert.ThrowsAsync<IOException>(() => service.ChangeAsync(selected, mod, "install", default, _temp.CreateSubdirectory("other").FullName));
+        var archive1 = Environment.GetEnvironmentVariable("RHI_TEST_GD3D11_OLD");
+        var archive2 = Environment.GetEnvironmentVariable("RHI_TEST_GD3D11_NEW");
+        if (archive1 != null && archive2 != null) server.Data = File.ReadAllBytes(archive1);
+        await service.ChangeAsync(selected, mod, "install", default, root.FullName);
+        Assert.True(File.Exists(Path.Combine(selected, "ddraw.dll")));
+        Assert.True(File.Exists(Path.Combine(root.FullName, "Data", "GD3D11_Snow.vdf")));
+        server.Data = archive2 != null && archive1 != null ? File.ReadAllBytes(archive2) :
+            Zip(("System/ddraw.dll", "new"), ("Data/GD3D11_Snow.vdf", "snow"));
+        await service.ChangeAsync(selected, mod with { Version = "2" }, "update", default, root.FullName);
+        Assert.Equal("2", service.Installed(selected, mod.Id)!.Version);
+        Assert.Equal("custom", File.ReadAllText(settings));
+        await service.ChangeAsync(selected, new RecommendedMod { Id = mod.Id }, "uninstall", default, root.FullName);
+        Assert.False(File.Exists(Path.Combine(selected, "ddraw.dll")));
+        Assert.False(File.Exists(Path.Combine(root.FullName, "Data", "GD3D11_Snow.vdf")));
+        Assert.Equal("custom", File.ReadAllText(settings));
+    }
+
     [Theory]
     [InlineData("root/../bad")]
     [InlineData("root/NUL.txt")]

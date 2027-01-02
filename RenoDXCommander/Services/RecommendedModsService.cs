@@ -13,10 +13,11 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
         { AllowDuplicateProperties = false };
     private volatile Dictionary<string, RecommendedMod[]> _catalogue = new();
+    private volatile Dictionary<string, RecommendedMod[]> _local = new();
     private readonly SemaphoreSlim _refresh = new(1);
     private readonly SemaphoreSlim _writes = new(1);
 
-    internal RecommendedMod[] ForGame(string game) => _catalogue.GetValueOrDefault(game) ?? [];
+    internal RecommendedMod[] ForGame(string game) => _catalogue.GetValueOrDefault(game) ?? _local.GetValueOrDefault(game) ?? [];
 
     internal static Dictionary<string, RecommendedMod[]> Parse(string json)
     {
@@ -41,6 +42,24 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
         var cache = Path.Combine(dataDir, "recommended-mods.json");
         try
         {
+            // Preview unpublished games locally. Never merge local edits into the downloaded cache.
+            var localPath = Path.Combine(dataDir, "recommended-mods.local.json");
+            var local = new Dictionary<string, RecommendedMod[]>();
+            if (File.Exists(localPath))
+            {
+                try
+                {
+                    local = Parse(await File.ReadAllTextAsync(localPath, token));
+                    CrashReporter.Log($"[RecommendedMods.Local] Loaded {local.Count} games");
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                { CrashReporter.Log($"[RecommendedMods.Local] {ex.Message}"); }
+            }
+            if (_local.Count > 0 || local.Count > 0)
+            {
+                _local = local;
+                changed();
+            }
             string? previous = null;
             if (File.Exists(cache))
             {
@@ -70,16 +89,28 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
     internal async Task<Package> ResolveAsync(RecommendedMod mod, CancellationToken token)
     {
         if (mod.Source == "Direct") return new(mod.Version, mod.DownloadUrl);
-        if (mod.Source != "GitHub") throw new InvalidOperationException("Manual download only.");
-        var latest = await releases.GetReleaseAsync($"https://api.github.com/repos/{mod.Repository}/releases/latest").WaitAsync(token);
+        var api = $"https://api.github.com/repos/{mod.Repository}/releases";
+        GitHubRelease? latest;
+        if (mod.Source == "GitHubNightly")
+        {
+            var candidates = await releases.GetReleasesAsync(api + "?per_page=30").WaitAsync(token);
+            latest = candidates?.Where(r => !r.Draft && r.Prerelease &&
+                    r.Tag.StartsWith("nightly-", StringComparison.OrdinalIgnoreCase))
+                .MaxBy(r => r.PublishedAt);
+        }
+        else if (mod.Source == "GitHub")
+            latest = await releases.GetReleaseAsync(api + "/latest").WaitAsync(token);
+        else throw new InvalidOperationException("Manual download only.");
         if (latest == null || string.IsNullOrWhiteSpace(latest.Tag)) throw new IOException(mod.Repository);
-        var assets = latest.Assets.Where(a => FileSystemName.MatchesSimpleExpression(mod.AssetPattern, a.Name, true)).ToArray();
+        var assets = latest.Assets.Where(a =>
+            (mod.Source != "GitHubNightly" || !a.Name.Contains("debug", StringComparison.OrdinalIgnoreCase)) &&
+            FileSystemName.MatchesSimpleExpression(mod.AssetPattern, a.Name, true)).ToArray();
         if (assets.Length != 1 || !RecommendedMod.IsHttps(assets[0].Url))
             throw new InvalidDataException($"{mod.Repository} / {mod.AssetPattern}: {assets.Length} matches");
         return new(latest.Tag, assets[0].Url, assets[0].Digest);
     }
 
-    internal record Receipt(string Version, Dictionary<string, string> Files, string Id = "", string Name = "");
+    internal record Receipt(string Version, Dictionary<string, string> Files, string Id = "", string Name = "", string? GameRoot = null);
 
     private static string Key(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.ToUpperInvariant())));
@@ -110,7 +141,7 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
             ?? throw new InvalidDataException(path) : null;
     }
 
-    internal async Task ChangeAsync(string folder, RecommendedMod mod, string action, CancellationToken token)
+    internal async Task ChangeAsync(string folder, RecommendedMod mod, string action, CancellationToken token, string? gameRoot = null)
     {
         await _writes.WaitAsync(token);
         try
@@ -123,6 +154,20 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
             var old = Installed(folder, mod.Id);
             if (action is not ("install" or "update" or "uninstall") || (action == "install") != (old == null))
                 throw new InvalidOperationException(action);
+            // Keep the receipt keyed by the selected folder, including for a retired recommendation.
+            // Only a locally detected, verified ancestor can serve as the deployment root.
+            var useRoot = action == "uninstall" ? old?.GameRoot != null : mod.InstallBase == "GameRoot";
+            var target = folder;
+            if (useRoot)
+            {
+                if (string.IsNullOrWhiteSpace(gameRoot) || !Path.IsPathFullyQualified(gameRoot) ||
+                    !GameUninstallService.IsIn(folder, gameRoot) || XboxPaths.IsWindowsApps(gameRoot) ||
+                    GameUninstallService.FolderDeleteProblem(gameRoot, GameUninstallService.ProtectedFolders(), []) != null)
+                    throw new IOException(gameRoot ?? folder);
+                target = Path.GetFullPath(gameRoot);
+            }
+            if (old != null && !GameUninstallService.SameFolder(old.GameRoot ?? folder, target))
+                throw new IOException(target);
             CrashReporter.Log($"[RecommendedMods.Change] {action} {mod.Id} in {folder}");
             var stage = Directory.CreateTempSubdirectory("rhi-mod-");
             try
@@ -143,11 +188,11 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
                     if (package.Digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true &&
                         !Hash(archive).Equals(package.Digest[7..], StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException(package.Url);
-                    next = new(package.Version, Extract(archive, mod, stage.FullName, token), mod.Id, mod.Name);
+                    next = new(package.Version, Extract(archive, mod, stage.FullName, token), mod.Id, mod.Name, useRoot ? target : null);
                 }
                 token.ThrowIfCancellationRequested();
                 if (SafeModeService.ShouldSkip(folder, mod.Name)) throw new InvalidOperationException(folder);
-                Commit(folder, RecordPath(folder, mod.Id), stage.FullName, old, next);
+                Commit(target, RecordPath(folder, mod.Id), stage.FullName, old, next);
             }
             finally
             {

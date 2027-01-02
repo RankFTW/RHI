@@ -21,8 +21,8 @@ public sealed partial class MainWindow
         var dialog = new ContentDialog
         {
             XamlRoot = Content.XamlRoot, Title = title,
-            Content = string.Join("\n\n", new[] { card.GameName, folder, mod.InstallPath, mod.Warning, warning,
-                mod.Source == "GitHub" ? mod.Repository : mod.DownloadUrl }.Where(s => s.Length > 0)),
+            Content = string.Join("\n\n", new[] { card.GameName, mod.InstallBase == "GameRoot" ? ViewModel.StoreFolderOf(card) : folder, mod.InstallPath, mod.Warning, warning,
+                mod.Source is "GitHub" or "GitHubNightly" ? mod.Repository : mod.DownloadUrl }.Where(s => s.Length > 0)),
             PrimaryButtonText = label, CloseButtonText = L("Cancel"), DefaultButton = ContentDialogButton.Close
         };
         if (await DialogService.ShowSafeAsync(dialog) != ContentDialogResult.Primary) return;
@@ -40,11 +40,12 @@ public sealed partial class MainWindow
     private async Task ApplyRecommendationAsync(GameCardViewModel card, RecommendedMod mod, string action)
     {
         var folder = card.InstallPath;
+        var gameRoot = ViewModel.StoreFolderOf(card);
         var key = MainViewModel.DisplayModeKey(card);
         if (!_tuneBusyGames.Add(key)) throw new InvalidOperationException(card.GameName);
         try
         {
-            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken));
+            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken, gameRoot));
             if (!IsShuttingDown && ViewModel.SelectedGame == card)
                 _detailPanelBuilder.Layout.RefreshRecommendations(force: true);
         }

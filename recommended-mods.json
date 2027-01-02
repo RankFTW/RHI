@@ -1,1 +1,17 @@
-{}
+{
+  "The Chronicles of Myrtana: Archolos": [
+    {
+      "id": "gd3d11",
+      "name": "GD3D11 (Nightly)",
+      "author": "kirides and contributors",
+      "description": "Replaces the DirectX 7 renderer with DirectX 11. Required for the Archolos RenoDX mod.",
+      "url": "https://github.com/kirides/GD3D11/releases",
+      "source": "GitHubNightly",
+      "repository": "kirides/GD3D11",
+      "assetPattern": "GD3D11-git-*.zip",
+      "installBase": "GameRoot",
+      "warning": "Nightly builds may contain bugs. RHI will not overwrite an unmanaged installation.",
+      "instructions": "After launching Archolos, press F11, choose a graphics preset and save your settings."
+    }
+  ]
+}

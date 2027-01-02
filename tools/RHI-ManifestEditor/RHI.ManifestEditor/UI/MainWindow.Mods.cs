@@ -48,7 +48,7 @@ public sealed partial class MainWindow
                     Ui.Btn("Duplicate", () => _ = EditModAsync(game, null, mod with { Id = "" })),
                     Ui.Btn("Remove", () => _ = RemoveModAsync(game, index, mod.Name)));
                 page.Children.Add(Ui.Card(Ui.V(10, ModPreview(mod),
-                    Ui.Help($"{mod.Id} · {mod.Source} · {mod.Url}"),
+                    Ui.Help($"{mod.Id} · {SourceLabel(mod.Source)} · {mod.Url}"),
                     mod.Validate() is string error ? Ui.T(error, fg: Ui.Critical) : null, controls)));
             }
             catch (JsonException ex)
@@ -60,18 +60,26 @@ public sealed partial class MainWindow
         return page;
     }
 
+    private static readonly string[] Sources = ["Manual", "GitHub", "GitHubNightly", "Direct"];
+
+    private static string SourceLabel(string kind) => kind == "GitHubNightly" ? "GitHub nightly" : kind;
+    private static bool UsesRelease(string kind) => kind is "GitHub" or "GitHubNightly";
+
     private static UIElement ModPreview(RecommendedMod mod)
     {
         var actions = Ui.H(8, Ui.T("Mod page", 14, fg: Ui.AccentText));
         if (!string.IsNullOrEmpty(mod.DownloadUrl)) actions.Children.Add(Ui.T("Download", 14, fg: Ui.AccentText));
         if (mod.Source != "Manual") actions.Children.Add(Ui.Pill("Install", Ui.Secondary));
+        var destination = mod.InstallBase == "GameRoot" ? "Game root" : "Selected folder";
+        if (mod.InstallPath is not ("" or ".")) destination += "\\" + mod.InstallPath;
         return Ui.V(7, Ui.T(string.IsNullOrWhiteSpace(mod.Name) ? "Mod name" : mod.Name, 15, bold: true),
             string.IsNullOrEmpty(mod.Author) ? null : Ui.T(mod.Author, fg: Ui.Secondary),
             string.IsNullOrEmpty(mod.Description) ? null : Ui.T(mod.Description, fg: Ui.Secondary),
             string.IsNullOrEmpty(mod.Warning) ? null : Ui.T(mod.Warning, bold: true),
             string.IsNullOrEmpty(mod.Instructions) ? null : Ui.T(mod.Instructions, fg: Ui.Secondary),
             string.IsNullOrEmpty(mod.Version) ? null : Ui.T(mod.Version, fg: Ui.Secondary),
-            actions);
+            actions,
+            mod.Source == "Manual" ? null : Ui.Help($"{SourceLabel(mod.Source)} · Installs to {destination}"));
     }
 
     private async Task RemoveModAsync(string game, int index, string name)
@@ -88,9 +96,10 @@ public sealed partial class MainWindow
         var author = Ui.Box(original.Author);
         var description = Ui.Box(Ui.ForTextBox(original.Description ?? ""), multiline: true);
         var homepage = Ui.Box(original.Url, "https://");
-        var source = new ComboBox { ItemsSource = new[] { "Manual", "GitHub", "Direct" },
-            SelectedItem = original.Source, HorizontalAlignment = HorizontalAlignment.Stretch };
-        if (source.SelectedIndex < 0) source.SelectedIndex = 0;
+        var source = new ComboBox { ItemsSource = Sources.Select(SourceLabel).ToArray(),
+            SelectedIndex = Math.Max(0, Array.IndexOf(Sources, original.Source)), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var installBase = new ComboBox { ItemsSource = new[] { "Selected folder", "Game root" },
+            SelectedIndex = original.InstallBase == "GameRoot" ? 1 : 0, HorizontalAlignment = HorizontalAlignment.Stretch };
         var download = Ui.Box(original.DownloadUrl, "https://");
         var repo = Ui.Box(original.Repository, "owner/repository");
         var pattern = Ui.Box(original.AssetPattern, "*.zip");
@@ -99,14 +108,17 @@ public sealed partial class MainWindow
         var root = Ui.Box(original.ArchiveRoot);
         var instructions = Ui.Box(Ui.ForTextBox(original.Instructions ?? ""), multiline: true);
         var warning = Ui.Box(Ui.ForTextBox(original.Warning ?? ""), multiline: true);
+        var releaseHelp = Ui.Help("");
         var githubRows = Ui.V(10,
-            Ui.Row("Repository", "RHI checks the latest release.", repo),
+            Ui.Row("Repository", "Enter the owner and repository name.", repo),
+            releaseHelp,
             Ui.Row("Release asset", "Match exactly one ZIP, e.g. Mod-x64-*.zip", pattern));
         var downloadRow = Ui.Row("Download URL", "Optional for manual installs. Direct installs need a ZIP link.", download);
         var versionRow = Ui.Row("Version", "For Direct, change this when publishing an update.", version);
         var installRows = Ui.V(10,
             Ui.Row("Folder in ZIP", "Leave empty to use the whole archive.", root),
-            Ui.Row("Install folder", "Relative to RHI’s selected game folder. Use . for that folder.", path));
+            Ui.Row("Install base", "Use Game root for packages laid out relative to the store’s top-level game folder.", installBase),
+            Ui.Row("Install folder", "Enter a subfolder relative to the install base. Use . to install directly there.", path));
         var preview = new Border();
         var error = Ui.T("", 13, fg: Ui.Critical);
         var fields = Ui.V(10,
@@ -127,15 +139,17 @@ public sealed partial class MainWindow
 
         RecommendedMod Read()
         {
-            var kind = source.SelectedItem as string ?? "Manual";
+            var kind = Sources[Math.Max(0, source.SelectedIndex)];
+            var release = UsesRelease(kind);
             return new()
             {
                 Id = id.Text.Trim(), Name = name.Text.Trim(), Author = author.Text.Trim(),
                 Url = homepage.Text.Trim(), Source = kind,
-                DownloadUrl = kind == "GitHub" ? "" : download.Text.Trim(),
-                Version = kind == "GitHub" ? "" : version.Text.Trim(),
-                Repository = kind == "GitHub" ? repo.Text.Trim() : "",
-                AssetPattern = kind == "GitHub" ? pattern.Text.Trim() : "*.zip",
+                DownloadUrl = release ? (UsesRelease(original.Source) ? original.DownloadUrl : "") : download.Text.Trim(),
+                Version = release ? (UsesRelease(original.Source) ? original.Version : "") : version.Text.Trim(),
+                Repository = release ? repo.Text.Trim() : "",
+                AssetPattern = release ? pattern.Text.Trim() : "*.zip",
+                InstallBase = kind != "Manual" && installBase.SelectedIndex == 1 ? "GameRoot" : "SelectedFolder",
                 InstallPath = kind == "Manual" ? "." : path.Text.Trim(),
                 ArchiveRoot = kind == "Manual" ? "" : root.Text.Trim(),
                 Description = Ui.NormalizeNewlines(description.Text.Trim()),
@@ -147,8 +161,12 @@ public sealed partial class MainWindow
         void Refresh()
         {
             var mod = Read();
-            githubRows.Visibility = mod.Source == "GitHub" ? Visibility.Visible : Visibility.Collapsed;
-            versionRow.Visibility = downloadRow.Visibility = mod.Source == "GitHub" ? Visibility.Collapsed : Visibility.Visible;
+            var release = UsesRelease(mod.Source);
+            releaseHelp.Text = mod.Source == "GitHubNightly"
+                ? "RHI checks the newest prerelease tagged nightly-… and skips debug assets."
+                : "RHI checks the latest stable release.";
+            githubRows.Visibility = release ? Visibility.Visible : Visibility.Collapsed;
+            versionRow.Visibility = downloadRow.Visibility = release ? Visibility.Collapsed : Visibility.Visible;
             installRows.Visibility = mod.Source == "Manual" ? Visibility.Collapsed : Visibility.Visible;
             preview.Child = Ui.Card(ModPreview(mod));
             error.Text = mod.Validate() ?? (Doc.Get(game)?.Items?.Where((_, i) => i != index)
@@ -157,6 +175,7 @@ public sealed partial class MainWindow
             dialog.IsPrimaryButtonEnabled = error.Text.Length == 0;
         }
         source.SelectionChanged += (_, _) => Refresh();
+        installBase.SelectionChanged += (_, _) => Refresh();
         foreach (var box in new[] { id, name, author, description, homepage, download, repo, pattern, version, path, root, instructions, warning })
             box.TextChanged += (_, _) => Refresh();
         Refresh();
