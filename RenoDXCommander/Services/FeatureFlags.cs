@@ -30,7 +30,7 @@ public static class FeatureFlags
     public static bool DlssNr
         => DevUnlockService.IsUnlocked || _manifestFlags?.DlssNr == true;
 
-    /// <summary>Nexus Mods personal API key integration (RenoDX &amp; Luma direct downloads). On by default unless explicitly disabled in manifest.</summary>
+    /// <summary>Nexus Mods personal API key integration (RenoDX, Luma and Recommended Mods direct downloads). On by default unless explicitly disabled in manifest.</summary>
     public static bool NexusMods
         => DevUnlockService.IsUnlocked || _manifestFlags?.NexusMods != false;
 

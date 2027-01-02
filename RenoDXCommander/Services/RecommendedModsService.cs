@@ -7,7 +7,7 @@ using RenoDXCommander.Models;
 
 namespace RenoDXCommander.Services;
 
-internal sealed partial class RecommendedModsService(HttpClient http, IGitHubReleaseClient releases, string dataDir)
+internal sealed partial class RecommendedModsService(HttpClient http, IGitHubReleaseClient releases, string dataDir, NexusDownloadService? nexus = null)
 {
     private const string CatalogueUrl = "https://raw.githubusercontent.com/RankFTW/RHI/main/recommended-mods.json";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -85,9 +85,16 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
         finally { _refresh.Release(); }
     }
 
-    internal record Package(string Version, string Url, string? Digest = null);
+    internal record Package(string Version, string Url, string? Digest = null, int? NexusFileId = null, long NexusUploaded = 0)
+    {
+        internal bool Updates(Receipt old) => NexusFileId.HasValue
+            ? old.NexusFileId != NexusFileId && (old.NexusUploaded == 0 || NexusUploaded > old.NexusUploaded)
+            : Version.Length > 0 && Version != old.Version;
+    }
+
     internal async Task<Package> ResolveAsync(RecommendedMod mod, CancellationToken token)
     {
+        if (mod.Source == "Nexus") return await ResolveNexusAsync(mod, token);
         if (mod.Source == "Direct") return new(mod.Version, mod.DownloadUrl);
         var api = $"https://api.github.com/repos/{mod.Repository}/releases";
         GitHubRelease? latest;
@@ -110,7 +117,7 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
         return new(latest.Tag, assets[0].Url, assets[0].Digest);
     }
 
-    internal record Receipt(string Version, Dictionary<string, string> Files, string Id = "", string Name = "", string? GameRoot = null);
+    internal record Receipt(string Version, Dictionary<string, string> Files, string Id = "", string Name = "", string? GameRoot = null, int? NexusFileId = null, long NexusUploaded = 0);
 
     private static string Key(string value) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.ToUpperInvariant())));
@@ -141,7 +148,8 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
             ?? throw new InvalidDataException(path) : null;
     }
 
-    internal async Task ChangeAsync(string folder, RecommendedMod mod, string action, CancellationToken token, string? gameRoot = null)
+    internal async Task ChangeAsync(string folder, RecommendedMod mod, string action, CancellationToken token, string? gameRoot = null,
+        IProgress<(string message, double percent)>? progress = null)
     {
         await _writes.WaitAsync(token);
         try
@@ -176,9 +184,11 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
                 if (action != "uninstall")
                 {
                     var package = await ResolveAsync(mod, token);
-                    if (old != null && (package.Version.Length == 0 || package.Version == old.Version)) return;
+                    if (old != null && !package.Updates(old)) return;
                     var archive = Path.Combine(stage.FullName, "package.zip");
-                    using (var response = await http.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, token))
+                    if (package.NexusFileId is int fileId)
+                        await DownloadNexusAsync(mod, fileId, archive, progress, token);
+                    else using (var response = await http.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, token))
                     {
                         response.EnsureSuccessStatusCode();
                         using var input = await response.Content.ReadAsStreamAsync(token);
@@ -188,7 +198,8 @@ internal sealed partial class RecommendedModsService(HttpClient http, IGitHubRel
                     if (package.Digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true &&
                         !Hash(archive).Equals(package.Digest[7..], StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException(package.Url);
-                    next = new(package.Version, Extract(archive, mod, stage.FullName, token), mod.Id, mod.Name, useRoot ? target : null);
+                    next = new(package.Version, Extract(archive, mod, stage.FullName, token), mod.Id, mod.Name, useRoot ? target : null,
+                        package.NexusFileId, package.NexusUploaded);
                 }
                 token.ThrowIfCancellationRequested();
                 if (SafeModeService.ShouldSkip(folder, mod.Name)) throw new InvalidOperationException(folder);

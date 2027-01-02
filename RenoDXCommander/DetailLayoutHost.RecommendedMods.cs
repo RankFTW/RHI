@@ -100,7 +100,28 @@ internal sealed partial class DetailLayoutHost
         var actions = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 6 };
         box.Children.Add(actions);
         actions.Children.Add(new HyperlinkButton { Content = L("Mod page"), NavigateUri = new Uri(mod.Url) });
-        if (mod.DownloadUrl.Length != 0)
+        if (mod.Source == "Nexus" && !_window.RecommendedMods.CanInstall(mod))
+        {
+            var download = new HyperlinkButton { Content = L("Download") };
+            actions.Children.Add(download);
+            download.Click += async (_, _) =>
+            {
+                try
+                {
+                    download.IsEnabled = false;
+                    var page = await _window.RecommendedMods.BrowserPageAsync(mod, _window.LifetimeToken);
+                    if (!_window.IsShuttingDown && _modsCard == card)
+                        await Windows.System.Launcher.LaunchUriAsync(new Uri(page));
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[RecommendedMods.Browser] {ex.Message}");
+                    state.Text = L("Download failed.");
+                }
+                finally { download.IsEnabled = true; }
+            };
+        }
+        else if (mod.Source != "Nexus" && mod.DownloadUrl.Length != 0)
             actions.Children.Add(new HyperlinkButton { Content = L("Download"), NavigateUri = new Uri(mod.DownloadUrl) });
 
         void AddAction(string action, string label)
@@ -135,7 +156,7 @@ internal sealed partial class DetailLayoutHost
                     state.Text = (L("Installed") + " " + installed.Version).Trim();
                     AddAction("uninstall", L("Uninstall"));
                 }
-                if (mod.Source == "Manual") return;
+                if (!_window.RecommendedMods.CanInstall(mod)) return;
                 if (installed == null)
                 {
                     AddAction("install", L("Install"));
@@ -143,9 +164,11 @@ internal sealed partial class DetailLayoutHost
                 }
                 var latest = await Task.Run(() => _window.RecommendedMods.ResolveAsync(mod, token), token);
                 if (token.IsCancellationRequested || _modsCard != card) return;
-                if (latest.Version.Length > 0 && installed.Version != latest.Version)
+                if (latest.Updates(installed))
                 {
                     state.Text += "  →  " + latest.Version;
+                    if (latest.NexusFileId is int fileId && latest.Version == installed.Version)
+                        state.Text += $" (#{fileId})";
                     AddAction("update", L("Update"));
                 }
             }

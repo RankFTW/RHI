@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using SharpCompress.Archives;
 using RenoDXCommander.Models;
 
 namespace RenoDXCommander.Services;
@@ -30,25 +31,44 @@ internal sealed partial class RecommendedModsService
 
     internal static Dictionary<string, string> Extract(string archive, RecommendedMod mod, string stage, CancellationToken token)
     {
-        using var zip = ZipFile.OpenRead(archive);
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var prefix = mod.ArchiveRoot is "" or "." ? "" : mod.ArchiveRoot.Replace('/', '\\') + "\\";
         var dest = mod.InstallPath is "" or "." ? "" : mod.InstallPath.Replace('/', '\\') + "\\";
         long remaining = 2L * 1024 * 1024 * 1024;
-        foreach (var entry in zip.Entries)
+        void ExtractFile(string key, Func<Stream> open)
         {
-            var name = entry.FullName.Replace('/', '\\');
-            if (name.EndsWith('\\') || !name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            token.ThrowIfCancellationRequested();
+            var name = key.Replace('/', '\\');
+            if (name.EndsWith('\\') || !name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return;
             var relative = dest + name[prefix.Length..];
             if (!RecommendedMod.SafeRelative(relative) || relative.EndsWith(".original", StringComparison.OrdinalIgnoreCase)
                 || files.Count >= 20000 || files.ContainsKey(relative))
                 throw new InvalidDataException(name);
             var path = FileHelper.SafeCombine(Path.Combine(stage, "files"), relative) ?? throw new InvalidDataException(name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            using (var input = entry.Open())
+            using (var input = open())
             using (var output = new FileStream(path, FileMode.CreateNew))
                 remaining -= CopyLimited(input, output, remaining, token);
             files.Add(relative, Hash(path));
+        }
+        if (mod.Source == "Nexus")
+        {
+            using var input = File.OpenRead(archive);
+            using var package = ArchiveFactory.Open(input);
+            if (package.Type is not (SharpCompress.Common.ArchiveType.Zip or SharpCompress.Common.ArchiveType.SevenZip or SharpCompress.Common.ArchiveType.Rar))
+                throw new InvalidDataException(mod.Name);
+            foreach (var entry in package.Entries)
+            {
+                if (entry.IsDirectory) continue;
+                if (entry.IsEncrypted || entry.LinkTarget != null || entry.Key == null)
+                    throw new InvalidDataException(entry.Key);
+                ExtractFile(entry.Key, entry.OpenEntryStream);
+            }
+        }
+        else
+        {
+            using var zip = ZipFile.OpenRead(archive);
+            foreach (var entry in zip.Entries) ExtractFile(entry.FullName, entry.Open);
         }
         if (files.Count == 0) throw new InvalidDataException(mod.ArchiveRoot);
         return files;

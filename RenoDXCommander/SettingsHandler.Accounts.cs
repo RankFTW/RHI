@@ -60,7 +60,7 @@ public partial class SettingsHandler
             var panel = new StackPanel { Spacing = 10, MinWidth = 400 };
             panel.Children.Add(new TextBlock
             {
-                Text = L("Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page."),
+                Text = L("Paste your personal Nexus Mods API key from the bottom of the API Keys page. Premium accounts download RenoDX, Luma and Recommended Mods inside RHI. Free accounts open the file download page."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),

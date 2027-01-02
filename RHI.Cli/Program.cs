@@ -125,7 +125,7 @@ public static class Program
           game notes <game> [--set "<text>" | --clear]
                                                 Read, replace or remove your notes for a game
           refresh [<game>] [--full]             Rescan for games and components (--full drops every cache, or only the named game's)
-          recommended list <game>               Recommended mods, links and versions
+          recommended list <game>               Recommended mods, links, versions and canInstall (Nexus needs Premium)
           recommended install|update|uninstall <id> <game> [--force]
           custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]

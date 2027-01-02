@@ -1762,7 +1762,7 @@ RHI's own updates are never installed without asking.
 
 - **GitHub token**: see [Add a GitHub token](#add-a-github-token-recommended).
 - **Mod data source**: **RHI Database** (default) or **RenoDX Wiki**. Changing it refreshes the library.
-- **Nexus Mods**: **Add key** asks for your personal API key (from the bottom of your Nexus Mods API Keys page; the link is in the dialog). The status shows your name and whether the account is Premium or Free. With a key, Premium accounts download RenoDX and Luma mods from Nexus Mods inside RHI, and free accounts go straight to the file's download page. **Disconnect** removes the key. See [RenoDX](#how-a-game-gets-its-mod) and [Luma Framework](#luma-framework).
+- **Nexus Mods**: **Add key** asks for your personal API key (from the bottom of your Nexus Mods API Keys page; the link is in the dialog). The status shows your name and whether the account is Premium or Free. With a key, Premium accounts download RenoDX, Luma and supported Recommended Mods inside RHI. Free accounts go straight to the file's download page. Recommended Mods marked as manual always open in your browser. **Disconnect** removes the key. See [RenoDX](#how-a-game-gets-its-mod) and [Luma Framework](#luma-framework).
 - **Artwork**: **Use my Steam library artwork**, **Fill in missing artwork from SteamGridDB** and your **SteamGridDB API key** (with a link to get a free one). See [Artwork](#artwork).
 
 ## ReShade, RenoDX & Luma

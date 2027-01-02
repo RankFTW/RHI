@@ -159,6 +159,8 @@ RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components w
 RHI.Cli recommended list "<game>"            # game-specific recommendations, links, installed and available versions
 RHI.Cli recommended install "<id>" "<game>"  # also update or uninstall, optional --store
 # MCP rhi_recommended_mods takes action, game, optional store and id. Manual entries open in a browser.
+# Nexus entries use the saved personal key. Check canInstall before install/update. Free accounts use downloadUrl.
+# installedFileId and availableFileId track Nexus reuploads even when the displayed version is unchanged.
 # GitHubNightly checks published nightly-* prereleases, excluding debug assets. GameRoot installs the complete ZIP in the detected game root.
 # Retired entries are uninstall-only. Keep the original install folder selected.
 # Review warnings with the user before passing --force (MCP force=true).

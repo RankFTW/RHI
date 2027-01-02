@@ -1510,7 +1510,7 @@
                                                 <StackPanel Spacing="9">
                                                     <TextBlock Text="Nexus Mods" Style="{StaticResource SettingsHeadStyle}"/>
                                                     <TextBlock Style="{StaticResource SettingsNoteStyle}"
-                                                               Text="Add your personal Nexus Mods API key for RenoDX and Luma downloads. Premium accounts download directly inside RHI; free accounts jump straight to the file download page."/>
+                                                               Text="Add your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods. Premium accounts download inside RHI. Free accounts open the file download page."/>
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
@@ -1529,7 +1529,7 @@
                                                             <Button Grid.Column="1" x:Name="NexusConnectBtn" x:FieldModifier="internal"
                                                                     Content="Add key"
                                                                     Click="NexusConnectBtn_Click"
-                                                                    ToolTipService.ToolTip="Enter your personal Nexus Mods API key for RenoDX and Luma downloads."
+                                                                    ToolTipService.ToolTip="Enter your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods."
                                                                     Style="{StaticResource SettingsButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"/>
                                                         </Grid>
                                                     </Grid>

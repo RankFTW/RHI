@@ -22,22 +22,34 @@ public sealed partial class MainWindow
         {
             XamlRoot = Content.XamlRoot, Title = title,
             Content = string.Join("\n\n", new[] { card.GameName, mod.InstallBase == "GameRoot" ? ViewModel.StoreFolderOf(card) : folder, mod.InstallPath, mod.Warning, warning,
-                mod.Source is "GitHub" or "GitHubNightly" ? mod.Repository : mod.DownloadUrl }.Where(s => s.Length > 0)),
+                mod.Source is "GitHub" or "GitHubNightly" ? mod.Repository : mod.Source == "Nexus" ? mod.Url : mod.DownloadUrl }.Where(s => s.Length > 0)),
             PrimaryButtonText = label, CloseButtonText = L("Cancel"), DefaultButton = ContentDialogButton.Close
         };
         if (await DialogService.ShowSafeAsync(dialog) != ContentDialogResult.Primary) return;
+        var bar = new ProgressBar { IsIndeterminate = true };
+        var download = new Progress<(string message, double percent)>(p =>
+        {
+            if (IsShuttingDown) return;
+            bar.IsIndeterminate = false;
+            bar.Value = Math.Clamp(p.percent, 0, 100);
+        });
         await using var progress = await DialogService.ShowProgressAsync(new ContentDialog
         {
-            XamlRoot = Content.XamlRoot, Title = title, Content = new ProgressBar { IsIndeterminate = true }
+            XamlRoot = Content.XamlRoot, Title = title, Content = bar
         });
         if (progress == null) return;
         if (card != ViewModel.SelectedGame || !string.Equals(folder, card.InstallPath, StringComparison.OrdinalIgnoreCase) || card.IsRunning || ControlGameBusy(card) != null ||
             !RecommendedMods.ForGame(card.GameName).Contains(mod))
             throw new InvalidOperationException(L("Close the game and try again."));
-        await ApplyRecommendationAsync(card, mod, action);
+        try { await ApplyRecommendationAsync(card, mod, action, download); }
+        catch (RecommendedModsService.NexusPageRequired ex)
+        {
+            if (!IsShuttingDown) await Windows.System.Launcher.LaunchUriAsync(new Uri(ex.Page));
+        }
     }
 
-    private async Task ApplyRecommendationAsync(GameCardViewModel card, RecommendedMod mod, string action)
+    private async Task ApplyRecommendationAsync(GameCardViewModel card, RecommendedMod mod, string action,
+        IProgress<(string message, double percent)>? progress = null)
     {
         var folder = card.InstallPath;
         var gameRoot = ViewModel.StoreFolderOf(card);
@@ -45,7 +57,7 @@ public sealed partial class MainWindow
         if (!_tuneBusyGames.Add(key)) throw new InvalidOperationException(card.GameName);
         try
         {
-            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken, gameRoot));
+            await Task.Run(() => RecommendedMods.ChangeAsync(folder, mod, action, LifetimeToken, gameRoot, progress));
             if (!IsShuttingDown && ViewModel.SelectedGame == card)
                 _detailPanelBuilder.Layout.RefreshRecommendations(force: true);
         }
@@ -66,14 +78,26 @@ public sealed partial class MainWindow
                 var receipt = await Task.Run(() => RecommendedMods.Installed(card.InstallPath, entry.Id));
                 item["installed"] = receipt != null;
                 item["installedVersion"] = receipt?.Version;
+                item["canInstall"] = RecommendedMods.CanInstall(entry);
+                if (entry.Source == "Nexus")
+                {
+                    item["installedFileId"] = receipt?.NexusFileId;
+                    item["downloadUrl"] = RecommendedModsService.FilesPage(entry);
+                }
                 if (entry.Source != "Manual")
                 {
                     try
                     {
                         var package = await Task.Run(() => RecommendedMods.ResolveAsync(entry, LifetimeToken));
                         item["availableVersion"] = package.Version;
-                        item["updateAvailable"] = receipt != null && package.Version.Length > 0 && receipt.Version != package.Version;
+                        if (package.NexusFileId is int fileId)
+                        {
+                            item["availableFileId"] = fileId;
+                            item["downloadUrl"] = package.Url;
+                        }
+                        item["updateAvailable"] = receipt != null && package.Updates(receipt);
                     }
+                    catch (RecommendedModsService.NexusPageRequired ex) { item["downloadUrl"] = ex.Page; }
                     catch (Exception ex) { item["checkError"] = ex.Message; }
                 }
                 items.Add(item);
@@ -89,6 +113,9 @@ public sealed partial class MainWindow
             mod = new RecommendedMod { Name = saved.Name, Id = id };
         if (mod == null || (mod.Source == "Manual" && action != "uninstall"))
             return ControlErrors.Refused("Choose a managed mod ID from recommended list.");
+        if (action != "uninstall" && !RecommendedMods.CanInstall(mod))
+            return ControlErrors.Refused("In-app Nexus downloads require a connected Premium account.",
+                await RecommendedMods.BrowserPageAsync(mod, LifetimeToken));
         if (ControlGameBusy(card) is { } busy) return busy;
         if (card.IsRunning) return ControlErrors.GameBusy(card.GameName);
         if (action != "uninstall" && !ControlCommands.OptFlag(request.Options, "force"))

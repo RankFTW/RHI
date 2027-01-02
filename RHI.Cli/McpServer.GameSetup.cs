@@ -205,7 +205,7 @@ public static partial class McpServer
             ("exclude-updates", "string", "Comma-separated components Update All and automatic updates leave alone in this game: reshade, renodx, relimiter, display-commander, optiscaler, re-framework, dxvk, luma", false),
             ("include-updates", "string", "Comma-separated components to update again", false),
             ("force", "boolean", "Go ahead when the change uninstalls ReShade or other components", false)));
-        yield return Tool("rhi_recommended_mods", "List curated mods and check versions, or manage a recommended ZIP by ID.", Schema(
+        yield return Tool("rhi_recommended_mods", "List curated mods and check versions, or manage a recommendation by ID. Check canInstall first. Nexus requires Premium for in-app downloads.", Schema(
             ("action", "string", "list, install, update or uninstall", true),
             ("game", "string", "Game name", true), ("store", "string", "Store", false),
             ("id", "string", "Recommended mod ID for changes", false),

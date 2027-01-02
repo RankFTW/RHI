@@ -6,10 +6,11 @@
       "author": "starinite",
       "description": "Replaces MLAA with NVIDIA DLAA or AMD FSR 3.1 native anti-aliasing. Supports the in-game render scale.",
       "url": "https://www.nexusmods.com/atomfall/mods/15",
-      "source": "Manual",
+      "source": "Nexus",
+      "installBase": "GameRoot",
       "downloadUrl": "https://www.nexusmods.com/atomfall/mods/15?tab=files",
       "warning": "Requires DirectX 12. The mod uses bin\\dxgi.dll. Check for ReShade or another mod using that file before extracting.",
-      "instructions": "Extract the archive into the Atomfall game folder so the files land in Atomfall\\bin. Launch Atomfall_dx12.exe. Press Insert for settings or F10 to toggle anti-aliasing. For overlay conflicts, set Menu=0 in bin\\AsuraDLAA-FSR.ini."
+      "instructions": "For manual installation, extract the archive into the Atomfall game folder so the files land in Atomfall\\bin. Launch Atomfall_dx12.exe. Press Insert for settings or F10 to toggle anti-aliasing. For overlay conflicts, set Menu=0 in bin\\AsuraDLAA-FSR.ini."
     }
   ],
   "The Chronicles of Myrtana: Archolos": [

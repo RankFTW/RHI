@@ -27,7 +27,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **[RenoDX](https://github.com/clshortfuse/renodx)**: hundreds of game-specific HDR mods, matched automatically. Unreal Engine, Unity and Source engine games without their own mod get a generic one, set up for you.
 - **[Luma Framework](https://github.com/Filoppi/Luma-Framework)**: named Luma mods (including ones shared on Discord), plus generic Luma for every Unreal Engine 4 game and other DX11 Unreal Engine games. Luma installs ReShade itself, and you can switch between the **Official (Filoppi)** and **Izueh (experimental)** repositories in Settings.
-- **Nexus Mods downloads**: add your own Nexus Mods API key and Premium accounts get RenoDX and Luma mods from Nexus installed right inside RHI. Free accounts go straight to the file's download page.
+- **Nexus Mods downloads**: add your own Nexus Mods API key and Premium accounts can install RenoDX, Luma and supported Recommended Mods from Nexus inside RHI. Free accounts go straight to the file's download page.
 - **RTX HDR and Windows Auto HDR**: switch either on per game and tune it without opening the NVIDIA App.
 - **[DXVK + Lilium HDR](https://github.com/EndlesslyFlowering/dxvk)**: scRGB HDR for DX8 to DX11 games.
 - **Available Mods**: one searchable list of every game with a RenoDX, Luma or Ultra+ mod.

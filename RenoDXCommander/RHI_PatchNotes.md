@@ -9,7 +9,7 @@
 
 ### New
 
-- **Recommended Mods.** Games with hand-picked mods now have a Recommended Mods tile under Tune this game in Spotlight, a tab in Tabs and a section in Classic+. Read the author’s instructions, open the mod page or install supported ZIP packages. RHI checks installed GitHub releases and versioned direct downloads for updates. The Manifest Editor manages the separate catalogue. RHI.Cli and MCP can list, install, update and remove recommendations.
+- **Recommended Mods.** Games with hand-picked mods now have a Recommended Mods tile under Tune this game in Spotlight, a tab in Tabs and a section in Classic+. Read the author’s instructions, open the mod page or install supported ZIP packages. Connect a Nexus Mods Premium account to install and update supported Nexus mods inside RHI. Free accounts open the download page. RHI also checks installed GitHub releases and versioned direct downloads for updates. The Manifest Editor manages the separate catalogue. RHI.Cli and MCP can list, install, update and remove recommendations.
 
 ### Changes
 
@@ -27,7 +27,7 @@
 
 ### Manifest Updates
 
-- **Atomfall.** Recommended Mods now links to starinite’s Atomfall DLAA - FSR on Nexus Mods, with setup instructions for the DirectX 12 version.
+- **Atomfall.** Recommended Mods now offers starinite’s Atomfall DLAA - FSR with in-app Nexus Premium downloads and DirectX 12 setup instructions.
 - **The Chronicles of Myrtana: Archolos.** Recommended Mods now offers GD3D11 nightly builds, the DirectX 11 renderer required by RenoDX. RHI checks for newer nightlies and offers an Update button for managed installations.
 
 ## v2.9.7.10

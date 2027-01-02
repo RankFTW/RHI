@@ -42,8 +42,16 @@ public sealed record RecommendedMod
             return "Enter a name and a stable ID using letters, numbers, hyphens or underscores.";
         if (!IsHttps(Url) || (DownloadUrl.Length > 0 && !IsHttps(DownloadUrl)))
             return "Enter an HTTPS homepage and use HTTPS for downloads.";
-        if (Source is not ("Manual" or "Direct" or "GitHub" or "GitHubNightly")) return "Unknown download source.";
+        if (Source is not ("Manual" or "Direct" or "GitHub" or "GitHubNightly" or "Nexus")) return "Unknown download source.";
         if (Source == "Manual") return null;
+        if (Source == "Nexus")
+        {
+            var page = new Uri(Url);
+            if (page.IdnHost is not ("www.nexusmods.com" or "nexusmods.com") || !page.IsDefaultPort ||
+                !Regex.IsMatch(page.AbsolutePath, @"\A/[a-zA-Z0-9_-]+/mods/[1-9][0-9]*/?\z") ||
+                !int.TryParse(page.AbsolutePath.TrimEnd('/').Split('/').Last(), out _))
+                return "Enter a Nexus Mods page such as https://www.nexusmods.com/atomfall/mods/15.";
+        }
         if (Source == "Direct" && !IsHttps(DownloadUrl)) return "Enter a direct ZIP download URL.";
         if (InstallBase is not ("SelectedFolder" or "GameRoot")) return "Unknown installation base.";
         if (Source is ("GitHub" or "GitHubNightly") && (!Regex.IsMatch(Repository, @"\A[\w-]+/[\w-][\w.-]*\z") ||

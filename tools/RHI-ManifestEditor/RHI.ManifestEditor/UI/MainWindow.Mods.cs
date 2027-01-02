@@ -60,16 +60,29 @@ public sealed partial class MainWindow
         return page;
     }
 
-    private static readonly string[] Sources = ["Manual", "GitHub", "GitHubNightly", "Direct"];
+    private static readonly string[] Sources = ["Manual", "Nexus", "GitHub", "GitHubNightly", "Direct"];
 
-    private static string SourceLabel(string kind) => kind == "GitHubNightly" ? "GitHub nightly" : kind;
+    private static string SourceLabel(string kind) => kind switch
+    {
+        "GitHubNightly" => "GitHub nightly",
+        "Nexus" => "Nexus Mods",
+        _ => kind
+    };
     private static bool UsesRelease(string kind) => kind is "GitHub" or "GitHubNightly";
 
     private static UIElement ModPreview(RecommendedMod mod)
     {
         var actions = Ui.H(8, Ui.T("Mod page", 14, fg: Ui.AccentText));
-        if (!string.IsNullOrEmpty(mod.DownloadUrl)) actions.Children.Add(Ui.T("Download", 14, fg: Ui.AccentText));
-        if (mod.Source != "Manual") actions.Children.Add(Ui.Pill("Install", Ui.Secondary));
+        if (mod.Source == "Nexus")
+        {
+            actions.Children.Add(Ui.Pill("Install (Premium)", Ui.Secondary));
+            actions.Children.Add(Ui.T("Download (browser)", 14, fg: Ui.AccentText));
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(mod.DownloadUrl)) actions.Children.Add(Ui.T("Download", 14, fg: Ui.AccentText));
+            if (mod.Source != "Manual") actions.Children.Add(Ui.Pill("Install", Ui.Secondary));
+        }
         var destination = mod.InstallBase == "GameRoot" ? "Game root" : "Selected folder";
         if (mod.InstallPath is not ("" or ".")) destination += "\\" + mod.InstallPath;
         return Ui.V(7, Ui.T(string.IsNullOrWhiteSpace(mod.Name) ? "Mod name" : mod.Name, 15, bold: true),
@@ -113,10 +126,13 @@ public sealed partial class MainWindow
             Ui.Row("Repository", "Enter the owner and repository name.", repo),
             releaseHelp,
             Ui.Row("Release asset", "Match exactly one ZIP, e.g. Mod-x64-*.zip", pattern));
-        var downloadRow = Ui.Row("Download URL", "Optional for manual installs. Direct installs need a ZIP link.", download);
+        var nexusHelp = Ui.Help("Enter the Nexus Mods page above, e.g. https://www.nexusmods.com/atomfall/mods/15. "
+            + "Premium users with a personal API key can install and update the newest MAIN file in RHI. "
+            + "Free users download in the browser. Supported archives include ZIP, 7z and RAR.");
+        var downloadRow = Ui.Row("Download URL", "Optional for Manual and Nexus Mods (browser fallback). Direct requires a ZIP link.", download);
         var versionRow = Ui.Row("Version", "For Direct, change this when publishing an update.", version);
         var installRows = Ui.V(10,
-            Ui.Row("Folder in ZIP", "Leave empty to use the whole archive.", root),
+            Ui.Row("Folder in archive", "Leave empty to use the whole archive.", root),
             Ui.Row("Install base", "Use Game root for packages laid out relative to the store’s top-level game folder.", installBase),
             Ui.Row("Install folder", "Enter a subfolder relative to the install base. Use . to install directly there.", path));
         var preview = new Border();
@@ -127,8 +143,8 @@ public sealed partial class MainWindow
             Ui.Row("Author", null, author),
             Ui.Row("Mod page", "The HTTPS homepage or Nexus Mods page.", homepage),
             Ui.Row("Description", "What does it improve?", description),
-            Ui.Row("Download source", "Use Manual for Nexus Mods and other downloads that need a browser.", source),
-            githubRows, downloadRow, versionRow, installRows,
+            Ui.Row("Download source", "Choose Manual to always open downloads in the browser.", source),
+            nexusHelp, githubRows, downloadRow, versionRow, installRows,
             Ui.Row("Compatibility warning", null, warning),
             Ui.Row("Instructions", null, instructions),
             Ui.T("Preview", 16, bold: true), preview);
@@ -146,7 +162,12 @@ public sealed partial class MainWindow
                 Id = id.Text.Trim(), Name = name.Text.Trim(), Author = author.Text.Trim(),
                 Url = homepage.Text.Trim(), Source = kind,
                 DownloadUrl = release ? (UsesRelease(original.Source) ? original.DownloadUrl : "") : download.Text.Trim(),
-                Version = release ? (UsesRelease(original.Source) ? original.Version : "") : version.Text.Trim(),
+                Version = kind switch
+                {
+                    "Nexus" => "",
+                    "GitHub" or "GitHubNightly" => UsesRelease(original.Source) ? original.Version : "",
+                    _ => version.Text.Trim()
+                },
                 Repository = release ? repo.Text.Trim() : "",
                 AssetPattern = release ? pattern.Text.Trim() : "*.zip",
                 InstallBase = kind != "Manual" && installBase.SelectedIndex == 1 ? "GameRoot" : "SelectedFolder",
@@ -166,7 +187,9 @@ public sealed partial class MainWindow
                 ? "RHI checks the newest prerelease tagged nightly-… and skips debug assets."
                 : "RHI checks the latest stable release.";
             githubRows.Visibility = release ? Visibility.Visible : Visibility.Collapsed;
-            versionRow.Visibility = downloadRow.Visibility = release ? Visibility.Collapsed : Visibility.Visible;
+            nexusHelp.Visibility = mod.Source == "Nexus" ? Visibility.Visible : Visibility.Collapsed;
+            downloadRow.Visibility = release ? Visibility.Collapsed : Visibility.Visible;
+            versionRow.Visibility = release || mod.Source == "Nexus" ? Visibility.Collapsed : Visibility.Visible;
             installRows.Visibility = mod.Source == "Manual" ? Visibility.Collapsed : Visibility.Visible;
             preview.Child = Ui.Card(ModPreview(mod));
             error.Text = mod.Validate() ?? (Doc.Get(game)?.Items?.Where((_, i) => i != index)

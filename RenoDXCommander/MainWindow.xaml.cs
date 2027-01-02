@@ -100,7 +100,18 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<IOptiScalerWikiService>(),
             App.Services.GetRequiredService<IHdrDatabaseService>(),
             App.Services.GetRequiredService<IOptiScalerService>());
-        RecommendedMods = new(ViewModel.HttpClient, App.Services.GetRequiredService<IGitHubReleaseClient>(), RhiPaths.DataDir);
+        RecommendedMods = new(ViewModel.HttpClient, App.Services.GetRequiredService<IGitHubReleaseClient>(), RhiPaths.DataDir,
+            App.Services.GetRequiredService<NexusDownloadService>());
+        ViewModel.Settings.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(SettingsViewModel.NexusIsPremium) or nameof(SettingsViewModel.NexusApiKey))
+                DispatcherQueue?.TryEnqueue(() =>
+                {
+                    if (!IsShuttingDown && ViewModel.SelectedGame is { } current &&
+                        RecommendedMods.ForGame(current.GameName).Any(m => m.Source == "Nexus"))
+                        _detailPanelBuilder.Layout.RefreshRecommendations(force: true);
+                });
+        };
         ViewModel.RefreshRecommendations += () => _ = Task.Run(() =>
             RecommendedMods.RefreshAsync(() => DispatcherQueue?.TryEnqueue(() =>
             {

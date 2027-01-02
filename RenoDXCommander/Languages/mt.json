@@ -5678,18 +5678,15 @@
   "Optional. The Xbox app no longer keeps achievements on this PC for newer games. With your own free OpenXBL API key RHI reads them from your Xbox account instead.\nPaste the key, then press Enter or Save. The saved key isn't shown again; paste a new one to replace it.": "Mhux obbligatorju. L-app Xbox m'għadhiex iżżomm l-achievements ta' logħob aktar ġodda fuq dan il-PC. Bl-API key b'xejn tiegħek ta' OpenXBL, RHI jaqrahom mill-account Xbox tiegħek minflok.\nWaħħal il-key, imbagħad agħfas Enter jew Issejvja. Il-key issejvjata ma tintweriex aktar; waħħal waħda ġdida biex tibdilha.",
   "Remove the saved OpenXBL key.": "Neħħi l-key ta' OpenXBL issejvjata.",
   "Add key": "Żid key",
-  "Add your personal Nexus Mods API key for RenoDX and Luma downloads. Premium accounts download directly inside RHI; free accounts jump straight to the file download page.": "Żid l-API key personali tiegħek ta' Nexus Mods għad-downloads ta' RenoDX u Luma. Accounts Premium iniżżlu direttament ġewwa RHI; accounts b'xejn imorru dritt għall-paġna tad-download tal-fajl.",
   "Always show filters": "Dejjem uri l-filtri",
   "API key was rejected by Nexus Mods. Check the key and try again.": "Nexus Mods ċaħad l-API key. Iċċekkja l-key u erġa' pprova.",
   "Change key": "Ibdel il-key",
   "Compact view": "Dehra kompatta",
   "Delete layout": "Ħassar il-layout",
-  "Enter your personal Nexus Mods API key for RenoDX and Luma downloads.": "Daħħal l-API key personali tiegħek ta' Nexus Mods għad-downloads ta' RenoDX u Luma.",
   "Layout name...": "Isem il-layout...",
   "Nexus Mods API Key": "API Key ta' Nexus Mods",
   "On the page (movable)": "Fuq il-paġna (tista' titmexxa)",
   "Open Nexus Mods API Keys page": "Iftaħ il-paġna tal-API Keys ta' Nexus Mods",
-  "Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page.": "Waħħal l-API key personali tiegħek minn Nexus Mods (fil-qiegħ tal-paġna tal-API Keys). Accounts Premium iniżżlu l-mods ta' RenoDX u Luma direttament ġewwa RHI; accounts b'xejn imorru dritt għall-paġna tad-download tal-fajl.",
   "Paste your personal API key...": "Waħħal l-API key personali tiegħek...",
   "Please enter an API key.": "Jekk jogħġbok daħħal API key.",
   "RE Framework is required for ReShade and RenoDX to work in this RE Engine game. RHI installs it automatically before ReShade.": "RE Framework huwa meħtieġ biex ReShade u RenoDX jaħdmu f'din il-logħba RE Engine. RHI jinstallah awtomatikament qabel ReShade.",
@@ -6871,5 +6868,8 @@
   "Mod page": "Paġna tal-mod",
   "Recommended Mods": "Mods rakkomandati",
   "This game uses anti-cheat. Installing mods can lead to a ban.": "Din il-logħba tuża anti-cheat. Jekk tinstalla mods tista' tiġi pprojbit milli tilgħab.",
-  "Version check failed.": "Falliet il-verifika tal-verżjoni."
+  "Version check failed.": "Falliet il-verifika tal-verżjoni.",
+  "Add your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods. Premium accounts download inside RHI. Free accounts open the file download page.": "Żid l-API key personali tiegħek ta' Nexus Mods għal RenoDX, Luma u Mods rakkomandati. Accounts Premium iniżżlu direttament ġewwa RHI. Accounts b'xejn jiftħu l-paġna tad-download tal-fajl.",
+  "Enter your personal Nexus Mods API key for RenoDX, Luma and Recommended Mods.": "Daħħal l-API key personali tiegħek ta' Nexus Mods għal RenoDX, Luma u Mods rakkomandati.",
+  "Paste your personal Nexus Mods API key from the bottom of the API Keys page. Premium accounts download RenoDX, Luma and Recommended Mods inside RHI. Free accounts open the file download page.": "Waħħal l-API key personali tiegħek ta' Nexus Mods minn qiegħ il-paġna tal-API Keys. Accounts Premium iniżżlu RenoDX, Luma u Mods rakkomandati ġewwa RHI. Accounts b'xejn jiftħu l-paġna tad-download tal-fajl."
 }
