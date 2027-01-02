@@ -666,6 +666,9 @@ internal static partial class NrNexusBridgeInstall
             VerifyMachine(path, game.Bits, true);
         else if (destination == Carrier + "/nexus-carrier.exe")
             VerifyMachine(path, 64, false);
+        else if (destination.StartsWith(Carrier + "/", StringComparison.Ordinal) &&
+                 Kit.GameInputImageBits(destination[(Carrier.Length + 1)..]) is int gameInputBits)
+            VerifyMachine(path, gameInputBits, destination.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
         else if (destination.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                  destination.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase))
             VerifyMachine(path, 64, true);
