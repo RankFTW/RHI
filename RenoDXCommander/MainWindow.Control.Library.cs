@@ -14,6 +14,7 @@ public sealed partial class MainWindow
 {
     internal static bool IsSettingsGameCommand(string command) => command is
         "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or "game-notes" or "game-info" or
+        "recommended-list" or "recommended-install" or "recommended-update" or "recommended-uninstall" or
         "game-graphics" or "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
@@ -34,6 +35,8 @@ public sealed partial class MainWindow
         "game-times" => RunGameTimesForControlAsync(request),
         "game-notes" => RunGameNotesForControlAsync(request),
         "game-info" => RunGameInfoForControlAsync(request),
+        "recommended-list" or "recommended-install" or "recommended-update" or "recommended-uninstall"
+            => RecommendedForControlAsync(request, command["recommended-".Length..]),
         "custom-dll-list" => RunCustomDllListForControlAsync(request),
         "custom-dll-install" => RunCustomDllInstallForControlAsync(request),
         "custom-dll-uninstall" => RunCustomDllUninstallForControlAsync(request),

@@ -125,6 +125,8 @@ public static class Program
           game notes <game> [--set "<text>" | --clear]
                                                 Read, replace or remove your notes for a game
           refresh [<game>] [--full]             Rescan for games and components (--full drops every cache, or only the named game's)
+          recommended list <game>               Recommended mods, links and versions
+          recommended install|update|uninstall <id> <game> [--force]
           custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]
           custom-dll uninstall <dll>|all <game>
@@ -454,6 +456,7 @@ public static class Program
             "game add <name> <path>",
             "game remove|uninstall|reset-folder|overrides <game>", "game set-folder <game> <path>",
             "refresh [<game>] [--full]",
+            "recommended list <game>", "recommended install|update|uninstall <id> <game> [--force]",
             "custom-dll list [<game>]", "custom-dll install|uninstall <dll> <game>",
             "reshade-settings <game>", "reshade-write-all", "optiscaler-settings <game>", "addons <game>",
             "component-config <component> <game> [--set Section.Key=Value] [--sr-version Bundled|Latest|version] [--anr install|remove]",

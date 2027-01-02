@@ -14,6 +14,9 @@ namespace RenoDXCommander.Tests;
 /// </summary>
 public class RealManifestTests
 {
+    [Fact]
+    public void RecommendedMods_Loads() => RecommendedModsService.Parse(ReadRepoFile("recommended-mods.json"));
+
     [Theory]
     [InlineData("manifest.json")]
     [InlineData("manifest-v2.json")]

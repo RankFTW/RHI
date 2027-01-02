@@ -251,6 +251,8 @@ public partial class MainViewModel
 
     // ── Init ──
 
+    internal event Action? RefreshRecommendations;
+
     public Task InitializeAsync(bool forceRescan = false, IProgress<string>? progress = null)
         => RunLibraryOperationAsync(() => InitializeCoreAsync(forceRescan, progress));
 
@@ -268,6 +270,7 @@ public partial class MainViewModel
         // it here made shutdown and background saves persist an empty library.
         _originalDetectedNames.Clear();
 
+        RefreshRecommendations?.Invoke();
         _crashReporter.Log($"[MainViewModel.InitializeAsync] Started (forceRescan={forceRescan})");
 
         // Check for unclean-restart marker — written by auto-restart before Environment.Exit(2).

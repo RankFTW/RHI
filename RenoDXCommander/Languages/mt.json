@@ -6865,5 +6865,11 @@
   "In-game hotkeys: Status HUD toggle (F11 by default, configurable below), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no status HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead.": "Hotkeys fil-logħba: toggle tal-HUD tal-istat (F11 b'mod awtomatiku, konfigurabbli hawn taħt), F6 jibda/iwaqqaf nr-record, F7 jieħu 8 frames. Erġa' iftaħ il-logħba wara li tibdel is-settings. Jekk logħba fuq Windows + NVIDIA tinjora _nvngx.dll standalone (ebda HUD tal-istat jew anr\\anr-*.log), uża OptiScaler bil-preset ta' ANR minflok.",
   "Status HUD": "HUD tal-istat",
   "Status HUD corner": "Rokna tal-HUD tal-istat",
-  "Status HUD hotkey": "Hotkey tal-HUD tal-istat"
+  "Status HUD hotkey": "Hotkey tal-HUD tal-istat",
+  "Close the game and try again.": "Agħlaq il-logħba u erġa' pprova.",
+  "Could not change {0}. Check the game folder and download link. {1}": "RHI ma setax jibdel {0}. Iċċekkja l-folder tal-logħba u l-link tat-tniżżil. {1}",
+  "Mod page": "Paġna tal-mod",
+  "Recommended Mods": "Mods rakkomandati",
+  "This game uses anti-cheat. Installing mods can lead to a ban.": "Din il-logħba tuża anti-cheat. Jekk tinstalla mods tista' tiġi pprojbit milli tilgħab.",
+  "Version check failed.": "Falliet il-verifika tal-verżjoni."
 }

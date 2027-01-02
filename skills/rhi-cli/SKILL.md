@@ -156,6 +156,11 @@ RHI.Cli game about "<game>"    # description, release date, developer, genres, r
 RHI.Cli game notes "<game>" [--set "<text>" | --clear]   # the user's own notes; --set replaces them all, so read them first
 RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
                                               # "<game>" --full: only that game from scratch, when it shows the wrong components as installed
+RHI.Cli recommended list "<game>"            # game-specific recommendations, links, installed and available versions
+RHI.Cli recommended install "<id>" "<game>"  # also update or uninstall, optional --store
+# MCP rhi_recommended_mods takes action, game, optional store and id. Manual entries open in a browser.
+# Retired entries are uninstall-only. Keep the original install folder selected.
+# Review warnings with the user before passing --force (MCP force=true).
 RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
 RHI.Cli custom-dll uninstall <dll>|all "<game>"

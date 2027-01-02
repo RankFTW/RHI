@@ -538,7 +538,7 @@ public partial class SettingsViewModel : ObservableObject
     /// Absent or incomplete = use default order.
     /// </summary>
     public static readonly IReadOnlyList<string> DefaultSectionOrder = new[]
-        { "Components", "NeuralRendering", "NvidiaProfileDlss", "NvidiaProfileDriver", "Experimental", "Management", "Extras" };
+        { "Components", "NeuralRendering", "NvidiaProfileDlss", "NvidiaProfileDriver", "Experimental", "Management", "Extras", "RecommendedMods" };
 
     public List<string> DetailSectionOrder { get; set; } = new(DefaultSectionOrder);
 

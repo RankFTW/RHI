@@ -171,7 +171,8 @@ internal sealed partial class DetailLayoutHost
             TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = TabsTheme.B(TabsTheme.TextSecondary),
         };
-        if (!CopySummary(key, summary))
+        if (key == "RecommendedMods") summary.Text = string.Join(" · ", _mods.Select(m => m.Name));
+        else if (!CopySummary(key, summary))
             summary.Text = GetLazySummary?.Invoke(key) ?? GlanceFallback(key);
 
         var selectedCard = allowQuickActions && key == "NvidiaProfileDlss" ? _window.ViewModel.SelectedGame : null;

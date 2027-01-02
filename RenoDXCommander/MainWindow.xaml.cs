@@ -100,6 +100,14 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<IOptiScalerWikiService>(),
             App.Services.GetRequiredService<IHdrDatabaseService>(),
             App.Services.GetRequiredService<IOptiScalerService>());
+        RecommendedMods = new(ViewModel.HttpClient, App.Services.GetRequiredService<IGitHubReleaseClient>(), RhiPaths.DataDir);
+        ViewModel.RefreshRecommendations += () => _ = Task.Run(() =>
+            RecommendedMods.RefreshAsync(() => DispatcherQueue?.TryEnqueue(() =>
+            {
+                if (!IsShuttingDown && ViewModel.SelectedGame is { } game &&
+                    (RecommendedMods.ForGame(game.GameName).Length > 0 || _detailPanelBuilder.Layout.GetContainer("RecommendedMods") != null))
+                    _detailPanelBuilder.ApplySectionOrder();
+            }), LifetimeToken));
         // Driver profile changed elsewhere (limiter install turning the driver FPS limit off): rebuild Driver Settings
         ViewModel.DriverProfileChanged += card => _detailPanelBuilder.RefreshDriverSettingsIfShown(card);
         // The game shown at startup is often built before NVAPI is ready: rebuild only its DLSS / Driver Settings once it is

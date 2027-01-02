@@ -10,6 +10,34 @@ namespace RenoDXCommander.Tests;
 public class CliExpandedTests
 {
     [Fact]
+    public async Task RecommendedMods_CliAndMcp()
+    {
+        Assert.Equal("recommended-list", PipeCommand.Parse(["recommended", "list", "Game"]).Request!.Command);
+        Assert.NotNull(PipeCommand.Parse(["recommended", "install", "Game"]).Error);
+        var request = PipeCommand.Parse(["recommended", "update", "mod", "Game", "--store", "Steam", "--force"]).Request!;
+        Assert.Equal("recommended-update", request.Command);
+        Assert.Equal("mod", request.Component);
+        Assert.Equal("Steam", request.Store);
+        Assert.True(ControlCommands.OptFlag(request.Options, "force"));
+        cli::RenoDXCommander.Services.ControlRequest? captured = null;
+        await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_recommended_mods",
+                ["arguments"] = new JsonObject { ["game"] = "Game", ["action"] = "uninstall", ["id"] = "mod" }
+            }
+        }, (req, _) =>
+        {
+            captured = req;
+            return Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(cli::RenoDXCommander.Services.ControlReply.Success(new JsonObject()));
+        });
+        Assert.Equal("recommended-uninstall", captured!.Command);
+        Assert.Equal("mod", captured.Component);
+    }
+
+    [Fact]
     public void Parse_LaunchAndReport_AndAutoStart()
     {
         var launch = PipeCommand.Parse(["launch", "Cyberpunk 2077", "--start"]);

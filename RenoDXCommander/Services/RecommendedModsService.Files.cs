@@ -1,0 +1,129 @@
+using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using RenoDXCommander.Models;
+
+namespace RenoDXCommander.Services;
+
+internal sealed partial class RecommendedModsService
+{
+    private static string Hash(string file)
+    {
+        using var stream = File.OpenRead(file);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    private static long CopyLimited(Stream input, Stream output, long limit, CancellationToken token)
+    {
+        var buffer = new byte[65536];
+        long total = 0;
+        int count;
+        while ((count = input.Read(buffer)) > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            if ((total += count) > limit) throw new InvalidDataException("Package too large.");
+            output.Write(buffer, 0, count);
+        }
+        return total;
+    }
+
+    internal static Dictionary<string, string> Extract(string archive, RecommendedMod mod, string stage, CancellationToken token)
+    {
+        using var zip = ZipFile.OpenRead(archive);
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var prefix = mod.ArchiveRoot is "" or "." ? "" : mod.ArchiveRoot.Replace('/', '\\') + "\\";
+        var dest = mod.InstallPath is "" or "." ? "" : mod.InstallPath.Replace('/', '\\') + "\\";
+        long remaining = 2L * 1024 * 1024 * 1024;
+        foreach (var entry in zip.Entries)
+        {
+            var name = entry.FullName.Replace('/', '\\');
+            if (name.EndsWith('\\') || !name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            var relative = dest + name[prefix.Length..];
+            if (!RecommendedMod.SafeRelative(relative) || relative.EndsWith(".original", StringComparison.OrdinalIgnoreCase)
+                || files.Count >= 20000 || files.ContainsKey(relative))
+                throw new InvalidDataException(name);
+            var path = FileHelper.SafeCombine(Path.Combine(stage, "files"), relative) ?? throw new InvalidDataException(name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var input = entry.Open())
+            using (var output = new FileStream(path, FileMode.CreateNew))
+                remaining -= CopyLimited(input, output, remaining, token);
+            files.Add(relative, Hash(path));
+        }
+        if (files.Count == 0) throw new InvalidDataException(mod.ArchiveRoot);
+        return files;
+    }
+
+    // Reject links in the destination tree, including junctions and dangling file links.
+    private static string Target(string folder, string relative)
+    {
+        if (!RecommendedMod.SafeRelative(relative)) throw new InvalidDataException(relative);
+        var path = FileHelper.SafeCombine(folder, relative) ?? throw new InvalidDataException(relative);
+        for (string? p = path; p != null; p = Path.GetDirectoryName(p))
+        {
+            var attributes = new FileInfo(p).Attributes;
+            if (attributes != (FileAttributes)(-1) && attributes.HasFlag(FileAttributes.ReparsePoint))
+                throw new IOException(p);
+        }
+        return path;
+    }
+
+    // Never adopt existing files. Move the previous build aside until the new receipt commits.
+    internal static void Commit(string folder, string record, string stage, Receipt? old, Receipt? next)
+    {
+        var owned = new Dictionary<string, string>(old?.Files ?? [], StringComparer.OrdinalIgnoreCase);
+        var backups = new Dictionary<string, string>();
+        var written = new List<string>();
+        Directory.CreateDirectory(Path.GetDirectoryName(record)!);
+        foreach (var (relative, hash) in owned)
+        {
+            var path = Target(folder, relative);
+            if (File.Exists(path) && Hash(path) != hash) throw new IOException(path);
+        }
+        foreach (var relative in next?.Files.Keys.AsEnumerable() ?? [])
+        {
+            var path = Target(folder, relative);
+            if (Directory.Exists(path) || (!owned.ContainsKey(relative) && File.Exists(path)) || File.Exists(path + ".original"))
+                throw new IOException(path);
+        }
+        var temp = record + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            if (next != null) File.WriteAllText(temp, JsonSerializer.Serialize(next, Json));
+            foreach (var (relative, hash) in owned)
+            {
+                var path = Target(folder, relative);
+                if (!File.Exists(path)) continue;
+                var backup = path + "." + Guid.NewGuid().ToString("N") + ".bak";
+                File.Move(path, backup);
+                backups.Add(path, backup);
+                if (Hash(backup) != hash) throw new IOException(path);
+            }
+            foreach (var relative in next?.Files.Keys.AsEnumerable() ?? [])
+            {
+                var path = Target(folder, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var source = File.OpenRead(FileHelper.SafeCombine(Path.Combine(stage, "files"), relative)!);
+                using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                written.Add(path);
+                source.CopyTo(output);
+            }
+            if (next == null) File.Delete(record);
+            else File.Move(temp, record, true);
+        }
+        catch
+        {
+            foreach (var path in written) TryCleanup(() => File.Delete(path));
+            foreach (var (path, backup) in backups) TryCleanup(() => File.Move(backup, path));
+            TryCleanup(() => File.Delete(temp));
+            throw;
+        }
+        foreach (var backup in backups.Values) TryCleanup(() => File.Delete(backup));
+    }
+
+    private static void TryCleanup(Action cleanup)
+    {
+        try { cleanup(); }
+        catch (Exception ex) { CrashReporter.Log($"[RecommendedMods.Cleanup] {ex.Message}"); }
+    }
+}

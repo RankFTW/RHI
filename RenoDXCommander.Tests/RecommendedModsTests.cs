@@ -1,0 +1,139 @@
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http;
+using RenoDXCommander.Models;
+using RenoDXCommander.Services;
+using Xunit;
+
+namespace RenoDXCommander.Tests;
+
+public class RecommendedModsTests : IDisposable
+{
+    private readonly DirectoryInfo _temp = Directory.CreateTempSubdirectory();
+    public void Dispose() => _temp.Delete(true);
+
+    private sealed class Server : HttpMessageHandler
+    {
+        internal byte[] Data = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Data) });
+    }
+
+    private static byte[] Zip(params (string Path, string Contents)[] entries)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, true))
+            foreach (var (path, contents) in entries)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(path).Open());
+                writer.Write(contents);
+            }
+        return stream.ToArray();
+    }
+
+    private static readonly RecommendedMod Mod = new()
+    {
+        Name = "Mod", Id = "example", Source = "Direct", Url = "https://example.com",
+        DownloadUrl = "https://example.com/a.zip", Version = "1", ArchiveRoot = "root", InstallPath = "mods"
+    };
+
+    [Fact]
+    public async Task CatalogueMatchesNormalizedGameAndKeepsCacheOnInvalidRefresh()
+    {
+        var server = new Server { Data = """{"Game™":[{"id":"mod","name":"Mod","url":"https://example.com"}]}"""u8.ToArray() };
+        using var http = new HttpClient(server);
+        var service = new RecommendedModsService(http, null!, _temp.FullName);
+        await service.RefreshAsync(() => { }, default);
+        Assert.Single(service.ForGame("game"));
+        Assert.Empty(service.ForGame("Another game"));
+        server.Data = "{}!"u8.ToArray();
+        var offline = new RecommendedModsService(http, null!, _temp.FullName);
+        await offline.RefreshAsync(() => { }, default);
+        Assert.Equal("mod", Assert.Single(offline.ForGame("GAME")).Id);
+        Assert.Throws<InvalidDataException>(() => RecommendedModsService.Parse("""{"game":[],"Game™":[]}"""));
+        Assert.Throws<InvalidDataException>(() => RecommendedModsService.Parse("""{"G":[{"name":"x","id":"x","url":"file:///x"}]}"""));
+    }
+
+    [Fact]
+    public async Task GitHubRequiresExactlyOneMatchingReleaseZip()
+    {
+        var server = new Server { Data = """
+            {"tag_name":"v2","assets":[
+                {"name":"mod-x64.zip","browser_download_url":"https://example.com/x64.zip"},
+                {"name":"mod-x86.zip","browser_download_url":"https://example.com/x86.zip"}]}
+            """u8.ToArray() };
+        using var http = new HttpClient(server);
+        var releases = new GitHubReleaseClient(http, new GitHubETagCache(Path.Combine(_temp.FullName, "cache")));
+        var service = new RecommendedModsService(http, releases, _temp.FullName);
+        var mod = Mod with { Source = "GitHub", Repository = "owner/project" };
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.ResolveAsync(mod, default));
+        var package = await service.ResolveAsync(mod with { AssetPattern = "*-x64.zip" }, default);
+        Assert.Equal("v2", package.Version);
+        Assert.Equal("https://example.com/x64.zip", package.Url);
+    }
+
+    [Theory]
+    [InlineData("root/../bad")]
+    [InlineData("root/NUL.txt")]
+    [InlineData("root/file:stream")]
+    [InlineData("root/a.original")]
+    [InlineData("root/dir./evil")]
+    [InlineData("root/DLL")]
+    public void RejectsUnsafeOrDuplicateZipPaths(string path)
+    {
+        var file = Path.Combine(_temp.FullName, "mod.zip");
+        File.WriteAllBytes(file, Zip(("root/dll", "one"), (path, "two")));
+        Assert.Throws<InvalidDataException>(() => RecommendedModsService.Extract(file, Mod, _temp.FullName, default));
+    }
+
+    [Fact]
+    public async Task ManageZipProtectsConflictsEditsAndRemovesObsoleteFiles()
+    {
+        var server = new Server { Data = Zip(("root/main.dll", "a"), ("root/sub/extra", "b"), ("other", "c")) };
+        using var http = new HttpClient(server);
+        var service = new RecommendedModsService(http, null!, _temp.FullName);
+        var game = _temp.CreateSubdirectory("game").FullName;
+        var file = Path.Combine(game, "mods", "main.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "existing");
+        await Assert.ThrowsAsync<IOException>(() => service.ChangeAsync(game, Mod, "install", default));
+        Assert.Equal("existing", File.ReadAllText(file));
+        File.Delete(file);
+        await service.ChangeAsync(game, Mod, "install", default);
+        Assert.Equal("a", File.ReadAllText(file));
+        Assert.Empty(service.Retired(game, [Mod]));
+        Assert.Equal(Mod.Id, Assert.Single(service.Retired(game, [])).Id);
+        var extra = Path.Combine(game, "mods", "sub", "extra");
+        Assert.Equal("b", File.ReadAllText(extra));
+        Assert.False(File.Exists(Path.Combine(game, "mods", "other")));
+        server.Data = Zip(("root/main.dll", "new"));
+        await service.ChangeAsync(game, Mod with { Version = "2" }, "update", default);
+        Assert.Equal("2", service.Installed(game, Mod.Id)!.Version);
+        Assert.Equal("new", File.ReadAllText(file));
+        Assert.False(File.Exists(extra));
+        File.WriteAllText(file, "edited");
+        await Assert.ThrowsAsync<IOException>(() => service.ChangeAsync(game, Mod, "uninstall", default));
+        Assert.Equal("edited", File.ReadAllText(file));
+        File.WriteAllText(file, "new");
+        await service.ChangeAsync(game, Mod, "uninstall", default);
+        Assert.False(File.Exists(file));
+        Assert.Null(service.Installed(game, Mod.Id));
+    }
+
+    [Fact]
+    public void FailedCopyRestoresPreviousBuild()
+    {
+        var game = _temp.CreateSubdirectory("game").FullName;
+        var zip = Path.Combine(_temp.FullName, "archive.zip");
+        var record = Path.Combine(_temp.FullName, "record.json");
+        File.WriteAllBytes(zip, Zip(("root/file", "previous")));
+        var files = RecommendedModsService.Extract(zip, Mod, _temp.FullName, default);
+        var old = new RecommendedModsService.Receipt("1", files);
+        RecommendedModsService.Commit(game, record, _temp.FullName, null, old);
+        var next = new RecommendedModsService.Receipt("2", new(files) { ["missing"] = "abc" });
+        Assert.ThrowsAny<IOException>(() => RecommendedModsService.Commit(game, record, _temp.FullName, old, next));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(game, "mods", "file")));
+        Assert.Contains("\"version\":\"1\"", File.ReadAllText(record));
+    }
+}

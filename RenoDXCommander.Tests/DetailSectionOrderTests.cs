@@ -27,7 +27,7 @@ public class DetailSectionOrderTests
     public void SavedOrder_WithoutExperimental_GetsItBeforeManagement()
     {
         var order = Load("[\"Extras\",\"Management\",\"Components\",\"GameOverrides\",\"NeuralRendering\",\"NvidiaProfileDlss\",\"NvidiaProfileDriver\"]");
-        Assert.Equal(new[] { "Extras", "Experimental", "Management", "Components", "NeuralRendering", "NvidiaProfileDlss", "NvidiaProfileDriver" }, order);
+        Assert.Equal(new[] { "Extras", "Experimental", "Management", "Components", "NeuralRendering", "NvidiaProfileDlss", "NvidiaProfileDriver", "RecommendedMods" }, order);
     }
 
     [Fact]
@@ -35,7 +35,8 @@ public class DetailSectionOrderTests
     {
         var order = Load("[\"Experimental\",\"Components\",\"GameOverrides\",\"NeuralRendering\",\"NvidiaProfileDlss\",\"NvidiaProfileDriver\",\"Management\",\"Extras\"]");
         Assert.Equal("Experimental", order[0]);
-        Assert.Equal(7, order.Count);
+        Assert.Equal(8, order.Count);
+        Assert.Equal("RecommendedMods", order[^1]);
     }
 
     [Fact]

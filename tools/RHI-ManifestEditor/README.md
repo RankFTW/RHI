@@ -1,6 +1,6 @@
 # RHI Manifest Editor
 
-A Windows app for editing RHI's `manifest-v2.json` (the manifest RHI 2.9.7+ reads) without touching raw JSON.
+A Windows app for editing RHI's `manifest-v2.json` and `recommended-mods.json` without touching raw JSON.
 
 ## Using it
 
@@ -11,6 +11,11 @@ A Windows app for editing RHI's `manifest-v2.json` (the manifest RHI 2.9.7+ read
   - To add a game, type its name in the search box and pick **Add "name"**.
   - **Rename...** moves every setting to a new name. **Remove from manifest...** deletes them all.
 - **Global settings**: feature flags and pulled Experimental items, authors and donations (Ko-fi and Patreon), OptiScaler forks, dgVoodoo2 versions, legacy ReShade versions, shader and addon packs, DLSS presets, name-prefix blacklist, NVIDIA profile exclusions, component links, single values, and **Raw JSON** for anything else.
+- **Recommended Mods** opens `recommended-mods.json` beside the manifest. If the file is missing, saving your first recommendation creates it. Search the RHI library and manifest or type a new game name exactly as RHI detects it. Games with recommendations appear first. RHI refreshes the catalogue at startup and on Refresh, keeping the last valid copy offline. Removing a recommendation hides its controls in RHI. Existing installations remain removable with `RHI.Cli recommended list "<game>"` and `RHI.Cli recommended uninstall <id> "<game>"`.
+  - Choose **Add mod**, enter a unique ID, name and HTTPS mod page, then fill in the author, description, compatibility warning and instructions as needed. The preview updates while you type. Keep the ID stable after publication so RHI can track installed copies.
+  - Use **Manual** for Nexus Mods or sites that require a browser. An optional second link takes users to the download. Use **GitHub** for a release ZIP. Supply `owner/repository` and a pattern matching one asset, for example `MyMod-x64-*.zip`. Use **Direct** for a ZIP download link and change the version for each update.
+  - For ZIPs, leave **Folder in ZIP** empty to install the entire package or specify the subfolder containing all runtime files. **Install folder** is relative to RHI's selected install folder for this game. Use `.` to install there.
+  - Choose **Edit**, **Duplicate** (supply a new ID) or **Remove** on a mod card. Removing the final entry removes the game from the catalogue. **Check**, **Review changes**, **Undo**, **Redo**, **Save** and **Push to GitHub** apply to the active file only. You can switch tabs without losing unsaved edits in either file.
 - **Check** runs the same checks as `tools/check-manifest.py` (valid JSON, duplicate keys, game names RHI treats as the same in the fields `ManifestService.Normalize()` rebuilds: case, ™ ® ©, apostrophe and dash styles, spaces), plus conflicting game settings (32 and 64-bit, contradicting UE-Extended lists). Save warns before writing a file with problems.
 - **Review changes** shows a line diff against the last save, with Discard.
 - Undo/Redo cover every change. Shortcuts: Ctrl+S, Ctrl+Z, Ctrl+Y, Ctrl+F.
@@ -19,9 +24,9 @@ A Windows app for editing RHI's `manifest-v2.json` (the manifest RHI 2.9.7+ read
 
 Saving only changes the characters you edited: no reformatting, re-sorting or re-escaping, line endings kept. Alphabetical lists stay alphabetical; other lists get new entries at the end (dgVoodoo2 versions at the top, because the first one is the default).
 
-**Push to GitHub...** commits the open manifest and pushes it to `main`, which makes it live for every user:
+**Push to GitHub...** commits the active file and pushes it to `main`, which makes it live for every user:
 - It shows the changes since the last commit and asks for a commit message (`Manifest: ...`) and an optional patch note line. The note goes under `### Manifest Updates` in the newest version of `RenoDXCommander/RHI_PatchNotes.md`.
-- It saves, runs the editor's checks and `tools/check-manifest.py`, then commits only the manifest (and the patch note line). The commit is built in a temporary git index, so other uncommitted or staged work in the checkout isn't included.
+- It saves, runs the editor's checks and `tools/check-manifest.py`, then commits only the active file (and the patch note line). The commit is built in a temporary git index, so other uncommitted or staged work in the checkout isn't included.
 - If GitHub has newer commits, it runs `git pull --rebase --autostash` and pushes again. If that fails, the commit stays local and the error is shown.
 - It uses git from PATH with your normal git credentials. The checkout must be on `main`.
 
@@ -36,6 +41,7 @@ Saving only changes the characters you edited: no reformatting, re-sorting or re
 | `UI/FieldEditor.cs` | The field page (every game in one field). Reuses the game page's controls |
 | `UI/GameEditor.cs` | The game page |
 | `UI/GlobalEditor.cs` | Global settings pages |
+| `UI/MainWindow.Mods.cs`, `Services/ModCatalogue.cs` | Recommended Mods form, preview and validation using the app’s shared `RecommendedMod` model |
 | `UI/MainWindow.cs` | Window, game list, save, review, checks, dialogs |
 | `UI/MainWindow.Push.cs`, `Services/Git.cs` | Push to GitHub (commit through a temporary index, push, rebase and retry) and the patch note insert |
 | `Services/Checks.cs` | Manifest checks (reads the case-insensitive field list from `RenoDXCommander/Services/ManifestService.cs`) |

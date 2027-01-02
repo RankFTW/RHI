@@ -58,7 +58,7 @@ public partial class DetailPanelBuilder
     {
         _window = window;
         _dispatcherQueue = window.DispatcherQueue;
-        Layout = new DetailLayoutHost(window);
+        Layout = new DetailLayoutHost(window) { ModDragHandle = MakeDragHandle };
         Layout.EnsureSectionBuilt = EnsureOverrideSectionBuilt;
         Layout.GetLazySummary = GetLazySectionSummary;
         Layout.HasDlssQuickApplyDefaults = HasDlssQuickApplyDefaults;

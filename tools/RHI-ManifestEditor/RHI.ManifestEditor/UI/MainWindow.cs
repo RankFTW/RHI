@@ -15,11 +15,15 @@ namespace RHI.ManifestEditor.UI;
 
 public sealed partial class MainWindow : Window, IEditorHost
 {
-    private enum Mode { Fields, Games, Global }
+    private enum Mode { Fields, Games, Global, Mods }
 
     private readonly EditorSettings _settings = EditorSettings.Load();
-    private JsonDoc? _doc;
-    private string _path = "";
+    private JsonDoc? _manifest, _mods;
+    private string _manifestPath = "";
+    private bool EditingMods => _mode == Mode.Mods;
+    private JsonDoc? _doc => EditingMods ? _mods : _manifest;
+    private string _path => EditingMods ? ModsPath : _manifestPath;
+    private string ModsPath => Path.Combine(Path.GetDirectoryName(_manifestPath) ?? "", "recommended-mods.json");
     private List<LibraryGame> _library = new();
     private Mode _mode = Mode.Fields;
     private string? _currentGame;
@@ -46,6 +50,7 @@ public sealed partial class MainWindow : Window, IEditorHost
     private readonly ToggleButton _fieldsTab = new() { Content = "Fields", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ToggleButton _gamesTab = new() { Content = "Games", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ToggleButton _globalTab = new() { Content = "Global", HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ToggleButton _modsTab = new() { Content = "Recommended Mods", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox _search = new() { PlaceholderText = "Search" };
     private readonly CheckBox _showLibrary = new() { Content = "Include games from my RHI library" };
     private readonly ListView _list = new() { SelectionMode = ListViewSelectionMode.Single };
@@ -124,7 +129,7 @@ public sealed partial class MainWindow : Window, IEditorHost
         nav.VerticalAlignment = VerticalAlignment.Center;
         top.Children.Add(Ui.H(14, nav, titleBlock));
         var pushBtn = Ui.Btn("Push to GitHub...", () => _ = PushAsync(),
-            tooltip: "Commit the manifest and push it to main. Pushing makes it live for every RHI user.");
+            tooltip: "Commit the active file and push it to main. Pushing makes it live for every RHI user.");
         var buttons = Ui.H(8, _checkBtn, _reviewBtn, _undoBtn, _redoBtn, _saveBtn, pushBtn);
         buttons.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(buttons, 1);
@@ -152,6 +157,8 @@ public sealed partial class MainWindow : Window, IEditorHost
         _fieldsTab.Click += (_, _) => SetMode(Mode.Fields);
         _gamesTab.Click += (_, _) => SetMode(Mode.Games);
         _globalTab.Click += (_, _) => SetMode(Mode.Global);
+        _modsTab.Click += (_, _) => SetMode(Mode.Mods);
+        ToolTipService.SetToolTip(_modsTab, "Edit recommended-mods.json separately from the manifest");
 
         _search.TextChanged += (_, _) => { if (_mode != Mode.Global) RebuildList(); };
         _search.KeyDown += (_, e) =>
@@ -172,7 +179,7 @@ public sealed partial class MainWindow : Window, IEditorHost
         var left = new Grid { RowSpacing = 8, Padding = new Thickness(12, 12, 8, 8) };
         for (int i = 0; i < 4; i++) left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        left.Children.Add(tabs);
+        left.Children.Add(Ui.V(6, tabs, _modsTab));
         Grid.SetRow(_search, 1); left.Children.Add(_search);
         Grid.SetRow(_showLibrary, 2); left.Children.Add(_showLibrary);
         Grid.SetRow(_listInfo, 3); left.Children.Add(_listInfo);
@@ -215,7 +222,7 @@ public sealed partial class MainWindow : Window, IEditorHost
     private void AddAccel(VirtualKey key, Action action, VirtualKeyModifiers modifiers = VirtualKeyModifiers.Control)
     {
         var acc = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
-        acc.Invoked += (_, e) => { e.Handled = true; action(); };
+        acc.Invoked += (_, e) => { if (_dialogOpen || _pushing) return; e.Handled = true; action(); };
         _root.KeyboardAccelerators.Add(acc);
     }
 
@@ -262,12 +269,19 @@ public sealed partial class MainWindow : Window, IEditorHost
     {
         try
         {
+            if (Path.GetFileName(path).Equals("recommended-mods.json", StringComparison.OrdinalIgnoreCase))
+            {
+                _ = ShowMessageAsync("Open manifest-v2.json", "Open the manifest beside this file and select Recommended Mods.");
+                return false;
+            }
             var text = File.ReadAllText(path);
             var doc = new JsonDoc(text);
             if (_doc != null) _doc.Changed -= OnDocChanged;
-            _doc = doc;
-            _doc.Changed += OnDocChanged;
-            _path = path;
+            if (EditingMods) _mode = Mode.Games;
+            _manifest = doc;
+            _mods = null;
+            _manifest.Changed += OnDocChanged;
+            _manifestPath = path;
             _settings.LastPath = path;
             _settings.Save();
             _itemCache.Clear();
@@ -294,10 +308,10 @@ public sealed partial class MainWindow : Window, IEditorHost
 
     private async Task PickFileAsync()
     {
-        if (_doc != null && (_doc.IsDirty || _pending.Count > 0))
+        if (_manifest?.IsDirty == true || _mods?.IsDirty == true || _pending.Count > 0)
         {
             Flush();
-            if (!await Confirm("Unsaved changes", "Open another file and lose your unsaved changes?", "Open anyway", danger: true)) return;
+            if (!await Confirm("Unsaved changes", "Open another file and discard all unsaved edits, including Recommended Mods?", "Open anyway", danger: true)) return;
         }
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var p = Win32.OpenFile(hwnd, "Open manifest-v2.json", string.IsNullOrEmpty(_path) ? null : Path.GetDirectoryName(_path));
@@ -306,7 +320,7 @@ public sealed partial class MainWindow : Window, IEditorHost
 
     private void OnActivated(object sender, WindowActivatedEventArgs e)
     {
-        if (e.WindowActivationState == WindowActivationState.Deactivated || _doc == null || _dialogOpen) return;
+        if (e.WindowActivationState == WindowActivationState.Deactivated || _doc == null || _dialogOpen || _pushing) return;
         try
         {
             if (!File.Exists(_path)) return;
@@ -332,7 +346,21 @@ public sealed partial class MainWindow : Window, IEditorHost
     {
         Flush();
         bool changed = _mode != mode;
+        bool switchingFile = EditingMods != (mode == Mode.Mods);
+        if (mode == Mode.Mods && !TryLoadMods())
+        {
+            SetTabs(_mode);
+            return;
+        }
+        if (switchingFile && _doc != null) _doc.Changed -= OnDocChanged;
         SetTabs(mode);
+        if (switchingFile && _doc != null)
+        {
+            _doc.Changed += OnDocChanged;
+            if (File.Exists(_path)) ReloadIfChangedOnDisk();
+            RunChecks();
+            SetStatus($"Editing {ManifestName}. Save and Push apply to this file only.");
+        }
         if (changed) _search.Text = "";  // rebuilds the list
         RebuildList();
         if (!rebuildContent || _doc == null) return;
@@ -345,9 +373,11 @@ public sealed partial class MainWindow : Window, IEditorHost
         _fieldsTab.IsChecked = mode == Mode.Fields;
         _gamesTab.IsChecked = mode == Mode.Games;
         _globalTab.IsChecked = mode == Mode.Global;
+        _modsTab.IsChecked = EditingMods;
+        _modsTab.IsEnabled = _manifest != null;
         _search.Visibility = mode == Mode.Global ? Visibility.Collapsed : Visibility.Visible;
         _search.PlaceholderText = mode == Mode.Fields ? "Find a field (e.g. engine, nexus, blacklist)" : "Search, or type a new game name";
-        _showLibrary.Visibility = mode == Mode.Games ? Visibility.Visible : Visibility.Collapsed;
+        _showLibrary.Visibility = mode is Mode.Games or Mode.Mods ? Visibility.Visible : Visibility.Collapsed;
         if (_settings.LastMode != mode.ToString())
         {
             _settings.LastMode = mode.ToString();
@@ -398,15 +428,22 @@ public sealed partial class MainWindow : Window, IEditorHost
     private Dictionary<string, int> ComputeCounts()
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (EditingMods)
+        {
+            foreach (var entry in Doc.Root.Members ?? [])
+                counts[entry.Key] = entry.Value.Items?.Count ?? 0;
+            return counts;
+        }
         foreach (var (_, game) in Catalog.GameEntries(Doc))
             counts[game] = counts.TryGetValue(game, out var c) ? c + 1 : 1;
         return counts;
     }
 
-    private static string SubtitleFor(int count, LibraryGame? lib)
+    private string SubtitleFor(int count, LibraryGame? lib)
     {
         var parts = new List<string>();
-        parts.Add(count == 0 ? "Not in the manifest" : count == 1 ? "1 setting" : $"{count} settings");
+        if (EditingMods) parts.Add(count == 1 ? "1 recommended mod" : $"{count} recommended mods");
+        else parts.Add(count == 0 ? "Not in the manifest" : count == 1 ? "1 setting" : $"{count} settings");
         if (lib != null) parts.Add(string.IsNullOrEmpty(lib.Source) ? "in library" : lib.Source);
         return string.Join(" · ", parts);
     }
@@ -441,16 +478,19 @@ public sealed partial class MainWindow : Window, IEditorHost
             if (_showLibrary.IsChecked == true) names.UnionWith(lib.Keys);
 
             var q = _search.Text.Trim();
+            if (EditingMods && q.Length > 0)
+                names.UnionWith(Catalog.GameEntries(_manifest!).Select(entry => entry.Game));
             var loose = Library.Loose(q);
             IEnumerable<string> shown = names;
             if (q.Length > 0)
                 shown = names.Where(n => n.Contains(q, StringComparison.OrdinalIgnoreCase) || (loose.Length > 0 && Library.Loose(n).Contains(loose)));
             var sorted = shown
                 .OrderByDescending(n => q.Length > 0 && n.Equals(q, StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(n => EditingMods && _counts.ContainsKey(n))
                 .ThenBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            if (q.Length > 0 && !names.Contains(q))
+            if (q.Length > 0 && !names.Contains(q) && (!EditingMods || !names.Contains(q, StringComparer.OrdinalIgnoreCase)))
             {
                 var add = new ListViewItem
                 {
@@ -477,7 +517,7 @@ public sealed partial class MainWindow : Window, IEditorHost
             int inManifest = _counts.Count;
             _listInfo.Text = q.Length > 0
                 ? $"{sorted.Count} match{(sorted.Count == 1 ? "" : "es")}"
-                : $"{inManifest} games in the manifest" + (_showLibrary.IsChecked == true ? $", {_library.Count} in your library" : "");
+                : (EditingMods ? $"{inManifest} games with mods" : $"{inManifest} games in the manifest") + (_showLibrary.IsChecked == true ? $", {_library.Count} in your library" : "");
         }
         finally { _suppressList = false; }
     }
@@ -485,6 +525,7 @@ public sealed partial class MainWindow : Window, IEditorHost
     /// <summary>Updates the list after an edit without rebuilding it, unless games were added or removed.</summary>
     private void RefreshListCounts()
     {
+        if (EditingMods) { RebuildList(); return; }
         if (_mode == Mode.Fields)
         {
             foreach (var (key, sub) in _fieldSubs) sub.Text = FieldSubtitle(FieldCount(key));
@@ -521,6 +562,7 @@ public sealed partial class MainWindow : Window, IEditorHost
             Ui.T("Fields: pick one (engine versions, Nexus links, blacklist...) to see every game in it. Add, edit or remove games right there.", 14, fg: Ui.Secondary),
             Ui.T("Games: pick a game to see every setting it has on one page. Type a name in the search box to add a new one. Games from your RHI library are listed too, so you can pick the exact name RHI detects.", 14, fg: Ui.Secondary),
             Ui.T("Global: packs, presets, authors, feature flags and other settings that aren't per game.", 14, fg: Ui.Secondary),
+            Ui.T("Recommended Mods: pick a game or type its exact name. Save and Push use recommended-mods.json independently of the manifest.", 14, fg: Ui.Secondary),
             Ui.T("Saving only changes the lines you edited. It never reorders or reformats the file, so git diffs stay small.", 14, fg: Ui.Secondary),
             Ui.T("Shortcuts: Ctrl+S save, Ctrl+Z undo, Ctrl+Y redo, Ctrl+F search.", 13, fg: Ui.Tertiary));
         p.Margin = new Thickness(28, 24, 28, 24);
@@ -534,20 +576,26 @@ public sealed partial class MainWindow : Window, IEditorHost
     {
         if (_doc == null) return;
         Flush();
-        if (_mode != Mode.Games)
+        if (!EditingMods && _mode != Mode.Games)
         {
             SetTabs(Mode.Games);
             _search.Text = "";
         }
+        if (EditingMods && Doc.Get(name) == null)
+        {
+            var key = Checks.NormalizeKey(name);
+            name = Doc.Root.Members?.FirstOrDefault(m => Checks.NormalizeKey(m.Key) == key)?.Key ?? name;
+        }
         _currentGame = name;
         _settings.LastGame = name;
         _settings.Save();
-        Visit(new Loc(Mode.Games, name));
-        _gameEditor = new GameEditor(this, name);
+        Visit(new Loc(_mode, name));
+        _gameEditor = EditingMods ? null : new GameEditor(this, name);
         var offset = _content.VerticalOffset;
-        bool same = (_content.Content as FrameworkElement)?.Tag as string == "game:" + name;
-        var page = (FrameworkElement)_gameEditor.Build();
-        page.Tag = "game:" + name;
+        var tag = _mode + ":" + name;
+        bool same = (_content.Content as FrameworkElement)?.Tag as string == tag;
+        var page = _gameEditor == null ? BuildMods(name) : (FrameworkElement)_gameEditor.Build();
+        page.Tag = tag;
         _content.Content = page;
         if (same) _content.ChangeView(null, offset, null, true);
         else _content.ChangeView(null, 0, null, true);
@@ -635,11 +683,11 @@ public sealed partial class MainWindow : Window, IEditorHost
             switch (target.Mode)
             {
                 case Mode.Fields: _currentField = target.Id; break;
+                case Mode.Mods:
                 case Mode.Games: _currentGame = target.Id; break;
                 case Mode.Global: _currentGlobal = target.Id; break;
             }
-            if (target.Mode == Mode.Games && target.Id != null) OpenGame(target.Id);
-            else SetMode(target.Mode);
+            SetMode(target.Mode);
         }
         finally { _navigating = false; }
         if (_here != null) _here.Offset = target.Offset;
@@ -668,11 +716,11 @@ public sealed partial class MainWindow : Window, IEditorHost
         {
             if (_currentField != null) ShowField(_currentField); else ShowWelcome();
         }
-        else if (_mode == Mode.Games)
+        else if (_mode is Mode.Games or Mode.Mods)
         {
             if (_currentGame != null) OpenGame(_currentGame); else ShowWelcome();
         }
-        else if (_currentGlobal != null) ShowGlobal(_currentGlobal);
+        else ShowGlobal(_currentGlobal ?? GlobalEditor.Sections.First().Id);
     }
 
     // ── Editing ──────────────────────────────────────────────────────────────
@@ -746,6 +794,8 @@ public sealed partial class MainWindow : Window, IEditorHost
         _undoBtn.IsEnabled = loaded && (_doc!.CanUndo || _pending.Count > 0);
         _redoBtn.IsEnabled = loaded && _doc!.CanRedo;
         _checkBtn.IsEnabled = loaded;
+        _modsTab.Content = _mods?.IsDirty == true ? "Recommended Mods *" : "Recommended Mods";
+        _gamesTab.Content = _manifest?.IsDirty == true ? "Games *" : "Games";
         _fileText.Text = loaded ? _path + (dirty ? "  (unsaved changes)" : "") : "No file open";
         Title = loaded ? $"RHI Manifest Editor - {Path.GetFileName(_path)}{(dirty ? " *" : "")}" : "RHI Manifest Editor";
         int errors = _issues.Count(i => i.Severity == Severity.Error), warnings = _issues.Count - errors;
@@ -757,7 +807,7 @@ public sealed partial class MainWindow : Window, IEditorHost
     private void RunChecks()
     {
         if (_doc == null) return;
-        _issues = Checks.Run(_doc, _path);
+        _issues = EditingMods ? ModCatalogue.Check(_doc) : Checks.Run(_doc, _path);
         UpdateChrome();
     }
 
@@ -773,6 +823,11 @@ public sealed partial class MainWindow : Window, IEditorHost
 
         RunChecks();
         var errors = _issues.Where(i => i.Severity == Severity.Error).ToList();
+        if (EditingMods && errors.Count > 0)
+        {
+            await ShowIssuesAsync();
+            return false;
+        }
         if (errors.Count > 0 && !await Confirm("Problems found",
                 "These would break the manifest for users:\n\n" + string.Join("\n\n", errors.Select(e => "- " + e.Message)) +
                 "\n\nFix them before pushing. Save anyway?", "Save anyway", danger: true))
@@ -809,16 +864,27 @@ public sealed partial class MainWindow : Window, IEditorHost
         {
             if (_forceClose || _doc == null) return;
             Flush();
-            if (!_doc.IsDirty) return;
+            if (_pushing || _dialogOpen) { args.Cancel = true; return; }
+            if (_manifest?.IsDirty != true && _mods?.IsDirty != true) return;
             args.Cancel = true;
-            if (_dialogOpen) return;
-            var d = MakeDialog("Save changes?", Ui.T("You have unsaved changes to the manifest.", 14));
+            var files = new List<string>();
+            if (_manifest?.IsDirty == true) files.Add(Path.GetFileName(_manifestPath));
+            if (_mods?.IsDirty == true) files.Add("recommended-mods.json");
+            var d = MakeDialog("Save changes?", Ui.T($"You have unsaved changes in {string.Join(" and ", files)}.", 14));
             d.PrimaryButtonText = "Save";
             d.SecondaryButtonText = "Don't save";
             d.CloseButtonText = "Cancel";
             d.DefaultButton = ContentDialogButton.Primary;
             var r = await ShowDialogAsync(d);
-            if (r == ContentDialogResult.Primary && !await SaveAsync()) return;
+            if (r == ContentDialogResult.Primary)
+            {
+                if (_doc.IsDirty && !await SaveAsync()) return;
+                if (_manifest?.IsDirty == true || _mods?.IsDirty == true)
+                {
+                    SetMode(EditingMods ? Mode.Games : Mode.Mods);
+                    if (!await SaveAsync() || _manifest?.IsDirty == true || _mods?.IsDirty == true) return;
+                }
+            }
             if (r == ContentDialogResult.None) return;
             _forceClose = true;
             Close();
@@ -969,8 +1035,8 @@ public sealed partial class MainWindow : Window, IEditorHost
             }
             panel.Children.Add(Ui.Card(row, 12));
         }
-        panel.Children.Add(Ui.Help("Problems would make the app reject the manifest, so every user would keep the old one. These are the same checks as tools/check-manifest.py."));
-        dialog = MakeDialog("Manifest check", new ScrollViewer { Content = panel, MaxHeight = 600, Width = 760 });
+        if (!EditingMods) panel.Children.Add(Ui.Help("Problems would make the app reject the manifest, so every user would keep the old one. These are the same checks as tools/check-manifest.py."));
+        dialog = MakeDialog(EditingMods ? "Recommended Mods check" : "Manifest check", new ScrollViewer { Content = panel, MaxHeight = 600, Width = 760 });
         dialog.CloseButtonText = "Close";
         await ShowDialogAsync(dialog);
     }

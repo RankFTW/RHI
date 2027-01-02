@@ -14,7 +14,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         "launch", "check-updates", "update",
         "dlss", "shaders", "display-mode",
         "report", "driver", "driver-settings", "game", "settings",
-        "refresh", "custom-dll", "reshade-settings", "reshade-write-all", "optiscaler-settings", "addons", "component-config",
+        "refresh", "recommended", "custom-dll", "reshade-settings", "reshade-write-all", "optiscaler-settings", "addons", "component-config",
     };
 
     /// <summary>A day: long enough for any install, and inside what a CancellationTokenSource accepts.</summary>
@@ -131,7 +131,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         bool bulk = request.Command is "bulk-install" or "bulk-uninstall" or "dlss-batch-deploy" or "refresh" or "reshade-write-all" or "tune" or "untune";
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
-                           or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
+                           or "recommended-install" or "recommended-update" or "recommended-uninstall" or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
                            or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-graphics" or "game-size" or "game-info"
                            || (request.Command == "component-config" && (request.Options?.ContainsKey("sr-version") == true || request.Options?.ContainsKey("anr") == true))
                            || IsLongToolRequest(request.Command);
@@ -247,6 +247,13 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                 if (rest.Count != 2) return null;
                 if (setValues.Count > 0) extraOpts["set"] = string.Join("\n", setValues);
                 return new(v, command, rest[1], store, rest[0], Options: extraOpts.Count > 0 ? extraOpts : null);
+
+            case "recommended":
+                if (rest.Count < 2) return null;
+                var modAction = rest[0].ToLowerInvariant();
+                if (modAction == "list" && rest.Count == 2) return new(v, "recommended-list", rest[1], store);
+                if (rest.Count != 3 || modAction is not ("install" or "update" or "uninstall")) return null;
+                return new(v, "recommended-" + modAction, rest[2], store, rest[1], Options: options);
 
             case "custom-dll":
                 if (rest.Count < 1) return null;

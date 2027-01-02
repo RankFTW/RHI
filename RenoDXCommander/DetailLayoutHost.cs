@@ -80,6 +80,7 @@ internal sealed partial class DetailLayoutHost
         "NvidiaProfileDriver" => _window.NvidiaProfileDriverContainer,
         "Management"          => _window.ManagementContainer,
         "Extras"              => _window.ExtrasContainer,
+        "RecommendedMods"     => _recommendations,
         "Experimental"        => _window.ExperimentalContainer,
         _                     => null,
     };
@@ -102,6 +103,7 @@ internal sealed partial class DetailLayoutHost
         "NvidiaProfileDriver" => L("Driver Settings"),
         "Management"          => L("Management"),
         "Extras"              => L("Extras"),
+        "RecommendedMods"     => L("Recommended Mods"),
         "Experimental"        => L("Experimental"),
         OverviewKey           => L("Overview"),
         _                     => key,
@@ -171,7 +173,7 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Tabs in order: Overview, then every section except Components (shown by Overview).</summary>
     // Tabs has its own fixed order; Classic's drag order (DetailSectionOrder) doesn't apply
     private static readonly string[] FixedTabOrder =
-        { OverviewKey, "Extras", "NvidiaProfileDlss", "NvidiaProfileDriver", "NeuralRendering", "Experimental", "Management" };
+        { OverviewKey, "Extras", "RecommendedMods", "NvidiaProfileDlss", "NvidiaProfileDriver", "NeuralRendering", "Experimental", "Management" };
 
     private IEnumerable<string> TabKeys =>
         FixedTabOrder.Where(k => k == OverviewKey || GetContainer(k) != null);
@@ -208,6 +210,7 @@ internal sealed partial class DetailLayoutHost
     internal void ApplySectionOrder()
     {
         var panel = SectionsPanel;
+        RefreshRecommendations();
         bool tabs = IsTabs;
         CloseCogIfStale();
         if (!IsSpotlight) ClosePanel(); // the panel only exists in Spotlight
@@ -285,6 +288,10 @@ internal sealed partial class DetailLayoutHost
         for (int i = FirstSectionIndex; i < panel.Children.Count; i++)
             if (GetKey(panel.Children[i]) is { } key) keyOrder.Add(key);
         if (keyOrder.Count == 0) return;
+        // A reorder on a game with no recommendations must preserve the hidden section's position.
+        var index = Settings.DetailSectionOrder.IndexOf(ModsKey);
+        if (_recommendations == null && index >= 0)
+            keyOrder.Insert(Math.Min(index, keyOrder.Count), ModsKey);
         Settings.DetailSectionOrder = keyOrder;
         _window.ViewModel.SaveSettingsPublic();
     }

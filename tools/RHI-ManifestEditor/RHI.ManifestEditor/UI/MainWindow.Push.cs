@@ -15,6 +15,9 @@ public sealed partial class MainWindow
         if (_doc == null || _dialogOpen || _pushing) return;
         Flush();
         _pushing = true;
+        var active = _doc;
+        var reviewedText = active.Text;
+        foreach (var child in _root.Children) child.IsHitTestVisible = false;
         try
         {
             // ── Where and what ─────────────────────────────────────────────────
@@ -34,7 +37,8 @@ public sealed partial class MainWindow
             }
             var head = await Git.Run(repo, "show", $"HEAD:{rel}");
             var headText = head.Ok ? head.Out : "";
-            var diff = LineDiff.Compute(headText, _doc.Text);
+            if (_doc != active || active.Text != reviewedText) return;
+            var diff = LineDiff.Compute(headText, reviewedText);
             if (diff.Count == 0)
             {
                 await ShowMessageAsync("Nothing to push", $"{ManifestName} is the same as the last commit.");
@@ -90,7 +94,7 @@ public sealed partial class MainWindow
             var errors = _issues.Where(i => i.Severity == Severity.Error).ToList();
             if (errors.Count > 0)
             {
-                await ShowMessageAsync("Not pushed", "The manifest has problems that would break it for users:\n\n" +
+                await ShowMessageAsync("Not pushed", "The file has problems that would break it for users:\n\n" +
                     string.Join("\n\n", errors.Select(e => "- " + e.Message)));
                 return;
             }
@@ -109,6 +113,12 @@ public sealed partial class MainWindow
             }
 
             // ── Commit only these files ────────────────────────────────────────
+            if (_doc != active || active.Text != reviewedText || !File.Exists(_path) ||
+                File.ReadAllText(_path) != reviewedText || _doc.IsDirty)
+            {
+                await ShowMessageAsync("Not pushed", $"{ManifestName} changed. Review it again before pushing.");
+                return;
+            }
             SetStatus("Committing...");
             var commit = await CommitFilesAsync(repo, rel, commitMessage, heading != null && noteText.Length > 0 ? noteText : null, notesPath);
             if (commit.Error != null)
@@ -146,8 +156,8 @@ public sealed partial class MainWindow
                     return;
                 }
             }
-            SetStatus($"Pushed {commit.Sha}: {commitMessage}. Users get it the next time RHI fetches the manifest.");
-            await ShowMessageAsync("Pushed", $"{commitMessage}\n\nCommit {commit.Sha} is on main. RHI picks it up the next time it fetches the manifest (at launch and every 4 hours).");
+            SetStatus($"Pushed {commit.Sha}: {commitMessage}. Users get it the next time RHI fetches {ManifestName}.");
+            await ShowMessageAsync("Pushed", $"{commitMessage}\n\nCommit {commit.Sha} is on main. RHI picks it up the next time it fetches {ManifestName}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -156,6 +166,7 @@ public sealed partial class MainWindow
         }
         finally
         {
+            foreach (var child in _root.Children) child.IsHitTestVisible = true;
             _pushing = false;
         }
     }

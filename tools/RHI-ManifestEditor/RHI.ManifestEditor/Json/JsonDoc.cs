@@ -288,6 +288,26 @@ public sealed class JsonDoc
         });
     }
 
+    /// <summary>Edit a single array item, retaining the original text of its neighbours.</summary>
+    public void EditItem(string key, int? index, JsonObject? value)
+    {
+        var array = Get(key);
+        if (array == null && index == null && value != null)
+        {
+            Set([], key, new JsonArray(value));
+            return;
+        }
+        if (array?.Items == null) throw new InvalidOperationException($"Expected a list for {key}.");
+        if (index is int i)
+        {
+            var item = array.Items[i];
+            if (value != null) Splice(item.Start, item.End - item.Start, JsonOut.Write(value, Indent(item.Start), NL));
+            else if (array.Items.Count == 1) Remove([], key);
+            else RemoveChild(array, i);
+        }
+        else if (value != null) InsertChild(array, ind => JsonOut.Write(value, ind, NL), null);
+    }
+
     // ── String-array edits ───────────────────────────────────────────────────
 
     public bool ArrayContains(string[] arrPath, string value)

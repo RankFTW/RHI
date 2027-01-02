@@ -6970,5 +6970,11 @@
   "In-game hotkeys: Status HUD toggle (F11 by default, configurable below), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game after changing settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (no status HUD or anr\\anr-*.log), use OptiScaler with the ANR preset instead.": "In-game hotkeys: Status HUD toggle (F11 by default, configurable belaw), F6 starts/stops nr-record, F7 captures an 8-frame burst. Restart the game efter changin' settings. If a game on Windows + NVIDIA ignores standalone _nvngx.dll (nae status HUD or anr\\anr-*.log), use OptiScaler wi' the ANR preset instead.",
   "Status HUD": "Status HUD",
   "Status HUD corner": "Status HUD corner",
-  "Status HUD hotkey": "Status HUD hotkey"
+  "Status HUD hotkey": "Status HUD hotkey",
+  "Close the game and try again.": "Close the game and try again.",
+  "Could not change {0}. Check the game folder and download link. {1}": "Cuidnae change {0}. Check the game folder and download link. {1}",
+  "Mod page": "Mod page",
+  "Recommended Mods": "Recommended Mods",
+  "This game uses anti-cheat. Installing mods can lead to a ban.": "This game uses anti-cheat. Installing mods can get ye banned.",
+  "Version check failed.": "Version check failed."
 }

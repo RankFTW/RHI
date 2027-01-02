@@ -85,6 +85,16 @@ public static partial class McpServer
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
                     : (Request("game-overrides", Options("exe", "api", "bitness", "gamma-override", "exclude-updates", "include-updates", "force")), QuickTimeout, null);
 
+            case "rhi_recommended_mods":
+            {
+                var action = Text("action")?.ToLowerInvariant();
+                if (action is not ("list" or "install" or "update" or "uninstall"))
+                    return (null, InstallTimeout, "Use list, install, update or uninstall.");
+                if ((Missing("game") ?? (action == "list" ? null : Missing("id"))) is { } error)
+                    return (null, InstallTimeout, error);
+                return (Request("recommended-" + action, Options("force"), Text("id")), InstallTimeout, null);
+            }
+
             case "rhi_custom_dlls":
                 switch ((Text("action") ?? "list").ToLowerInvariant())
                 {
@@ -195,6 +205,11 @@ public static partial class McpServer
             ("exclude-updates", "string", "Comma-separated components Update All and automatic updates leave alone in this game: reshade, renodx, relimiter, display-commander, optiscaler, re-framework, dxvk, luma", false),
             ("include-updates", "string", "Comma-separated components to update again", false),
             ("force", "boolean", "Go ahead when the change uninstalls ReShade or other components", false)));
+        yield return Tool("rhi_recommended_mods", "List curated mods and check versions, or manage a recommended ZIP by ID.", Schema(
+            ("action", "string", "list, install, update or uninstall", true),
+            ("game", "string", "Game name", true), ("store", "string", "Store", false),
+            ("id", "string", "Recommended mod ID for changes", false),
+            ("force", "boolean", "Confirm warnings after user approval", false)));
         yield return Tool("rhi_custom_dlls", "List the DLLs in RHI's custom DLL folder (and the ones in a game), or install / uninstall one in a game under a proxy name, e.g. SpecialK64.dll as dxgi.dll.", Schema(
             ("action", "string", "list (default), install or uninstall", false),
             ("dll", "string", "install / uninstall: the DLL's file name; 'all' uninstalls every custom DLL in the game", false),
