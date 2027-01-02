@@ -158,10 +158,11 @@ internal sealed partial class DetailLayoutHost
         return true;
     }
 
-    /// <summary>The sections LB / RB and the panel's arrows step through: Components, then the visible Tune tiles.</summary>
+    /// <summary>The sections LB / RB and the panel's arrows step through: Components, the Management button, then the visible Tune tiles.</summary>
     private List<string> PanelStepKeys()
     {
         var keys = new List<string> { OverviewKey };
+        if (_managementButton is { Visibility: Visibility.Visible }) keys.Add("Management");
         foreach (var child in TuneTiles)
             if (child is FrameworkElement { Visibility: Visibility.Visible, Tag: string key }) keys.Add(key);
         return keys;
@@ -178,6 +179,7 @@ internal sealed partial class DetailLayoutHost
     /// <summary>The page tile that opens <paramref name="key"/>: where B goes back to after closing the panel.</summary>
     internal Control? SpotTileFor(string? key)
     {
+        if (key == "Management" && _managementButton != null) return _managementButton;
         if (key == AchievementsKey && _achStrip is { Visibility: Visibility.Visible } strip && _achSlot?.Visibility == Visibility.Visible)
             return strip;
         if (key == ScreenshotsKey && _hShots is { Visibility: Visibility.Visible } shots) return shots;

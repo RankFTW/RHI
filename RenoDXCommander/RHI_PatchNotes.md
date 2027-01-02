@@ -11,6 +11,10 @@
 
 - **Recommended Mods.** Games with hand-picked mods now have a Recommended Mods tile under Tune this game in Spotlight, a tab in Tabs and a section in Classic+. Read the author’s instructions, open the mod page or install supported ZIP packages. RHI checks installed GitHub releases and versioned direct downloads for updates. The Manifest Editor manages the separate catalogue. RHI.Cli and MCP can list, install, update and remove recommendations.
 
+### Changes
+
+- **Spotlight.** Management now sits beside the Tune this game heading. Recommended Mods appears last in the grid when available.
+
 ### Bug Fixes
 
 - **Fixed 5.1 surround AAC recordings falling back to stereo (#311).** Windows' Media Foundation AAC encoder requires profile level `0x2A`, no channel mask on the compressed output type, and valid 6-channel bitrates (320 / 480 kbps). 5.1 AAC now encodes in true 5.1 instead of silently dropping back to stereo.

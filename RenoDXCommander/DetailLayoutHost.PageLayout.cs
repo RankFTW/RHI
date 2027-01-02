@@ -110,10 +110,16 @@ internal sealed partial class DetailLayoutHost
     private static Func<string, int> LeastUnits(double pageWidth) => key =>
         pageWidth <= 0 ? 1 : (int)Math.Ceiling((SpotlightBlockMath.MinColumnWidth(key) + BlockPanel.Gap) * SpotlightPageLayout.Units / (pageWidth + BlockPanel.Gap));
 
-    private void BuildTileBlock(string key, string title, params UIElement[] content)
+    private void BuildTileBlock(string key, string title, Button action, params UIElement[] content)
     {
+        var heading = new Grid();
+        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        heading.Children.Add(TabsTheme.SectionHeading(title));
+        Grid.SetColumn(action, 1);
+        heading.Children.Add(action);
         var stack = new StackPanel { Spacing = 10 };
-        stack.Children.Add(TabsTheme.SectionHeading(title));
+        stack.Children.Add(heading);
         foreach (var c in content) stack.Children.Add(c);
         _tileBlocks[key] = new ScaleBox { Child = stack };
     }

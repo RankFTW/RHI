@@ -42,8 +42,9 @@ internal sealed partial class DetailLayoutHost
     private AutoFitGrid? _statusGrid;
     private Border? _inlineComponentsHost;
     private Button? _inlineCompactBtn;
+    private Button? _managementButton;
     private AutoFitGrid? _tuneGrid;
-    /// <summary>Second row of Tune tiles: Neural Rendering, Experimental, Management.</summary>
+    /// <summary>Second row of Tune tiles: Neural Rendering, Experimental and optional Recommended Mods.</summary>
     private AutoFitGrid? _tuneGrid2;
 
     /// <summary>Tiles in the first Tune row; the rest go in the second.</summary>
@@ -213,16 +214,15 @@ internal sealed partial class DetailLayoutHost
             _statusGrid.Children.Add(tile.Root);
         }
 
-        // Six tiles, three per row (fewer per row when narrow): Extras, DLSS / Streamline, Driver Settings,
-        // then Neural Rendering, Experimental, Management (the order of FixedTabOrder)
+        // Up to six tiles, three per row (fewer when narrow).
         _tuneGrid = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
         _tuneGrid2 = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
 
         // Optional inline full component cards (toggled via "Show buttons on page" in the Components flyout)
         _inlineComponentsHost = new Border { Visibility = Visibility.Collapsed };
-        _inlineCompactBtn = new Button
+        static Button HeaderButton(string label) => new()
         {
-            Content = L("Show buttons"),
+            Content = label,
             FontSize = 11,
             Padding = new Thickness(8, 3, 8, 3),
             MinHeight = 0,
@@ -234,22 +234,16 @@ internal sealed partial class DetailLayoutHost
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             Visibility = Visibility.Visible,
         };
+        _inlineCompactBtn = HeaderButton(L("Show buttons"));
         ToolTipService.SetToolTip(_inlineCompactBtn, L("Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel."));
         _inlineCompactBtn.Click += (_, _) => SetInlineComponents(!_window.ViewModel.Settings.SpotlightInlineComponents);
 
-        var installedHead = new Grid();
-        installedHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        installedHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        installedHead.Children.Add(TabsTheme.SectionHeading(L("What's installed")));
-        Grid.SetColumn(_inlineCompactBtn, 1);
-        installedHead.Children.Add(_inlineCompactBtn);
-        var installedStack = new StackPanel { Spacing = 10 };
-        installedStack.Children.Add(installedHead);
-        installedStack.Children.Add(_statusGrid);
-        installedStack.Children.Add(_inlineComponentsHost);
-        _tileBlocks[SpotlightPageLayout.Installed] = new ScaleBox { Child = installedStack };
+        BuildTileBlock(SpotlightPageLayout.Installed, L("What's installed"), _inlineCompactBtn, _statusGrid, _inlineComponentsHost);
 
-        BuildTileBlock(SpotlightPageLayout.Tune, L("Tune this game"), _tuneGrid, _tuneGrid2);
+        _managementButton = HeaderButton(GetTitle("Management"));
+        ToolTipService.SetToolTip(_managementButton, GlanceFallback("Management"));
+        _managementButton.Click += (_, _) => SelectTab("Management");
+        BuildTileBlock(SpotlightPageLayout.Tune, L("Tune this game"), _managementButton, _tuneGrid, _tuneGrid2);
         _pagePanel = new BlockPanel();
     }
 
@@ -355,10 +349,12 @@ internal sealed partial class DetailLayoutHost
         int n = 0;
         foreach (var key in TabKeys)
         {
-            if (key == OverviewKey) continue;
+            if (key is OverviewKey or "Management" or ModsKey) continue;
             // a tap opens the panel (SelectTab); Spotlight DLSS tile also offers a Quick Apply chip button
             (n++ < TuneFirstRow ? _tuneGrid : _tuneGrid2).Children.Add(MakeGlanceTile(key, allowQuickActions: true));
         }
+        if (_recommendations != null)
+            _tuneGrid2.Children.Add(MakeGlanceTile(ModsKey));
         if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen" or "Custom")
             _window.ApplySpotlightBackdrop();
     }
